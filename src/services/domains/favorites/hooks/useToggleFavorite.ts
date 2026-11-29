@@ -8,6 +8,7 @@ import {
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
 import { getLoginHref } from "@/shared/utils/authRedirect";
 import { useFavoriteIdsStore } from "../store/useFavoriteIdsStore";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 
 /**
  * Toggle favorite by catalog Guid (`salonPublicId` === `SalonCardDto.id`).
@@ -21,10 +22,12 @@ export const useToggleFavorite = (salonPublicId: string | undefined) => {
   const add = useMutateAddFavorite();
   const remove = useMutateRemoveFavorite();
 
+  // The ids come from localStorage: hidden until hydration so server-rendered cards never mismatch.
+  const hydrated = useHydrated();
   const isFavorite = useMemo(() => {
-    if (!salonPublicId) return false;
+    if (!salonPublicId || !hydrated) return false;
     return ids.includes(salonPublicId);
-  }, [ids, salonPublicId]);
+  }, [ids, salonPublicId, hydrated]);
 
   const isPending = add.isPending || remove.isPending;
 

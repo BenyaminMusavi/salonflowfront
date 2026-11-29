@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { ISalonWorkingHour } from "@/services/domains/salons/types/salon.type";
 import { cn } from "@/shared/utils/className";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import {
   findTodayWorkingHour,
   formatHourRange,
@@ -18,10 +19,12 @@ export default function SalonsDetailHours({
   workingHours,
 }: SalonsDetailHoursProps) {
   const [expanded, setExpanded] = useState(false);
+  // "Today" depends on the clock and the server HTML may be minutes old: filled in after hydration.
+  const hydrated = useHydrated();
 
   if (!workingHours?.length) return null;
 
-  const today = findTodayWorkingHour(workingHours);
+  const today = hydrated ? findTodayWorkingHour(workingHours) : undefined;
   const todayLabel = today?.dayName ?? "امروز";
   const todayValue = today
     ? today.isOff
@@ -62,8 +65,9 @@ export default function SalonsDetailHours({
             {todayValue ?? "—"}
           </span>
         </div>
-      ) : (
-        <ul className="mt-3 overflow-hidden rounded-2xl bg-surface">
+      ) : null}
+      {/* Always in the HTML (search engines read the whole week); shown only when expanded. */}
+      <ul hidden={!expanded} className="mt-3 overflow-hidden rounded-2xl bg-surface">
           {sortByIranianWeek(workingHours).map((row, index) => {
             const isToday =
               today != null &&
@@ -101,8 +105,7 @@ export default function SalonsDetailHours({
               </li>
             );
           })}
-        </ul>
-      )}
+      </ul>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { BellSimpleIcon, CheckCircleIcon } from "@phosphor-icons/react";
 import { useMutateNotifications, useQueryNotifications } from "@/services/domains/notifications/hooks";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
+import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
+import { useQueryAuthMe } from "@/services/domains/auth/hooks/useQueryAuthMe";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { getLoginHref } from "@/shared/utils/authRedirect";
 import BackHeader from "@/shared/components/composites/layout/back-header/BackHeader";
@@ -20,10 +22,21 @@ interface IProps {
 
 export default function NotificationsView({ title }: IProps) {
   const router = useRouter();
+  const tokenReady = useTokenHydrated();
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
-  const query = useQueryNotifications({ pageSize: 30, enabled: isLoggedIn });
+  const isAdmin = useQueryAuthMe({ enabled: tokenReady && isLoggedIn }).data?.data?.isAdmin === true;
+  const query = useQueryNotifications({ pageSize: 30, enabled: tokenReady && isLoggedIn });
   const notifications = query.data?.data?.items ?? [];
   const mutate = useMutateNotifications();
+
+  if (!tokenReady) {
+    return (
+      <div className="mx-auto flex w-full max-w-[600px] flex-col gap-4 pb-32 pt-5">
+        <BackHeader title={title} fallbackHref={RouteAddress.PROFILE.BASE} />
+        <p className="px-safe-area text-sm text-foreground-muted">در حال بارگذاری…</p>
+      </div>
+    );
+  }
 
   if (!isLoggedIn) {
     return (
@@ -85,7 +98,7 @@ export default function NotificationsView({ title }: IProps) {
                 : null;
             // Admin: an owner asked to undo a cancelled subscription → the requests list.
             const resumeHref =
-              n.relatedEntityType === NOTIFICATION_ENTITY_SUBSCRIPTION
+              isAdmin && n.relatedEntityType === NOTIFICATION_ENTITY_SUBSCRIPTION
                 ? `${RouteAddress.ADMIN.BASE}/subscriptions?view=resume`
                 : null;
             const targetHref = appointmentHref ?? resumeHref;

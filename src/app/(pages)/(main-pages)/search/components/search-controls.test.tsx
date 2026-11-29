@@ -60,10 +60,10 @@ describe("SearchCategories", () => {
   it("gives the horizontal scroller padding so the selection ring is never clipped", () => {
     render(<SearchCategories categories={categories} selectedId="a" onSelect={vi.fn()} />);
 
-    const scroller = screen.getByRole("button", { name: /کوتاهی مو/ }).parentElement as HTMLElement;
-    expect(scroller.className).toContain("overflow-x-auto");
-    expect(scroller.className).toMatch(/\bp-2\b/);
-    expect(scroller.className).toMatch(/-m-2\b/);
+    const scroller = screen.getByRole("button", { name: /کوتاهی مو/ }).closest(".overflow-x-auto");
+    expect(scroller?.className).toContain("overflow-x-auto");
+    expect(scroller?.className).toMatch(/\bp-2\b/);
+    expect(scroller?.className).toMatch(/-m-2\b/);
 
     const circle = screen.getByRole("button", { name: /کوتاهی مو/ }).firstElementChild as HTMLElement;
     expect(circle.className).toContain("ring-2");

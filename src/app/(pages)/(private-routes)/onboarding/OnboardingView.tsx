@@ -8,7 +8,7 @@ import TopNavigation from "@/shared/components/composites/layout/top-navigation/
 import { useSubscriptionEntitlement } from "@/services/domains/subscriptions/hooks/useSubscriptionEntitlement";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
 import { useQueryAuthMe } from "@/services/domains/auth/hooks/useQueryAuthMe";
-import { useQueryServiceTypes } from "@/services/domains/service-type/hooks/useQueryServiceTypes";
+import { menuToServiceTypes, useQueryServiceMenu, useQueryServiceTypes } from "@/services/domains/service-type/hooks/useQueryServiceTypes";
 import { useQuerySalonById } from "@/services/domains/salons/hooks/useQuerySalonById";
 import salonService from "@/services/domains/salons/salon.service";
 import { useOnboardingDraftStore } from "@/services/domains/salons/store/useOnboardingDraftStore";
@@ -78,8 +78,28 @@ function remapStaffBranchIds(
   return staff.map((s) => ({ ...s, branchPublicId: remap.get(s.branchPublicId) ?? s.branchPublicId }));
 }
 
-/** «گام 2 از 5 · شعبه» + five segments; a segment jumps there once the salon exists. */
-function Progress({ step, canJump, onJump }: { step: number; canJump: boolean; onJump: (n: number) => void }) {
+/**
+ * How far the progress bar may jump. Saved server ids open the next step; `furthestStep`
+ * remembers a step already opened (going back must not lock «عکس‌ها» again).
+ */
+function reachableStep(draft: {
+  salonPublicId: string | null;
+  branches: { publicId?: string | null }[];
+  services: { publicId?: string | null }[];
+  staff: { publicId?: string | null }[];
+  step: number;
+  furthestStep: number;
+}): number {
+  let fromData = 1;
+  if (draft.salonPublicId) fromData = 2;
+  if (draft.branches.some((b) => b.publicId)) fromData = 3;
+  if (draft.services.some((s) => s.publicId)) fromData = 4;
+  if (draft.staff.some((s) => s.publicId)) fromData = 5;
+  return Math.min(STEPS.length, Math.max(fromData, draft.furthestStep, draft.step));
+}
+
+/** «گام 2 از 5 · شعبه» + five segments. A later segment stays disabled until its step is reachable. */
+function Progress({ step, cap, onJump }: { step: number; cap: number; onJump: (n: number) => void }) {
   const label = STEPS.find((s) => s.id === step)?.label ?? "";
   return (
     <div className="flex flex-col gap-2 px-safe-area pb-4 pt-2">
@@ -90,13 +110,17 @@ function Progress({ step, canJump, onJump }: { step: number; canJump: boolean; o
             type="button"
             aria-label={`گام ${s.id.toLocaleString(APP_LOCALE)}: ${s.label}`}
             aria-current={s.id === step ? "step" : undefined}
-            disabled={!(s.id < step || canJump)}
+            disabled={s.id > cap}
             onClick={() => onJump(s.id)}
-            className={cn(
-              "h-1.5 flex-1 rounded-full transition-colors",
-              s.id < step ? "bg-primary" : s.id === step ? "bg-primary/60" : "bg-border"
-            )}
-          />
+            className="flex h-11 min-w-0 flex-1 items-center"
+          >
+            <span
+              className={cn(
+                "h-1.5 w-full rounded-full transition-colors",
+                s.id < step ? "bg-primary" : s.id === step ? "bg-primary/60" : "bg-border"
+              )}
+            />
+          </button>
         ))}
       </div>
       <div className="flex items-center justify-between text-xs">
@@ -128,7 +152,8 @@ export default function OnboardingView() {
 
   const draft = useOnboardingDraftStore();
   const { data: serviceTypesRes } = useQueryServiceTypes();
-  const serviceTypes = serviceTypesRes?.data ?? [];
+  const menu = useQueryServiceMenu(draft.salonPublicId, { enabled: !!draft.salonPublicId });
+  const serviceTypes = menu.isSuccess ? menuToServiceTypes(menu.data?.data) : (serviceTypesRes?.data ?? []);
 
   const [error, setError] = useState("");
   /** Field error for «آدرس اختصاصی» (client required-check or server 400); cleared on edit. */
@@ -252,6 +277,9 @@ export default function OnboardingView() {
           setUsernameError("آدرس اختصاصی سالن را بنویسید.");
           return invalid("آدرس اختصاصی سالن را بنویسید.");
         }
+        if (!draft.salonPublicId && !draft.basicInfo.businessTypeCode) {
+          return invalid("نوع کسب‌وکار سالن را انتخاب کنید.");
+        }
         const res = await salonService.saveBasicInfo({
           publicId: draft.salonPublicId,
           name: draft.basicInfo.name.trim(),
@@ -260,6 +288,7 @@ export default function OnboardingView() {
           instagramHandle: draft.basicInfo.instagramHandle || null,
           whatsappNumber: draft.basicInfo.whatsappNumber || null,
           websiteUrl: draft.basicInfo.websiteUrl || null,
+          businessTypeCode: draft.basicInfo.businessTypeCode || null,
         });
         const publicId = res.data?.publicId;
         if (!publicId) throw new Error("شناسه سالن از سرور دریافت نشد.");
@@ -505,7 +534,7 @@ export default function OnboardingView() {
   return (
     <div className="flex flex-col pb-36">
       <TopNavigation fallbackHref={RouteAddress.HOME.BASE}>ثبت سالن</TopNavigation>
-      <Progress step={step} canJump={!!draft.salonPublicId} onJump={goTo} />
+      <Progress step={step} cap={reachableStep(draft)} onJump={goTo} />
 
       <div className="flex flex-col gap-4 px-safe-area">
         {step === 1 && (

@@ -4,12 +4,14 @@ import { getServiceTypeIcon } from "@/shared/data/serviceTypeIcons";
 import { useDragScroll } from "@/shared/hooks";
 import MarqueeLabel from "@/shared/components/composites/marquee-label/MarqueeLabel";
 import { IServiceType } from "@/services/domains/service-type/types/service-type.type";
+import { groupByCategory } from "@/shared/utils/groupByCategory";
 
 interface SearchCategoriesProps {
   categories: IServiceType[];
   selectedId?: string | number | null;
   onSelect: (id: string | number | null) => void;
   isLoading?: boolean;
+  isError?: boolean;
 }
 
 export default function SearchCategories({
@@ -17,6 +19,7 @@ export default function SearchCategories({
   selectedId,
   onSelect,
   isLoading,
+  isError,
 }: SearchCategoriesProps) {
   const scrollRef = useDragScroll<HTMLDivElement>();
 
@@ -30,13 +33,21 @@ export default function SearchCategories({
         <p className="text-[13px] text-foreground-muted">در حال بارگذاری…</p>
       )}
 
+      {isError && categories.length === 0 && (
+        <p className="text-[13px] text-error">دریافت دسته‌بندی‌ها ناموفق بود.</p>
+      )}
+
       <div
         ref={scrollRef}
         // overflow-x:auto makes overflow-y clip too, and the selection ring (box-shadow: 2px ring + 2px offset) is painted OUTSIDE the
         // 56px circle — so it was cut off at the scroller's edges. The padding gives the ring room; the negative margin keeps the layout.
         className="no-scrollbar -m-2 flex touch-pan-x select-none gap-4 overflow-x-auto p-2"
       >
-        {categories.map((cat) => {
+        {groupByCategory(categories).map((group) => (
+          <div key={group.name} className="flex shrink-0 flex-col gap-2">
+            <span className="px-1 text-[11px] font-semibold text-foreground-muted">{group.name}</span>
+            <div className="flex gap-4">
+        {group.rows.map((cat) => {
           const selected = selectedId != null && String(selectedId) === String(cat.id);
           const CategoryIcon = getServiceTypeIcon(cat.name);
           return (
@@ -62,6 +73,9 @@ export default function SearchCategories({
             </button>
           );
         })}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

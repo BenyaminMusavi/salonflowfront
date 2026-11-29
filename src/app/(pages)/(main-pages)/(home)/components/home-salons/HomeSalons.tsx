@@ -1,5 +1,6 @@
 "use client";
 
+import type { ISalonCard } from "@/services/domains/salons/types/salons.type";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination } from "swiper/modules";
 
@@ -16,6 +17,7 @@ import { salonImageSrc } from "@/shared/utils/salonDisplay";
 
 function HomeSalonSlide({
   id,
+  username,
   name,
   address,
   imageUrl,
@@ -23,6 +25,7 @@ function HomeSalonSlide({
   reviewCount,
 }: {
   id: string;
+  username?: string | null;
   name: string;
   address: string;
   imageUrl?: string | null;
@@ -33,7 +36,7 @@ function HomeSalonSlide({
 
   return (
     <HomeSalonsCard
-      href={RouteAddress.SALONS.DETAILS(id)}
+      href={RouteAddress.SALONS.PAGE({ id, username })}
       name={name}
       address={address}
       image={salonImageSrc(imageUrl, barbershop.src)}
@@ -47,13 +50,15 @@ function HomeSalonSlide({
   );
 }
 
-function HomeSalons() {
-  const { data, isLoading, isError } = useQueryApprovedSalons({
+function HomeSalons({ initialSalons }: { initialSalons?: ISalonCard[] }) {
+  const query = useQueryApprovedSalons({
     page: 1,
     pageSize: 8,
   });
-
-  const salons = data?.data?.items ?? [];
+  // Server-read list (SSR) until the client copy arrives; never written into the query cache.
+  const salons = query.data?.data?.items ?? initialSalons ?? [];
+  const isLoading = query.isLoading && !initialSalons;
+  const isError = query.isError && !initialSalons;
 
   return (
     <div className="flex flex-col gap-y-3 px-safe-area">
@@ -89,6 +94,7 @@ function HomeSalons() {
               <SwiperSlide key={salon.id}>
                 <HomeSalonSlide
                   id={salon.id}
+                  username={salon.username}
                   name={salon.name}
                   address={
                     [salonGenderLabel(salon.genderType), salon.services]

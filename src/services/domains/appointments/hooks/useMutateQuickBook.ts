@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { IQuickBookRequest } from "../types/appointments.type";
 import appointmentsService from "../appointments.service";
 import { SALON_APPOINTMENTS_QUERY_KEY } from "./useQuerySalonAppointments";
 import { BRANCH_DAY_BOARD_QUERY_KEY } from "./useQueryBranchDayBoard";
@@ -27,7 +28,7 @@ export const useMutateQuickBook = () => {
       branchId: number;
       startTime: string;
       notes?: string | null;
-      services: { offeringId: number; staffId: number }[];
+      services: IQuickBookRequest["services"];
     }) =>
       appointmentsService.quickBook({
         phone,

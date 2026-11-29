@@ -46,6 +46,8 @@ export function searchLocationHeaders(lat?: number, lng?: number): Record<string
     : undefined;
 }
 
+import type { BookingSelectionParams } from "@/services/domains/booking/types/booking.type";
+
 class SalonService {
   async getApproved(params: IGetApprovedSalonsParams = {}) {
     return await axiosInstance.get<unknown, TSalonsEntity>(
@@ -132,12 +134,13 @@ class SalonService {
   async getAvailableDates(
     branchPublicId: string,
     offeringPublicIds: string[],
-    staffPublicId?: string | null
+    staffPublicId?: string | null,
+    selection?: BookingSelectionParams
   ) {
     return await axiosInstance.get<unknown, TAvailableDatesEntity>(
       API_ADDRESS.SALON.BRANCH_AVAILABLE_DATES(branchPublicId),
       {
-        params: { offeringPublicIds, staffPublicId: staffPublicId || undefined },
+        params: { offeringPublicIds, staffPublicId: staffPublicId || undefined, ...selection },
         paramsSerializer: { indexes: null },
       }
     );
@@ -148,7 +151,7 @@ class SalonService {
    * scanning every staff member's day. Resolves to `null` when there is no free slot in the booking
    * window (404 / empty body).
    */
-  async getFirstAvailable(params: {
+  async getFirstAvailable(params: BookingSelectionParams & {
     salonPublicId: string;
     branchPublicId: string;
     offeringPublicIds: string[];
@@ -189,12 +192,14 @@ class SalonService {
     serviceTypePublicIds: string[],
     staffPublicId?: string | null,
     /** UTC instant of the planned start: a special price valid at that moment is used. */
-    startTime?: string | null
+    startTime?: string | null,
+    options?: Pick<BookingSelectionParams, "optionPublicIds" | "optionQuantities">
   ) {
     return await axiosInstance.get<unknown, TCalculatePriceEntity>(
       API_ADDRESS.SALON.BRANCH_CALCULATE_PRICE(branchPublicId),
       {
         params: {
+          ...options,
           serviceTypePublicIds,
           staffPublicId: staffPublicId || undefined,
           startTime: startTime || undefined,
@@ -222,12 +227,15 @@ class SalonService {
           staffPublicId: params.staffProfilePublicId || undefined,
           offeringPublicIds: params.offeringPublicIds,
           date: params.date,
+          optionPublicIds: params.optionPublicIds,
+          optionQuantities: params.optionQuantities,
+          quotePublicIds: params.quotePublicIds,
         },
         paramsSerializer: { indexes: null },
       }
     );
 
-    const slots: ISalonBrowseSlot[] = (res.data ?? []).map((item) => ({
+    const slots: ISalonBrowseSlot[] = (res.data ?? []).filter((item) => item.isAvailable !== false).map((item) => ({
       time: toLocalTimeString(item.start),
       endTime: toLocalTimeString(item.end),
       staffPublicId: item.staffPublicId ?? null,
@@ -237,6 +245,12 @@ class SalonService {
   }
 
   /* ---------- Onboarding ---------- */
+
+  async getBusinessTypes() {
+    return await axiosInstance.get<unknown, TResponse<{ id: string; code: string; name: string }[]>>(
+      API_ADDRESS.BUSINESS_TYPE.BASE
+    );
+  }
 
   async saveBasicInfo(body: ISaveBasicInfoRequest) {
     return await axiosInstance.post<unknown, TSaveBasicInfoEntity>(

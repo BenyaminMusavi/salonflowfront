@@ -21,6 +21,10 @@ export default function HomeSearch() {
 
   return (
     <div className="px-safe-area">
+      {/* The page's one H1: what Saffa is, in the words people search with. */}
+      <h1 className="mb-3 text-[15px] font-bold leading-7 text-foreground">
+        رزرو آنلاین نوبت سالن‌های زیبایی و پیرایش، بدون صف و بدون تماس
+      </h1>
       <div className="flex gap-3 items-center">
         <div className="relative flex-1">
           <MagnifyingGlassIcon

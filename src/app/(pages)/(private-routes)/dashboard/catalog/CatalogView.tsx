@@ -17,7 +17,7 @@ import {
   useQueryCatalogOfferings,
 } from "@/services/domains/catalog/hooks";
 import type { IServiceOffering } from "@/services/domains/catalog/types/catalog.type";
-import { useQueryServiceTypes } from "@/services/domains/service-type/hooks/useQueryServiceTypes";
+import { menuToServiceTypes, useQueryServiceMenu, useQueryServiceTypes } from "@/services/domains/service-type/hooks/useQueryServiceTypes";
 import { getApiErrorMessage } from "@/services/domains/booking/utils/booking-mappers";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { getServiceTypeIcon } from "@/shared/data/serviceTypeIcons";
@@ -48,7 +48,9 @@ export default function CatalogView() {
     () => [...(data?.data ?? [])].sort((a, b) => Number(b.isActive) - Number(a.isActive)),
     [data]
   );
-  const serviceTypes = useQueryServiceTypes().data?.data ?? [];
+  const publicTypes = useQueryServiceTypes().data?.data ?? [];
+  const menu = useQueryServiceMenu();
+  const serviceTypes = menu.isSuccess ? menuToServiceTypes(menu.data?.data) : publicTypes;
   const { members, branches } = useSalonStaff();
   const offeringMutations = useMutateCatalogOfferings();
   const ruleMutations = useMutatePricingRules();
@@ -59,7 +61,10 @@ export default function CatalogView() {
   const [confirm, setConfirm] = useState<Confirm>(null);
 
   const editing = offerings.find((o) => o.id === editingId) ?? null;
-  const usedNames = useMemo(() => new Set(offerings.map((o) => o.serviceTypeName)), [offerings]);
+  const usedNames = useMemo(
+    () => new Set(offerings.map((o) => `${o.serviceTypeName}|${o.branchId ?? ""}`)),
+    [offerings]
+  );
   const providerCount = (o: IServiceOffering) =>
     members.filter((m) => m.offeringPublicIds.includes(o.publicId)).length;
 
@@ -152,6 +157,7 @@ export default function CatalogView() {
       <ServiceEditor
         open={editorOpen}
         offering={editing}
+        offerings={offerings}
         serviceTypes={serviceTypes}
         usedServiceTypeNames={usedNames}
         branches={branches}

@@ -68,7 +68,7 @@ function ReviewRow({ label, value }: { label: string; value: React.ReactNode }) 
   return (
     <div className="flex items-start justify-between gap-4 py-2.5">
       <span className="shrink-0 text-sm text-foreground-muted">{label}</span>
-      <span className="text-left text-sm font-medium text-foreground">
+      <span className="text-end text-sm font-medium text-foreground">
         {value}
       </span>
     </div>
@@ -148,11 +148,14 @@ export default function BookConfirmStep({
       ) : price ? (
         <div className="rounded-[24px] bg-surface p-5">
           <ul className="flex flex-col gap-2.5">
-            {(price.services.length ? price.services : services.map((s) => ({ serviceTypePublicId: s.servicePublicId, serviceName: s.name, price: s.price, basePrice: s.basePrice }))).map((line) => (
+            {price.services.map((line) => (
               <li key={line.serviceTypePublicId || line.serviceName} className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-foreground">{line.serviceName}</span>
+                <span className="text-foreground">
+                  {line.serviceName}{line.quantity && line.quantity > 1 ? " × " + line.quantity : ""}
+                  {line.durationMinutes ? <span className="block text-xs text-foreground-muted">{line.durationMinutes} دقیقه</span> : null}
+                </span>
                 <span className="shrink-0 text-end font-semibold text-foreground">
-                  {line.basePrice != null && line.basePrice > line.price ? (
+                  {!line.optionPublicId && line.basePrice != null && line.basePrice > line.price ? (
                     <span className="block text-xs font-medium text-foreground-muted line-through">
                       {formatToman(line.basePrice)}
                     </span>
@@ -169,23 +172,12 @@ export default function BookConfirmStep({
               {formatToman(price.totalPrice)} تومان
             </span>
           </div>
-          {price.amountDueNow > 0 ? (
-            <div className="mt-3 rounded-2xl bg-primary/10 px-4 py-3">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-foreground">
-                  بیعانه الان
-                </span>
-                <span className="text-base font-bold text-primary">
-                  {formatToman(price.amountDueNow)} تومان
-                </span>
-              </div>
-            </div>
-          ) : price.totalDepositAmount > 0 ? (
+          {price.totalDepositAmount > 0 && (
             <p className="mt-3 text-xs text-foreground-muted">
-              بیعانه‌ی {formatToman(price.totalDepositAmount)} تومان در سالن پرداخت می‌شود.
+              بیعانهٔ {formatToman(price.totalDepositAmount)} تومان در سالن پرداخت می‌شود.
             </p>
-          ) : null}
-          {price.totalDepositAmount > 0 || price.amountDueNow > 0 ? (
+          )}
+          {price.totalDepositAmount > 0 ? (
             <div className="mt-3 flex items-center justify-between text-sm">
               <span className="text-foreground-muted">باقی‌مانده در سالن</span>
               <span className="font-bold text-foreground">
@@ -193,9 +185,20 @@ export default function BookConfirmStep({
               </span>
             </div>
           ) : null}
-          <CancellationTerms price={price} />
+          {services.some((service) => service.quote) ? (
+            <p className="mt-3 text-xs text-foreground-muted">با ثبت نوبت، این پیشنهاد قطعی را می‌پذیرید.</p>
+          ) : <CancellationTerms price={price} />}
         </div>
       ) : null}
+
+      <ul aria-label="روش‌های پرداخت آنلاین" className="grid gap-2 text-sm text-foreground-muted">
+        {["پرداخت آنلاین با زیبال", "اعتبار چندقسطه دیجی‌پی"].map((method) => (
+          <li key={method} className="flex justify-between gap-2 rounded-lg bg-surface-secondary p-2">
+            <span>{method}</span>
+            <span>به‌زودی</span>
+          </li>
+        ))}
+      </ul>
 
       <label className="flex flex-col gap-2 text-sm">
         <span className="text-foreground-muted">یادداشت (اختیاری)</span>

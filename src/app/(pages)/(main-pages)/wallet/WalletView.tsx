@@ -6,6 +6,7 @@ import { useRequireLogin } from "@/shared/hooks/useRequireLogin";
 import { formatToman } from "@/shared/utils/salonDisplay";
 import BackHeader from "@/shared/components/composites/layout/back-header/BackHeader";
 import { formatSalonDateTime } from "@/shared/utils/salonTime";
+import RefundCredits from "@/shared/components/composites/customer-money/RefundCredits";
 
 export default function WalletView() {
   // Opened from SMS links too: a guest goes to login and comes back here afterwards.
@@ -31,14 +32,15 @@ export default function WalletView() {
       <div className="mx-safe-area rounded-2xl bg-gradient-to-br from-primary via-primary-hover to-primary-active p-5">
         <p className="text-xs text-primary-foreground/70">موجودی فعلی</p>
         <p className="mt-1 text-2xl font-bold text-primary-foreground">
-          {formatToman(wallet?.balance)} تومان
+          {wallet ? `${formatToman(wallet.balance)} تومان` : walletQuery.isError ? "دریافت موجودی ناموفق بود" : "در حال دریافت موجودی…"}
         </p>
       </div>
 
       {/* Wallet is platform credit, off until top-up through Saffa exists (backend Wallet:Enabled=false). */}
       <p className="mx-safe-area rounded-lg bg-surface-secondary p-3 text-xs leading-5 text-foreground-muted">
-        شارژ کیف پول و پرداخت با آن هنوز فعال نیست. فعلاً بیعانه‌ی رزرو در خود سالن پرداخت می‌شود.
+        شارژ کیف پول و پرداخت با آن هنوز فعال نیست.
       </p>
+      <RefundCredits />
 
       <div className="mx-safe-area rounded-lg bg-surface-secondary p-3">
         <h2 className="mb-2 text-sm font-bold text-foreground">تراکنش‌ها</h2>

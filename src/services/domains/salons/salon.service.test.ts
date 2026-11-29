@@ -55,6 +55,37 @@ describe("salonService.getAvailableSlots", () => {
   });
 });
 
+describe("booking selection query parameters", () => {
+  it("sends paired options and quantities in order on every booking lookup", async () => {
+    const get = vi.spyOn(axiosInstance, "get").mockResolvedValue({ data: [] });
+    try {
+      const selection = { optionPublicIds: ["option-z", "option-a"], optionQuantities: [3, 1] };
+      const availability = { ...selection, quotePublicIds: ["quote-1"] };
+      const offerings = ["offering-z", "offering-a"];
+      await salonService.calculatePrice("branch-1", ["type-z", "type-a"], null, null, selection);
+      await salonService.getAvailableDates("branch-1", offerings, null, availability);
+      await salonService.getFirstAvailable({
+        salonPublicId: "salon-1", branchPublicId: "branch-1", offeringPublicIds: offerings, ...availability,
+      });
+      await salonService.getAvailableSlots({
+        salonPublicId: "salon-1", branchPublicId: "branch-1", offeringPublicIds: offerings, date: "2026-09-05", ...availability,
+      });
+
+      expect(get).toHaveBeenCalledTimes(4);
+      for (const [index, [url, config]] of get.mock.calls.entries()) {
+        const request = new URL(axiosInstance.getUri({ url, ...config }), "https://example.test");
+        expect(request.searchParams.getAll("optionPublicIds")).toEqual(selection.optionPublicIds);
+        expect(request.searchParams.getAll("optionQuantities")).toEqual(["3", "1"]);
+        expect(request.searchParams.getAll("quotePublicIds")).toEqual(index === 0 ? [] : ["quote-1"]);
+        expect(request.searchParams.getAll(index === 0 ? "serviceTypePublicIds" : "offeringPublicIds"))
+          .toEqual(index === 0 ? ["type-z", "type-a"] : offerings);
+      }
+    } finally {
+      get.mockRestore();
+    }
+  });
+});
+
 // Regression coverage for a category-filter bug: GET /api/salons used to expect its category
 // filter as `serviceTypeId` typed as a raw internal numeric id, unlike every other endpoint in
 // the API which uses `serviceTypePublicId` (a Guid). The backend was fixed to accept

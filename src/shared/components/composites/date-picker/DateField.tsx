@@ -29,6 +29,7 @@ export function DateField({
   error,
   disabled,
   clearable,
+  selectYear,
   className,
 }: {
   id?: string;
@@ -42,6 +43,7 @@ export function DateField({
   disabled?: boolean;
   /** Shows an × that clears the value (reported as `""`). */
   clearable?: boolean;
+  selectYear?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -69,7 +71,7 @@ export function DateField({
             type="button"
             aria-label="پاک کردن تاریخ"
             onClick={() => onChange("")}
-            className="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-hover"
+            className="absolute end-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-surface-hover"
           >
             <XIcon size={14} weight="bold" />
           </button>
@@ -80,6 +82,7 @@ export function DateField({
           value={value}
           min={min}
           max={max}
+          selectYear={selectYear}
           onChange={(d) => {
             onChange(d);
             setOpen(false);

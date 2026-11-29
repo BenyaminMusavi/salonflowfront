@@ -20,17 +20,22 @@ import {
 } from "@/services/domains/appointments/utils/servicesDisplay";
 import { getApiErrorMessage } from "@/services/domains/booking/utils/booking-mappers";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
+import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { cn } from "@/shared/utils/className";
 import { getLoginHref } from "@/shared/utils/authRedirect";
 import AppointmentReviewSection from "./components/AppointmentReviewSection";
+import { ConsultationCard } from "./components/ConsultationCard";
 import AppointmentActions from "./components/AppointmentActions";
+import AppointmentMoney from "@/shared/components/composites/customer-money/AppointmentMoney";
+import { useDepositStatus } from "@/services/domains/customer-money/useDepositStatus";
 import { AppointmentStatus } from "@/services/common/enums/domain-enums";
 
 export default function ReservationDetailView() {
   const params = useParams<{ id: string }>();
   const appointmentPublicId = params?.id;
   const router = useRouter();
+  const tokenReady = useTokenHydrated();
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
 
   const { data, isLoading, isError } = useQueryMyAppointmentById(
@@ -45,6 +50,16 @@ export default function ReservationDetailView() {
   const [cancelled, setCancelled] = useState(false);
 
   const appointment = data?.data;
+  const payment = useDepositStatus(tokenReady && isLoggedIn ? appointmentPublicId : undefined);
+
+  if (!tokenReady || (isLoggedIn && isLoading)) {
+    return (
+      <div className="flex flex-col gap-4 px-safe-area pb-24 pt-4">
+        <TopNavigation fallbackHref={RouteAddress.RESERVATION.BASE}>جزئیات نوبت</TopNavigation>
+        <p className="text-sm text-foreground-muted">در حال بارگذاری…</p>
+      </div>
+    );
+  }
 
   if (!isLoggedIn) {
     return (
@@ -70,15 +85,6 @@ export default function ReservationDetailView() {
     );
   }
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-col gap-4 px-safe-area pb-24 pt-4">
-        <TopNavigation fallbackHref={RouteAddress.RESERVATION.BASE}>جزئیات نوبت</TopNavigation>
-        <p className="text-sm text-foreground-muted">در حال بارگذاری…</p>
-      </div>
-    );
-  }
-
   if (isError || !appointment) {
     return (
       <div className="flex flex-col gap-4 px-safe-area pb-24 pt-4">
@@ -92,6 +98,12 @@ export default function ReservationDetailView() {
   }
 
   const status = cancelled ? 3 : appointment.status;
+  const depositOnHold = !!payment.data?.holdExpiresAt && !payment.data.depositPaid;
+  const appointmentLabel = status !== AppointmentStatus.Scheduled ? appointmentStatusLabel(status)
+    : payment.isError ? "وضعیت پرداخت نامشخص"
+    : payment.isPending ? "در حال بررسی وضعیت"
+    : depositOnHold ? "در انتظار پرداخت بیعانه"
+    : appointmentStatusLabel(status);
   const unknownServices = hasUnknownServices(Number(appointment.status), appointment.services);
   const cancelNote = cancelTermsNote(estimateCancelPenalty(appointment.services ?? [], appointment.startTime));
   const canCancel = canCustomerCancel(appointment.status) && !cancelled;
@@ -127,11 +139,12 @@ export default function ReservationDetailView() {
             appointmentStatusClass(status)
           )}
         >
-          {appointmentStatusLabel(status)}
+          {appointmentLabel}
         </span>
       </div>
 
-      {!cancelled ? <AppointmentActions appointment={appointment} /> : null}
+      {!cancelled && !depositOnHold ? <AppointmentActions appointment={appointment} /> : null}
+      <AppointmentMoney id={appointment.id} payment={payment} />
 
       {(appointment.branchName || appointment.branchAddress) && (
         <div className="rounded-[20px] bg-surface-tertiary p-4 text-sm">
@@ -156,6 +169,7 @@ export default function ReservationDetailView() {
             >
               <div>
                 <p className="font-medium text-foreground">{svc.name}</p>
+                {svc.packageServiceNames?.length ? <p className="text-xs text-foreground-muted">{svc.packageServiceNames.join("، ")}</p> : null}
                 <p className="text-xs text-foreground-muted">
                   {svc.durationMinutes} دقیقه
                   {svc.staffName ? ` · ${svc.staffName}` : ""}
@@ -183,6 +197,8 @@ export default function ReservationDetailView() {
           </>
         )}
       </div>
+
+      <ConsultationCard appointmentPublicId={appointment.id} salonPublicId={appointment.salonPublicId} branchName={appointment.branchName} />
 
       {appointment.notes?.trim() ? (
         <div className="rounded-[20px] bg-surface-tertiary p-4 text-sm">

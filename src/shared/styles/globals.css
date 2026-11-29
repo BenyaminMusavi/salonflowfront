@@ -178,6 +178,8 @@
     --color-destructive: var(--color-error);
     --color-destructive-foreground: var(--color-error-foreground);
     --color-border-primary: var(--color-border);
+    /* Alias so a copied `text-muted-foreground` still follows the theme. */
+    --color-muted-foreground: var(--color-foreground-muted);
 
     --background-image-salon-hero: linear-gradient(
         145deg,
@@ -209,6 +211,8 @@
     --color-link: #67c1b8;
     --color-button-disabled: #f1f2f3;
     --color-button-disabled-foreground: var(--color-foreground-disabled);
+    /* Buttons, inputs and selects. Cards stay larger (16px and up). */
+    --radius-control: 0.75rem;
 }
 
 /* ==========================

@@ -23,11 +23,26 @@ import { useToggleFavorite } from "@/services/domains/favorites/hooks/useToggleF
 import { getOpenStatusLabel } from "./utils/workingHours";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { formatBranchLocation, hasValidCoordinates, pickAddressBranch } from "@/shared/utils/directions";
+import { useHydrated } from "@/shared/hooks/useHydrated";
+import type { ISalon } from "@/services/domains/salons/types/salon.type";
+import type { IBranchService } from "@/services/domains/salons/types/booking-browse.type";
+import type { TPagedResult } from "@/services/common/data-types/SharedDataTypes";
+import type { IReview } from "@/services/domains/reviews/types/reviews.type";
 
 /** `/salons/{id}` loads by Guid; the public share link `/s/{username}` loads by username. */
 export type SalonDetailSource = { id: string } | { username: string };
 
-export default function SalonsDetailView({ source }: { source: SalonDetailSource }) {
+interface SalonsDetailViewProps {
+  source: SalonDetailSource;
+  /** Server-read public salon (SSR): shown at once and kept until the client copy arrives. */
+  initialSalon?: ISalon;
+  /** Server-read priced list of the default branch. */
+  initialBranchServices?: { branchPublicId: string; items: IBranchService[] };
+  /** Server-read first page of approved reviews. */
+  initialReviews?: TPagedResult<IReview>;
+}
+
+export default function SalonsDetailView({ source, initialSalon, initialBranchServices, initialReviews }: SalonsDetailViewProps) {
   const requestedUsername = "username" in source ? source.username : undefined;
   const [reportOpen, setReportOpen] = useState(false);
   const [directionsOpen, setDirectionsOpen] = useState(false);
@@ -37,7 +52,11 @@ export default function SalonsDetailView({ source }: { source: SalonDetailSource
   const byId = useQuerySalonById("id" in source ? source.id : undefined);
   const byUsername = useQuerySalonByUsername(requestedUsername);
   const { data, isLoading, isError, error } = requestedUsername ? byUsername : byId;
-  const salon = data?.data;
+  // Not put into the query cache on purpose: the client QueryClient is a module singleton that is
+  // shared between requests on the server, so seeding it could serve one render's data to another.
+  const salon = data?.data ?? initialSalon;
+  // Clock-dependent label ("open until 21:00"): the cached server HTML may be minutes old.
+  const hydrated = useHydrated();
   // API calls (favorites, booking) always use the Guid, even on the username route.
   const salonPublicId = "id" in source ? source.id : salon?.id;
 
@@ -45,7 +64,7 @@ export default function SalonsDetailView({ source }: { source: SalonDetailSource
   const { isFavorite, canToggle, isPending, toggle } =
     useToggleFavorite(salonPublicId);
 
-  if (isLoading) {
+  if (isLoading && !salon) {
     return (
       <div className="-mt-20 flex flex-col pb-32">
         <TopNavigation fallbackHref={RouteAddress.HOME.BASE} variant="overlay" />
@@ -56,7 +75,7 @@ export default function SalonsDetailView({ source }: { source: SalonDetailSource
     );
   }
 
-  if (isError || !salon) {
+  if (!salon) {
     const notFound =
       !isError || (error as { response?: { status?: number } })?.response?.status === 404;
     return (
@@ -85,7 +104,7 @@ export default function SalonsDetailView({ source }: { source: SalonDetailSource
   // both come from the same branch: the first with real coordinates, else the first with an address (no invented coordinates).
   const addressBranch = pickAddressBranch(salon.branches);
   const location = formatBranchLocation(addressBranch);
-  const openStatus = getOpenStatusLabel(salon.workingHours);
+  const openStatus = hydrated ? getOpenStatusLabel(salon.workingHours) : null;
   const mapBranch = addressBranch && hasValidCoordinates(addressBranch.latitude, addressBranch.longitude) ? addressBranch : undefined;
   const directionsTarget = {
     latitude: mapBranch?.latitude,
@@ -131,11 +150,12 @@ export default function SalonsDetailView({ source }: { source: SalonDetailSource
           branches={salon.branches}
           branchPublicId={selectedBranch?.publicId ?? null}
           services={salon.services}
+          initialItems={initialBranchServices}
         />
         <SalonsDetailAmenities branch={selectedBranch} showBranchName={activeBranches.length > 1} />
         <SalonsDetailHours workingHours={salon.workingHours} />
 
-        <SalonReviewsSection salonId={numericSalonId} />
+        <SalonReviewsSection salonId={numericSalonId} initialPage={initialReviews} />
 
         {numericSalonId != null && (
           <div className="mt-4 px-safe-area pb-2">

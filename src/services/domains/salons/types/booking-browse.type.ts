@@ -1,6 +1,9 @@
 import type { IBranchAmenity } from "@/services/domains/amenities/types/amenities.type";
 import type { DepositMode, PriceSource } from "@/services/common/enums/domain-enums";
 import type { ICancellationTier } from "@/services/domains/catalog/types/catalog.type";
+import type { OfferingConfiguration } from "@/services/domains/catalog/types/catalog.type";
+import type { ConsultationQuote } from "@/services/domains/consultations/types";
+import type { BookingSelectionParams } from "@/services/domains/booking/types/booking.type";
 import { TResponse } from "@/services/common/data-types/SharedDataTypes";
 
 /** Salon branch from public detail — identify by publicId (Guid). */
@@ -28,10 +31,19 @@ export interface ISalonBranch {
 }
 
 /** Branch catalog line — Guid-first for customer booking. */
-export interface IBranchService {
+export interface IBranchService extends OfferingConfiguration {
+  isOnlineBookable?: boolean;
+  requiresConsultationForOnlineBooking?: boolean;
+  selectedOptionPublicId?: string;
+  quantity?: number;
+  quote?: ConsultationQuote;
+  targetOfferingPublicId?: string;
   offeringPublicId: string;
   servicePublicId: string;
   name: string;
+  categoryPublicId?: string | null;
+  categoryName?: string | null;
+  categorySortOrder?: number;
   description?: string | null;
   imageUrl?: string | null;
   durationMinutes: number;
@@ -64,6 +76,9 @@ export interface IStaffAvailability {
 }
 
 export interface IPriceLine {
+  optionPublicId?: string | null;
+  durationMinutes?: number;
+  quantity?: number;
   serviceTypePublicId: string;
   serviceName: string;
   price: number;
@@ -107,7 +122,7 @@ export interface ISalonAvailableSlots {
   slots: ISalonBrowseSlot[];
 }
 
-export interface IGetSalonAvailableSlotsParams {
+export interface IGetSalonAvailableSlotsParams extends BookingSelectionParams {
   salonPublicId: string;
   branchPublicId: string;
   date: string;

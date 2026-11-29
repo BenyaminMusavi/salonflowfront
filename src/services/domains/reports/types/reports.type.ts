@@ -18,6 +18,28 @@ export interface IZReport {
   collectedTotal?: number;
   tipsTotal: number;
   staffCommissionTotal: number;
+  cashRefunds?: number;
+  cardRefunds?: number;
+  onlineRefunds?: number;
+  transferRefunds?: number;
+  walletRefunds?: number;
+  cashNet?: number;
+  cardNet?: number;
+  onlineNet?: number;
+  transferNet?: number;
+  walletNet?: number;
+  cashDrawerNet?: number;
+  cashTips?: number;
+  cardTips?: number;
+  transferTips?: number;
+  onlineTips?: number;
+  directTips?: number;
+  refundsTotal?: number;
+  netCollected?: number;
+  serviceLineTotal?: number;
+  finalInvoiceRefunds?: number;
+  netServiceRevenue?: number;
+  retainedFees?: number;
   staffCommissions?: IZReportStaffCommission[];
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import salonService from "@/services/domains/salons/salon.service";
 import { CaretDownIcon, CaretLeftIcon, PlusIcon, UserIcon } from "@phosphor-icons/react";
 import BottomSheet from "@/shared/components/composites/bottom-sheet/BottomSheet";
 import SalonUsernameField from "@/shared/components/composites/salon-username/SalonUsernameField";
@@ -21,6 +22,7 @@ import type {
 } from "@/services/domains/salons/types/onboarding.type";
 import type { IServiceType } from "@/services/domains/service-type/types/service-type.type";
 import { getServiceTypeIcon } from "@/shared/data/serviceTypeIcons";
+import { groupServiceTypeOptions } from "@/shared/utils/groupByCategory";
 import { APP_LOCALE } from "@/shared/utils/locale";
 import { formatToman } from "@/shared/utils/salonDisplay";
 import { cn } from "@/shared/utils/className";
@@ -67,10 +69,34 @@ export function StepSalon({
   const info = draft.basicInfo;
   const hasContact = !!(info.instagramHandle || info.whatsappNumber || info.websiteUrl);
   const [contactOpen, setContactOpen] = useState(hasContact);
+  const [businessTypes, setBusinessTypes] = useState<{ code: string; name: string }[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    salonService.getBusinessTypes()
+      .then((res) => { if (alive) setBusinessTypes(res.data ?? []); })
+      .catch(() => { if (alive) setBusinessTypes([]); });
+    return () => { alive = false; };
+  }, []);
 
   return (
     <section className="flex flex-col gap-5">
       <StepTitle title="سالن شما" description="نام و آدرس اختصاصی سالن؛ بقیه را بعداً هم می‌توانید کامل کنید." />
+      <Field
+        label="نوع کسب‌وکار"
+        error={showErrors && !draft.salonPublicId && !info.businessTypeCode ? "نوع کسب‌وکار را انتخاب کنید." : null}
+      >
+        <select
+          value={info.businessTypeCode ?? ""}
+          onChange={(e) => draft.setBasicInfo({ businessTypeCode: e.target.value })}
+          className="h-11 w-full rounded-[12px] border border-border bg-input px-3 text-sm text-foreground"
+        >
+          <option value="">{draft.salonPublicId ? "بدون تغییر" : "انتخاب کنید"}</option>
+          {businessTypes.map((b) => (
+            <option key={b.code} value={b.code}>{b.name}</option>
+          ))}
+        </select>
+      </Field>
       <Field label="نام سالن" error={showErrors && !info.name.trim() ? "نام سالن را بنویسید." : null}>
         <Input
           value={info.name}
@@ -316,22 +342,29 @@ export function StepServices({ serviceTypes }: { serviceTypes: IServiceType[] })
           <div className="flex flex-col gap-4">
             <h3 className="text-base font-bold text-foreground">{edit.idx != null ? "ویرایش خدمت" : "خدمت جدید"}</h3>
             <Field label="نوع خدمت" error={tried ? errors?.type : null}>
-              <div className="flex flex-wrap gap-2">
-                {serviceTypes.map((t) => {
-                  const id = String(t.id);
-                  const taken = usedTypes.has(id);
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      disabled={taken}
-                      className={chipClass(edit.typeId === id, taken)}
-                      onClick={() => setEdit({ ...edit, typeId: id })}
-                    >
-                      {t.name}
-                    </button>
-                  );
-                })}
+              <div className="flex flex-col gap-3">
+                {groupServiceTypeOptions(serviceTypes.filter((t) => t.listingPolicy !== 2 || services.some((s) => String(s.serviceTypePublicId) === String(t.id)))).map((group) => (
+                  <div key={group.name} className="flex flex-col gap-2">
+                    <span className="text-xs font-semibold text-foreground-muted">{group.name}</span>
+                    <div className="flex flex-wrap gap-2">
+                      {group.rows.map((t) => {
+                        const id = String(t.id);
+                        const taken = usedTypes.has(id);
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            disabled={taken}
+                            className={chipClass(edit.typeId === id, taken)}
+                            onClick={() => setEdit({ ...edit, typeId: id })}
+                          >
+                            {t.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             </Field>
             <Field label="قیمت" error={tried ? errors?.price : null}>

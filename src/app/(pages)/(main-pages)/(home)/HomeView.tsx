@@ -1,4 +1,6 @@
 import React from "react";
+import type { ISalonCard } from "@/services/domains/salons/types/salons.type";
+import type { IServiceType } from "@/services/domains/service-type/types/service-type.type";
 import HomeSalons from "@/app/(pages)/(main-pages)/(home)/components/home-salons/HomeSalons";
 import HomeHeader from "@/app/(pages)/(main-pages)/(home)/components/home-header/HomeHeader";
 import HomeSearch from "@/app/(pages)/(main-pages)/(home)/components/home-search/HomeSearch";
@@ -7,17 +9,23 @@ import HomeNextAppointment from "@/app/(pages)/(main-pages)/(home)/components/ho
 import HomeExplore from "@/app/(pages)/(main-pages)/(home)/components/home-explore/HomeExplore";
 import HomeNearbySalons from "@/app/(pages)/(main-pages)/(home)/components/home-nearby-salons/HomeNearbySalons";
 
-function HomeView() {
+interface HomeViewProps {
+  /** Server-read first page of approved salons (SSR). */
+  initialSalons?: ISalonCard[];
+  initialServiceTypes?: IServiceType[];
+}
+
+function HomeView({ initialSalons, initialServiceTypes }: HomeViewProps) {
   return (
-    <div className="flex flex-col gap-y-5 pb-32 pt-24">
+    <div className="flex min-h-dvh flex-col gap-y-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-24">
       <HomeHeader />
       <IncompleteDraftBanner />
       <HomeNextAppointment />
       <HomeSearch />
       <HomeNearbySalons />
-      <HomeSalons />
-      <HomeExplore />
-      <div className="flex justify-end px-safe-area pt-2">
+      <HomeSalons initialSalons={initialSalons} />
+      <HomeExplore initialSalons={initialSalons} initialServiceTypes={initialServiceTypes} />
+      <div className="mt-auto flex justify-end px-safe-area pt-2">
         <a
           referrerPolicy="origin"
           target="_blank"

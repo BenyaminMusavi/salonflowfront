@@ -5,7 +5,7 @@ import { cn } from "@/shared/utils/className";
 import { SpinnerGapIcon } from "@phosphor-icons/react/ssr";
 
 const buttonVariants = cva(
-    "inline-flex cursor-pointer items-center transition rounded-[2px] justify-center whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+    "inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     {
         variants: {
             variant: {
@@ -52,7 +52,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
         const getDisabledClasses = () => {
             if (disabled && !isLoading) {
-                return "bg-surface-disabled border-surface-disabled cursor-not-allowed"
+                return "border-transparent bg-[var(--color-button-disabled)] text-[var(--color-button-disabled-foreground)] cursor-not-allowed shadow-none"
             }
             if (isLoading) {
                 return "pointer-events-none"

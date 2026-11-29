@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import moment from "moment-jalaali";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { addDaysYmd, formatSalonDate, salonTodayYmd, ymdToDate } from "@/shared/utils/salonTime";
 import { cn } from "@/shared/utils/className";
@@ -34,11 +35,13 @@ export function MonthCalendar({
   onChange,
   min,
   max,
+  selectYear,
 }: {
   value: string;
   onChange: (ymd: string) => void;
   min?: string;
   max?: string;
+  selectYear?: boolean;
 }) {
   const today = salonTodayYmd();
   const [month, setMonth] = useState(() => {
@@ -51,7 +54,11 @@ export function MonthCalendar({
   const end = nextMonthStart(month);
   const days: string[] = [];
   for (let d = month; d < end; d = addDaysYmd(d, 1)) days.push(d);
-  const title = `${formatSalonDate(ymdToDate(month), { month: "long" })} ${formatSalonDate(ymdToDate(month), { year: "numeric" })}`;
+  const monthName = formatSalonDate(ymdToDate(month), { month: "long" });
+  const yearOf = (ymd: string) => Number(formatSalonDate(ymdToDate(ymd), { year: "numeric" }));
+  const year = yearOf(month);
+  const firstYear = min ? yearOf(min) : yearOf(today) - 120;
+  const lastYear = max ? yearOf(max) : yearOf(today);
   const navButton =
     "flex h-8 w-8 items-center justify-center rounded-full text-foreground hover:bg-surface-hover disabled:opacity-30";
 
@@ -68,7 +75,18 @@ export function MonthCalendar({
         >
           <CaretRightIcon size={16} />
         </button>
-        <span className="text-sm font-bold text-foreground">{title}</span>
+        <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+          <span>{monthName}</span>
+          {selectYear ? <select aria-label="سال" className="rounded-md border border-input-border bg-input p-1"
+            value={year} onChange={(event) => {
+              const jalaliMonth = moment.utc(month, "YYYY-MM-DD").format("jMM");
+              const start = moment.utc(`${event.target.value}/${jalaliMonth}/01`, "jYYYY/jMM/jDD").format("YYYY-MM-DD");
+              setMonth(jalaliMonthStart(min && start < min ? min : max && start > max ? max : start));
+            }}>
+            {Array.from({ length: lastYear - firstYear + 1 }, (_, index) => lastYear - index)
+              .map((option) => <option key={option} value={option}>{option}</option>)}
+          </select> : <span>{year}</span>}
+        </div>
         <button
           type="button"
           className={navButton}

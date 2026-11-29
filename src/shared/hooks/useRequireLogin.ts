@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
 import { getLoginHref } from "@/shared/utils/authRedirect";
+import { useTokenHydrated } from "./useTokenHydrated";
 
 /**
  * For pages opened straight from an SMS link (usually on a phone, with no session): once the
@@ -17,18 +18,7 @@ export function useRequireLogin(returnPath?: string) {
   const router = useRouter();
   const pathname = usePathname();
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    const persist = useTokenStore.persist;
-    if (!persist) {
-      setHydrated(true);
-      return;
-    }
-    const unsub = persist.onFinishHydration(() => setHydrated(true));
-    if (persist.hasHydrated()) setHydrated(true);
-    return unsub;
-  }, []);
+  const hydrated = useTokenHydrated();
 
   const target = returnPath ?? pathname;
   useEffect(() => {

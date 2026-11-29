@@ -57,7 +57,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <motion.div dir="rtl" className="flex w-full h-full">
         <div
           className={cn(
-            "relative transition flex items-center w-full rounded-[2px]",
+            "relative transition flex items-center w-full rounded-[var(--radius-control)]",
             "bg-input border border-input-border",
             "hover:bg-input-hover",
             "focus-within:bg-input-focus focus-within:border-border-strong",
@@ -70,7 +70,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           {startIcon && (
             <div
               className={cn(
-                "flex justify-center w-[30px] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-foreground/60",
+                "flex justify-center w-[30px] pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-foreground/60",
                 startIconClassName
               )}
             >
@@ -82,7 +82,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             type={finalType}
             className={cn(
-              "w-full h-full rounded-[2px] bg-transparent text-sm text-foreground",
+              "w-full h-full rounded-[var(--radius-control)] bg-transparent text-sm text-foreground",
               "min-h-12 px-4 py-2.5",
               "placeholder:text-input-placeholder",
               "focus:outline-none",

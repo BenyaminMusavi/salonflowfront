@@ -397,7 +397,7 @@ export default function SubscriptionsView() {
                     پرداخت آنلاین با کارت بانکی
                   </p>
                   <p className="mt-0.5 text-[12px] text-foreground-muted">
-                    پرداخت امن از طریق درگاه بانکی
+                    به‌زودی
                   </p>
                 </div>
               </div>

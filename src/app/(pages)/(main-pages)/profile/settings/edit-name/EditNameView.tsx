@@ -6,12 +6,18 @@ import { ArrowRight } from "@phosphor-icons/react";
 import EditNameFormProvider from "./components/EditNameFormProvider";
 import EditNameForm from "./components/EditNameForm";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
+import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { getLoginHref } from "@/shared/utils/authRedirect";
 
 const EditNameView = () => {
   const router = useRouter();
+  const tokenReady = useTokenHydrated();
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
+
+  if (!tokenReady) {
+    return <p className="px-safe-area pt-10 text-center text-sm text-foreground-muted">در حال بارگذاری…</p>;
+  }
 
   if (!isLoggedIn) {
     return (

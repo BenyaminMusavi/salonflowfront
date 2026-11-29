@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { CaretLeftIcon } from "@phosphor-icons/react";
 import { useQueryBranchServices } from "@/services/domains/salons/hooks/useQueryBranchServices";
-import type { ISalonBranch } from "@/services/domains/salons/types/booking-browse.type";
+import type { IBranchService, ISalonBranch } from "@/services/domains/salons/types/booking-browse.type";
 import { ISalonServiceSummary } from "@/services/domains/salons/types/salon.type";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { getServiceTypeIcon } from "@/shared/data/serviceTypeIcons";
+import { formatToman } from "@/shared/utils/salonDisplay";
 import { APP_LOCALE } from "@/shared/utils/locale";
 import ServicePrice from "@/shared/components/composites/service-price/ServicePrice";
+import { groupByCategory } from "@/shared/utils/groupByCategory";
 
 interface SalonsDetailServicesProps {
   salonId: string;
@@ -17,16 +19,19 @@ interface SalonsDetailServicesProps {
   branchPublicId?: string | null;
   /** Names only — shown while/if the priced list can't load. */
   services?: ISalonServiceSummary[] | null;
+  /** Server-read priced list (SSR) for one branch — used for that branch until the client copy loads. */
+  initialItems?: { branchPublicId: string; items: IBranchService[] };
 }
 
 /**
  * «خدمات» with price and duration (the first active branch's priced list — every salon has one,
  * most have only one). A row starts booking with that service already picked.
  */
-export default function SalonsDetailServices({ salonId, branches, branchPublicId, services }: SalonsDetailServicesProps) {
+export default function SalonsDetailServices({ salonId, branches, branchPublicId, services, initialItems }: SalonsDetailServicesProps) {
   const active = (branches ?? []).filter((b) => b.publicId && b.isActive !== false);
   const branch = active.find((b) => b.publicId === branchPublicId) ?? active[0] ?? (branches ?? []).find((b) => b.publicId) ?? null;
-  const priced = useQueryBranchServices(branch?.publicId ?? null).data?.data ?? [];
+  const fallback = initialItems && initialItems.branchPublicId === branch?.publicId ? initialItems.items : [];
+  const priced = useQueryBranchServices(branch?.publicId ?? null).data?.data ?? fallback;
   const items = priced.filter((s) => s.offeringPublicId);
 
   if (!items.length && !services?.length) return null;
@@ -49,8 +54,12 @@ export default function SalonsDetailServices({ salonId, branches, branchPublicId
       </div>
 
       {items.length ? (
-        <div className="flex flex-col divide-y divide-border overflow-hidden rounded-[16px] bg-surface">
-          {items.map((svc) => {
+        <div className="flex flex-col gap-4">
+          {groupByCategory(items).map((group) => (
+          <div key={group.name}>
+          <h3 className="mb-2 text-xs font-semibold text-foreground-muted">{group.name}</h3>
+          <div className="flex flex-col divide-y divide-border overflow-hidden rounded-[16px] bg-surface">
+          {group.rows.map((svc) => {
             const Icon = getServiceTypeIcon(svc.name);
             return (
               <Link
@@ -67,16 +76,21 @@ export default function SalonsDetailServices({ salonId, branches, branchPublicId
                     {svc.durationMinutes.toLocaleString(APP_LOCALE)} دقیقه
                   </span>
                 </span>
-                <ServicePrice
+                {svc.priceEstimate?.from != null ? <span className="text-xs text-foreground-muted">
+                  {svc.priceEstimate.to != null ? formatToman(svc.priceEstimate.from) + " تا " + formatToman(svc.priceEstimate.to) : "از " + formatToman(svc.priceEstimate.from)} تومان
+                </span> : svc.options?.length ? <span className="text-xs text-foreground-muted">بسته به گزینه</span> : <ServicePrice
                   className="shrink-0"
                   price={svc.price}
                   basePrice={svc.basePrice}
                   validTo={svc.specialPriceValidTo}
-                />
+                />}
                 <CaretLeftIcon size={16} className="shrink-0 text-foreground-muted" />
               </Link>
             );
           })}
+          </div>
+          </div>
+          ))}
         </div>
       ) : (
         <div className="no-scrollbar -mx-safe-area flex gap-2 overflow-x-auto px-safe-area">

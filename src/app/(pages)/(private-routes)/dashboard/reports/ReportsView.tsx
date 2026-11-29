@@ -203,9 +203,16 @@ export default function ReportsView() {
 
   const s = summary.data?.data;
   const o = overview.data?.data;
-  // The overview endpoint compares with the previous period; the summary stays the fallback.
-  const kpi = (k: { value: number; changePercent: number } | undefined, fallback: ReturnType<typeof pickMetric>) =>
-    k ? { value: k.value, percentChange: k.changePercent } : fallback;
+  const overviewPending = overview.isLoading || (overview.isFetching && !overview.data);
+  const pendingMetric = { value: null as number | null, percentChange: null as number | null };
+  // The overview endpoint compares with the previous period; the summary stays the fallback
+  // only after that request has settled. While it is in flight, «درآمد» must not flash
+  // summary.collected (gross collected is a different number).
+  const kpi = (k: { value: number; changePercent: number } | undefined, fallback: ReturnType<typeof pickMetric>) => {
+    if (k) return { value: k.value, percentChange: k.changePercent };
+    if (overviewPending) return pendingMetric;
+    return fallback;
+  };
   const headline = [
     { label: "درآمد", m: kpi(o?.revenue, pickMetric(s, "collected", "financial")), fmt: (v: number | null) => `${formatMoneyOrDash(v)}` },
     { label: "نوبت انجام‌شده", m: kpi(o?.completedAppointments, pickMetric(s, "completedCount", "operational")), fmt: n },

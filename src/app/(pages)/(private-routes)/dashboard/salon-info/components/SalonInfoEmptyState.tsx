@@ -38,7 +38,7 @@ export default function SalonInfoEmptyState({
         {showOnboardingCta && (
           <Link
             href={RouteAddress.ONBOARDING.BASE}
-            className="inline-flex h-12 w-full items-center justify-center rounded-[2px] bg-primary px-4 text-sm font-medium text-primary-foreground sm:w-auto"
+            className="inline-flex h-12 w-full items-center justify-center rounded-[var(--radius-control)] bg-primary px-4 text-sm font-medium text-primary-foreground sm:w-auto"
           >
             تکمیل ثبت‌نام سالن
           </Link>

@@ -51,6 +51,7 @@ import { StatusMark, formatClock } from "./AgendaRow";
 import { durationMinutes } from "./agendaUtils";
 import { dayLabel } from "./DayTimePicker";
 import { CheckoutStep } from "./CheckoutStep";
+import { ConsultationBlock } from "./ConsultationBlock";
 import { DepositBlock, DepositStep } from "./DepositBlock";
 import { RescheduleStep } from "./RescheduleStep";
 
@@ -364,6 +365,9 @@ export function AppointmentDetailsSheet({
                       <div key={`${s.name}-${i}`} className="flex items-start justify-between gap-3 px-4 py-3">
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-foreground">{s.name}</p>
+                          {details?.services[i]?.packageServiceNames?.length ? (
+                            <p className="text-xs text-foreground-muted">{details.services[i].packageServiceNames.join("، ")}</p>
+                          ) : null}
                           <p className="text-xs text-foreground-muted">
                             {[s.staffName, `${s.durationMinutes} دقیقه`].filter(Boolean).join(" · ")}
                           </p>
@@ -441,6 +445,10 @@ export function AppointmentDetailsSheet({
                     </div>
                   ) : detailsQuery.isLoading ? (
                     <div className="h-16 animate-pulse rounded-[16px] bg-background-secondary" />
+                  ) : null}
+
+                  {details?.publicId ? (
+                    <ConsultationBlock appointmentPublicId={details.publicId} onToast={onToast} />
                   ) : null}
 
                   {details?.statusHistory?.length ? (

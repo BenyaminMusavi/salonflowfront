@@ -1,7 +1,11 @@
 <!-- BEGIN:nextjs-agent-rules -->
+
 # This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
 <!-- END:nextjs-agent-rules -->
 
 # Saffa Frontend
@@ -82,6 +86,15 @@ app/(pages)/(admin-routes)/admin/   ← Platform-admin surface (separate from th
 - Copy (UX writing): friendly, short, practical — never bureaucratic or ad-like. Address users as «شما» consistently (no colloquial «آرایشگرتو پیدا کن» / «بگیریم», no «نمایید» / «لطفا … اقدام کنید» officialese); a button names the real next action and matches what the click does (a link to the salon page is «مشاهده و رزرو», not «رزرو نوبت»); errors say what is wrong and what to do. Spelling: «تأیید» (not «تایید»), «جستجو» (one form everywhere), «به‌روزرسانی», «لطفاً», «یک‌بارمصرف», half-spaces («می‌شود», «سالن‌ها»), «شماره موبایل» (not «همراه»). The brand is «صفا»; no English in UI text except technical names and the Latin brand in page metadata. The product covers women's and men's grooming: don't use «آرایشگر» / «آرایشگاه» / «سالن زیبایی» for everything — prefer «سالن» (metadata: «سالن‌های زیبایی و پیرایش»); show «بانوان / آقایان / بانوان و آقایان» only where the user chooses or sees the audience (`salonGenderLabel`).
 - Salon rating: `rating` (cards, detail) / `averageRating` (favorites) is `number | null` — `null` means «بدون امتیاز», never 0; always render through `RatingValue` (`shared/components/composites/rating/`), which shows star + value (+ `reviewCount`) or the plain text. Never compute or send ratings from the client (only admin-approved reviews count). The customer's booking note (`notes`, ≤ 1000 chars, input `maxLength`) shows read-only as «یادداشت شما» on `/reservation/[id]`.
 - Do not ship mock identity, fake businesses, or crypto-style wallet placeholders when wiring real APIs.
+
+## SEO
+
+- Helpers in `src/shared/seo/`: `site.ts` (`SITE_URL` from `NEXT_PUBLIC_SITE_URL`, default `https://saffa.ir`; `privatePageMetadata()`; `serializeJsonLd`), `JsonLd.tsx`, `serverApi.ts` (anonymous server reads with a `revalidate` window; `API_SERVER_URL` overrides the API host on the server), `salonSeo.ts` (salon title / description / canonical / JSON-LD). Root layout sets `metadataBase` and the title template `%s | صفا`; never put `alternates.canonical` in a layout (every child would inherit it).
+- Index policy: indexable = `/`, `/search` (one canonical for every `?…`), `/s/{username}`. Everything signed-in or per-user is `noindex, nofollow` via its layout (`(private-routes)`, `admin`, `auth`, and `profile` · `reservation` · `wallet` · `notifications` · `favorites` · `subscriptions` · `salons/[id]/book` under `(main-pages)`). A new private route needs the same `privatePageMetadata()` layout. `robots.ts` only disallows `/dashboard`, `/admin`, `/onboarding` (other private pages must stay crawlable so their noindex is seen). `sitemap.ts` lists only canonical public URLs, no invented `lastModified`.
+- Salon page: `/s/{username}` and `/salons/{id}` are server-rendered (`salons/[id]/salonPageServer.tsx`, ISR `revalidate = 300`, `generateStaticParams` → `[]`); canonical is always `/s/{username}`. Missing salon → `notFound()` (HTTP 404 + noindex); its `not-found.tsx` still shows the salon to a signed-in owner/staff (pending salons are hidden from the anonymous server read). API outage → thrown error (5xx, the last good ISR copy keeps being served), never a 404. Server data reaches client views only as `initial*` props used as a fallback (`data ?? initial`) — never seed the module-level `globalQueryClient` on the server (shared across requests). Clock- or storage-dependent UI on SSR pages (open now, today, favourites, login) waits for `useHydrated()`.
+- Caching: `next.config.ts` `expireTime: 3600` caps `stale-while-revalidate` for the CDN. ISR pages render fully before sending, so metadata is always in `<head>`. A page-level `notFound()` gets a real 404 + noindex, but Next sends its error shell (empty `<body>`, UI drawn by JS) — expected, not a bug. JSON-LD only states what the page shows (prices sent as IRR = Toman × 10, `aggregateRating` only with approved reviews).
+- Public salon links (home carousel/grid, search cards and hero, map pins, canonical) go through `RouteAddress.SALONS.PAGE(salon)` → `/s/{username}`, the Guid route only when the response has no `username`. Booking, favorites (`FavoriteSalonDto` has no username) and other internal/noindex flows keep `/salons/{id}`.
+- Share image: `public/og-image.png` (1200×630, Ravi + brand teal), built by `node scripts/generate-og-image.mjs` (Playwright; falls back to the system Edge/Chrome when Playwright's Chromium is not installed) — rebuild it after changing the brand copy or logo. It is `SITE_OG_IMAGE` in the root layout and the fallback in salon metadata for a salon without photos (a page's `openGraph` replaces the layout's whole object).
 
 ## Service type icons
 

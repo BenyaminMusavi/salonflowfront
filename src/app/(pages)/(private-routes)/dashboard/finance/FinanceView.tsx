@@ -9,7 +9,7 @@ import { PaymentStatus } from "@/services/common/enums/domain-enums";
 import type { IInvoice } from "@/services/domains/invoices/types/invoices.type";
 import { useQueryRevenueByMethod, useQueryZReport, useQueryDashboardSummary } from "@/services/domains/reports/hooks";
 import { paymentMethodLabel } from "@/services/domains/reports/utils/report-display";
-import { asNumber, asReportRows } from "@/services/domains/reports/utils/report-mappers";
+import { asNumber, asReportRows, metricFromUnknown } from "@/services/domains/reports/utils/report-mappers";
 import type { IRevenueByMethodRow } from "@/services/domains/reports/types/reports.type";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { formatToman } from "@/shared/utils/salonDisplay";
@@ -29,13 +29,20 @@ import { PaymentStep } from "../_agenda/PaymentStep";
 
 const PERIODS: PeriodId[] = ["today", "yesterday", "week", "month"];
 const PAYMENTS_STEP = 10;
-const UNPAID_STATUSES = [2, 3]; // Issued, PartiallyPaid
+const UNPAID_STATUSES = [2, 3, 6]; // Issued, PartiallyPaid, and historical Refunded that still has a real remainder
 
 const chip = (active: boolean) =>
   cn(
     "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
     active ? "bg-primary text-primary-foreground" : "bg-surface-hover text-foreground-muted"
   );
+
+function currentAmount(value: unknown): number {
+  if (value && typeof value === "object" && "current" in value) {
+    return asNumber((value as { current?: unknown }).current) ?? 0;
+  }
+  return metricFromUnknown(value).value ?? asNumber(value) ?? 0;
+}
 
 function MoneyLine({ label, amount, strong }: { label: string; amount: number | null | undefined; strong?: boolean }) {
   return (
@@ -68,35 +75,76 @@ export default function FinanceView() {
 
   const issued = useQueryInvoices({ status: 2, pageSize: 50 });
   const partial = useQueryInvoices({ status: 3, pageSize: 50 });
+  const refundedRemainder = useQueryInvoices({ status: 6, pageSize: 50 });
   const unpaid = useMemo(
     () =>
-      [...(issued.data?.data?.items ?? []), ...(partial.data?.data?.items ?? [])]
+      [...(issued.data?.data?.items ?? []), ...(partial.data?.data?.items ?? []), ...(refundedRemainder.data?.data?.items ?? [])]
         .filter((x) => UNPAID_STATUSES.includes(Number(x.status)) && (x.outstandingAmount ?? 0) > 0)
         .sort((a, b) => String(b.issuedAt ?? "").localeCompare(String(a.issuedAt ?? ""))),
-    [issued.data, partial.data]
+    [issued.data, partial.data, refundedRemainder.data]
   );
   const unpaidTotal = unpaid.reduce((sum, x) => sum + (x.outstandingAmount ?? 0), 0);
 
   const z = zReport.data?.data;
   const s = summary.data?.data;
-  const methodRows = asReportRows<IRevenueByMethodRow>(byMethod.data?.data).filter(
-    (r) => (r.collected ?? r.amount ?? 0) > 0
+  const methodPayload = byMethod.data?.data as
+    | {
+        methods?: { label?: string; amount?: number }[];
+        refunds?: number;
+        collected?: number;
+        netCollected?: number;
+      }
+    | undefined;
+  const methodRows = (methodPayload?.methods ?? asReportRows<IRevenueByMethodRow>(byMethod.data?.data)).filter(
+    (r) => ((r as { amount?: number }).amount ?? (r as IRevenueByMethodRow).collected ?? 0) !== 0
   );
   const loading = singleDay ? zReport.isLoading : summary.isLoading || byMethod.isLoading;
 
-  const total = singleDay ? z?.collectedTotal ?? z?.paymentsTotal : asNumber(s?.collected);
+  const headline = singleDay ? (z?.cashDrawerNet ?? z?.cashNet ?? 0) : (methodPayload?.collected ?? asNumber(s?.collected) ?? 0);
+  const channel = (label: string, gross?: number, refunds?: number, net?: number) => {
+    const g = gross ?? 0;
+    const r = refunds ?? 0;
+    const n = net ?? g - r;
+    return g !== 0 || r !== 0
+      ? [
+          { label: `${label} (ناخالص)`, amount: g },
+          ...(r !== 0 ? [{ label: `برگشت ${label}`, amount: r }] : []),
+          { label: `خالص ${label}`, amount: n },
+        ]
+      : [];
+  };
   const lines: { label: string; amount: number }[] = singleDay
     ? [
-        { label: "نقد", amount: z?.cashTotal ?? 0 },
-        { label: "کارت", amount: z?.cardTotal ?? 0 },
-        { label: "انتقال", amount: z?.transferTotal ?? 0 },
-        { label: "آنلاین", amount: z?.onlineTotal ?? 0 },
-        { label: "کیف پول", amount: z?.walletTotal ?? 0 },
-      ].filter((l, i) => i < 3 || l.amount > 0)
-    : methodRows.map((r) => ({
-        label: r.methodName || paymentMethodLabel(r.paymentMethod),
-        amount: r.collected ?? r.amount ?? 0,
-      }));
+        { label: "نقد (ناخالص)", amount: z?.cashTotal ?? 0 },
+        { label: "برگشت نقد", amount: z?.cashRefunds ?? 0 },
+        { label: "خالص نقد (صندوق)", amount: z?.cashDrawerNet ?? z?.cashNet ?? 0 },
+        ...((z?.cashTips ?? 0) !== 0 ? [{ label: "انعام نقد (داخل صندوق)", amount: z?.cashTips ?? 0 }] : []),
+        ...((z?.cardTips ?? 0) !== 0 ? [{ label: "انعام کارت (کانال کارت)", amount: z?.cardTips ?? 0 }] : []),
+        ...((z?.transferTips ?? 0) !== 0 ? [{ label: "انعام انتقال (کانال انتقال)", amount: z?.transferTips ?? 0 }] : []),
+        ...((z?.directTips ?? 0) !== 0 ? [{ label: "انعام مستقیم (آمار)", amount: z?.directTips ?? 0 }] : []),
+        ...channel("کارت", z?.cardTotal, z?.cardRefunds, z?.cardNet),
+        ...channel("انتقال", z?.transferTotal, z?.transferRefunds, z?.transferNet),
+        ...channel("آنلاین", z?.onlineTotal, z?.onlineRefunds, z?.onlineNet),
+        ...channel("کیف پول", z?.walletTotal, z?.walletRefunds, z?.walletNet),
+        { label: "جمع دریافتی ناخالص", amount: z?.collectedTotal ?? 0 },
+        { label: "خالص دریافتی", amount: z?.netCollected ?? 0 },
+        { label: "درآمد خدمات", amount: z?.serviceLineTotal ?? 0 },
+        { label: "برگشت فاکتور نهایی", amount: z?.finalInvoiceRefunds ?? 0 },
+        { label: "وجه نگهداری‌شده (داخل درآمد)", amount: z?.retainedFees ?? 0 },
+        { label: "درآمد خدمات شناسایی‌شده", amount: z?.netServiceRevenue ?? 0 },
+      ]
+    : [
+        ...methodRows.map((r) => ({
+          label: ("label" in r ? r.label : undefined) || ("methodName" in r ? r.methodName : undefined) || paymentMethodLabel("paymentMethod" in r ? r.paymentMethod : undefined),
+          amount: ("amount" in r ? r.amount : undefined) ?? ("collected" in r ? r.collected : undefined) ?? 0,
+        })),
+        { label: "برگشت‌ها", amount: methodPayload?.refunds ?? 0 },
+        { label: "خالص دریافتی", amount: methodPayload?.netCollected ?? (methodPayload?.collected ?? 0) - (methodPayload?.refunds ?? 0) },
+        { label: "درآمد خدمات (ناخالص خطوط)", amount: asNumber((s as { serviceLineTotal?: unknown } | undefined)?.serviceLineTotal) ?? 0 },
+        { label: "برگشت فاکتور نهایی", amount: asNumber((s as { finalInvoiceRefunds?: unknown } | undefined)?.finalInvoiceRefunds) ?? 0 },
+        { label: "وجه نگهداری‌شده (داخل درآمد)", amount: asNumber((s as { retainedFees?: unknown } | undefined)?.retainedFees) ?? 0 },
+        { label: "درآمد خدمات شناسایی‌شده", amount: currentAmount(s?.serviceRevenue) },
+      ];
   const tips = singleDay
     ? z?.tipsTotal
     : asNumber((s as unknown as Record<string, unknown> | undefined)?.tipsTotal);
@@ -130,9 +178,9 @@ export default function FinanceView() {
         ) : (
           <div className="flex flex-col divide-y divide-border overflow-hidden rounded-[16px] bg-background-secondary">
             <div className="px-4 py-4">
-              <p className="text-xs text-foreground-muted">جمع دریافتی</p>
+              <p className="text-xs text-foreground-muted">{singleDay ? "صندوق نقد" : "جمع دریافتی ناخالص"}</p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-                {formatToman(total ?? 0)} <span className="text-sm font-semibold text-foreground-muted">تومان</span>
+                {formatToman(headline)} <span className="text-sm font-semibold text-foreground-muted">تومان</span>
               </p>
             </div>
             {lines.map((l) => (
@@ -191,7 +239,7 @@ export default function FinanceView() {
         <h2 className="px-1 text-xs font-semibold text-foreground-muted">
           پرداخت‌نشده {unpaid.length ? `· ${unpaid.length} مورد · ${formatToman(unpaidTotal)} تومان` : ""}
         </h2>
-        {issued.isLoading || partial.isLoading ? (
+        {issued.isLoading || partial.isLoading || refundedRemainder.isLoading ? (
           <DashboardSkeleton cards={1} rows={2} />
         ) : unpaid.length === 0 ? (
           <p className="rounded-[16px] bg-background-secondary px-4 py-4 text-sm text-foreground-muted">

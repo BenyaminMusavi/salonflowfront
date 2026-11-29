@@ -89,6 +89,11 @@ export const useMutatePayouts = () => {
         payoutsService.markPayoutPaid(id, method),
       onSuccess: invalidate,
     }),
+    voidPayout: useMutation({
+      mutationFn: ({ id, reason }: { id: number; reason: string }) =>
+        payoutsService.voidPayout(id, reason),
+      onSuccess: invalidate,
+    }),
   };
 };
 

@@ -27,7 +27,7 @@ function SearchSalonCard({ salon, onShowOnMap }: { salon: ISalonCard; onShowOnMa
 
   return (
     <Link
-      href={RouteAddress.SALONS.DETAILS(salon.id)}
+      href={RouteAddress.SALONS.PAGE(salon)}
       className="relative h-52 overflow-hidden rounded-[20px]"
     >
       <Image

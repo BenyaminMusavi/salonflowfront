@@ -87,6 +87,8 @@ export default function PayoutsView() {
   );
   const previewData = preview.data?.data;
   const [markPaid, setMarkPaid] = useState<IPayout | null>(null);
+  const [voiding, setVoiding] = useState<IPayout | null>(null);
+  const [voidReason, setVoidReason] = useState("");
   const [method, setMethod] = useState<number>(PaymentMethod.Transfer);
   const [approving, setApproving] = useState<number | null>(null);
 
@@ -147,10 +149,22 @@ export default function PayoutsView() {
     try {
       await mutate.markPaid.mutateAsync({ id: markPaid.id, method });
       setToast({ type: "success", message: "پرداخت تسویه ثبت شد." });
+      setMarkPaid(null);
     } catch (err) {
       setToast({ type: "error", message: getApiErrorMessage(err, "ثبت ناموفق بود.") });
     }
-    setMarkPaid(null);
+  };
+
+  const confirmVoid = async () => {
+    if (!voiding || voidReason.trim().length === 0) return;
+    try {
+      await mutate.voidPayout.mutateAsync({ id: voiding.id, reason: voidReason.trim() });
+      setToast({ type: "success", message: "تسویه ابطال شد و سهم‌ها دوباره قابل تسویه‌اند." });
+      setVoiding(null);
+      setVoidReason("");
+    } catch (err) {
+      setToast({ type: "error", message: getApiErrorMessage(err, "ابطال ناموفق بود.") });
+    }
   };
 
   return (
@@ -188,6 +202,7 @@ export default function PayoutsView() {
                   آماده‌ی تسویه · سهم {PERIOD_LABEL[period]} {formatToman(row.staffShare)} تومان از {formatToman(row.earned)} تومان کار
                   {row.pendingCount ? ` · ${row.pendingCount.toLocaleString(APP_LOCALE)} خدمت منتظر تأیید` : ""}
                   {row.lastPayoutAt ? ` · آخرین تسویه ${shortDate(row.lastPayoutAt)}` : ""}
+                  {row.tipsPayable ? ` · انعام قابل پرداخت ${formatToman(row.tipsPayable)} تومان، جدا از کمیسیون` : ""}
                 </p>
                 <div className="flex gap-2">
                   {pending.length ? (
@@ -235,10 +250,27 @@ export default function PayoutsView() {
                   </span>
                   <span className="block truncate text-xs text-foreground-muted">
                     {shortDate(p.periodStart)} تا {shortDate(p.periodEnd)} ·{" "}
-                    {p.status === PAYOUT.Paid ? "پرداخت شد" : p.status === PAYOUT.Approved ? "تأییدشده، منتظر پرداخت" : "پیش‌نویس"}
+                    {p.voidedAt
+                      ? "ابطال شد"
+                      : p.status === PAYOUT.Paid
+                        ? "پرداخت شد"
+                        : p.status === PAYOUT.Approved
+                          ? "تأییدشده، منتظر پرداخت"
+                          : "پیش‌نویس"}
                   </span>
                 </span>
-                {p.status === PAYOUT.Paid ? null : p.status === PAYOUT.Approved ? (
+                {p.voidedAt ? null : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className={cn(dashboardQuietButtonClass, "shrink-0 rounded-[12px]")}
+                  onClick={() => { setVoidReason(""); setVoiding(p); }}
+                >
+                  ابطال
+                </Button>
+                )}
+                {p.voidedAt || p.status === PAYOUT.Paid ? null : p.status === PAYOUT.Approved ? (
                   <Button type="button" size="sm" className="shrink-0 rounded-[12px]" onClick={() => setMarkPaid(p)}>
                     پرداخت شد
                   </Button>
@@ -303,6 +335,31 @@ export default function PayoutsView() {
           </div>
         ) : null}
       </BottomSheet>
+
+      <Dialog open={!!voiding} onOpenChange={(o) => !o && setVoiding(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>ابطال تسویه</DialogTitle>
+            <DialogDescription>ردیف حذف نمی‌شود. سهم‌ها دوباره برای تسویه‌ی بعدی آزاد می‌شوند.</DialogDescription>
+          </DialogHeader>
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="font-semibold text-foreground">دلیل ابطال</span>
+            <input
+              className="w-full rounded-[var(--radius-control)] border border-border bg-background px-3 py-2 text-sm"
+              aria-label="دلیل ابطال"
+              placeholder="مثلاً مبلغ اشتباه ثبت شده"
+              value={voidReason}
+              onChange={(e) => setVoidReason(e.target.value)}
+            />
+          </label>
+          <DialogFooter className="mt-2">
+            <Button type="button" variant="outline" className={dashboardQuietButtonClass} onClick={() => setVoiding(null)}>انصراف</Button>
+            <Button type="button" disabled={voidReason.trim().length === 0} isLoading={mutate.voidPayout.isPending} onClick={() => void confirmVoid()}>
+              ابطال
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!markPaid} onOpenChange={(o) => !o && setMarkPaid(null)}>
         <DialogContent>

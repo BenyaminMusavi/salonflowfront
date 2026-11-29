@@ -35,6 +35,7 @@ import { useBookDraftPersistence } from "./hooks/useBookDraftPersistence";
 import { useBookWizardNavigation } from "./hooks/useBookWizardNavigation";
 import { useBookConfirm } from "./hooks/useBookConfirm";
 import { resolveStaffFromSlotResponse } from "./utils/resolveSlotStaff";
+import { useQueryMyConsultation } from "@/services/domains/consultations/hooks";
 import { RouteAddress } from "@/shared/data/routeAddress";
 
 /**
@@ -53,8 +54,16 @@ export default function BookView() {
   // comma-separated offerings): start with those services picked.
   const searchParams = useSearchParams();
   const preselectService = searchParams.get("service");
+  const expectedQuoteId = searchParams.get("quote");
+  const consultationId = searchParams.get("consultation") ?? undefined;
+  const consultationQuery = useQueryMyConsultation(consultationId);
+  const consultation = consultationQuery.data?.data;
+  const validQuote = consultation?.quote && consultation.quote.id === expectedQuoteId && Date.parse(consultation.quote.expiresAt) > Date.now()
+    ? consultation.quote
+    : undefined;
   const preselectBranch = searchParams.get("branch");
   const preselectApplied = useRef(false);
+  const linkedBranchApplied = useRef(false);
   const queryClient = useQueryClient();
 
   const { data: salonRes, isLoading: salonLoading } = useQuerySalonById(salonPublicId);
@@ -100,7 +109,7 @@ export default function BookView() {
     clearSlot();
   };
 
-  const { data: branchServicesRes, isLoading: servicesLoading } =
+  const { data: branchServicesRes, isLoading: servicesLoading, refetch: refetchBranchServices } =
     useQueryBranchServices(branchPublicId);
 
   const branchServices = useMemo(
@@ -124,11 +133,41 @@ export default function BookView() {
     [selectedServices]
   );
 
+  const optionLines = selectedServices.filter((service) => service.selectedOptionPublicId);
+  const optionParams = {
+    optionPublicIds: optionLines.map((service) => service.selectedOptionPublicId!),
+    optionQuantities: optionLines.map((service) => service.quantity ?? 1),
+  };
+  const quote = consultationId && selectedServices.length === 1 &&
+    selectedServices[0].offeringPublicId === consultation?.targetOfferingPublicId &&
+    selectedServices[0].quote?.id === validQuote?.id ? validQuote : undefined;
+  const selection = { ...optionParams, quotePublicIds: quote ? [quote.id] : undefined };
+  const selectionValid = selectedServices.every((picked) => {
+    const service = branchServices.find((row) => row.offeringPublicId === picked.offeringPublicId);
+    if (!service) return false;
+    if (quote) return service.isOnlineBookable !== false || service.priceEstimate?.from != null;
+    if (service.isOnlineBookable === false) return false;
+    if (picked.quote || expectedQuoteId) return false;
+    const hasRelease = !!consultationId && !consultation?.quote &&
+      consultation?.targetOfferingPublicId === picked.offeringPublicId &&
+      Date.parse(consultation.releaseExpiresAt ?? "") > Date.now();
+    if (service.requiresConsultationForOnlineBooking && !hasRelease) return false;
+    if (picked.targetOfferingPublicId && selectedServices.length !== 1) return false;
+    const option = service.options?.find((row) => row.id === picked.selectedOptionPublicId);
+    if (picked.selectedOptionPublicId && !option) return false;
+    const quantity = picked.quantity ?? 1;
+    if (option && (!Number.isInteger(quantity) || quantity < 1 || quantity > option.maxQuantity)) return false;
+    if ((service.options?.length || service.priceEstimate?.from != null) && !option) return false;
+    return (service.requiredMainServiceTypePublicIds ?? []).length === 0 ||
+      selectedServices.some((main) => !branchServices.find((row) => row.offeringPublicId === main.offeringPublicId)?.requiredMainServiceTypePublicIds?.length &&
+        service.requiredMainServiceTypePublicIds?.includes(main.servicePublicId));
+  });
+
   // Step 2 — staff who perform the selected services.
   const { data: staffProfilesRes, isLoading: staffLoading } = useQueryStaffForOfferings(
     salonPublicId,
-    offeringPublicIds,
-    { enabled: step >= 2, branchPublicId, matchAll: true }
+    [...new Set(selectedServices.flatMap((service) => [service.offeringPublicId, ...(service.packageComponentOfferingPublicIds ?? [])]))],
+    { enabled: selectionValid && step >= 2, branchPublicId, matchAll: true }
   );
   const staffProfiles = useMemo(() => staffProfilesRes?.data ?? [], [staffProfilesRes?.data]);
   const staffList: IStaffAvailability[] = useMemo(
@@ -149,7 +188,8 @@ export default function BookView() {
     salonPublicId,
     branchPublicId,
     offeringPublicIds,
-    enabled: useFirstAvailable && step === 2,
+    ...selection,
+    enabled: selectionValid && useFirstAvailable && step === 2,
   });
 
   useEffect(() => {
@@ -181,7 +221,7 @@ export default function BookView() {
     offeringPublicIds,
     scheduleStaffPublicId,
     // Only while on the date step: with no cache, every visit to it re-asks (backend contract).
-    { enabled: step === 3 }
+    { enabled: selectionValid && step === 3, selection }
   );
 
   const {
@@ -195,7 +235,8 @@ export default function BookView() {
     date: date ?? undefined,
     offeringPublicIds,
     staffProfilePublicId: scheduleStaffPublicId,
-    enabled: step === 3 && !!date,
+    ...selection,
+    enabled: selectionValid && step === 3 && !!date,
   });
 
   // Step 4 — invoice (on the confirm step) for the staff actually doing the booking.
@@ -208,12 +249,28 @@ export default function BookView() {
     branchPublicId,
     serviceTypePublicIds,
     resolvedStaffPublicId,
-    step >= 4,
+    selectionValid && !expectedQuoteId && step >= 4,
     // The chosen start, so a special price valid at that moment is the one quoted.
-    date && slotTime ? toBookingStartTime(date, slotTime) : null
+    date && slotTime ? toBookingStartTime(date, slotTime) : null,
+    optionParams
   );
 
-  const price = priceRes?.data;
+  const price = quote ? {
+    services: [{
+      serviceTypePublicId: selectedServices[0].servicePublicId,
+      serviceName: selectedServices[0].name,
+      price: quote.price,
+      durationMinutes: quote.durationMinutes,
+      requiresDeposit: quote.depositDue > 0,
+      depositDue: quote.depositDue,
+      depositAmount: quote.depositDue,
+    }],
+    totalPrice: quote.price,
+    totalDepositAmount: quote.depositDue,
+    amountDueNow: quote.depositDue,
+    remainingAfterDeposit: quote.price - quote.depositDue,
+    freeCancellationWindowHours: 0,
+  } : selectionValid ? priceRes?.data : undefined;
   const dates = useMemo(() => datesRes?.data ?? [], [datesRes?.data]);
 
   // Opening the date step with nothing picked: take the first bookable day, so its free times
@@ -278,7 +335,7 @@ export default function BookView() {
     branches,
     step,
     branchPublicId,
-    selectedServices,
+    selectedServices: selectionValid ? selectedServices : [],
     staff,
     useFirstAvailable,
     firstAvailableLoading: useFirstAvailable && firstAvailableQuery.isFetching && !firstAvailableResolved,
@@ -306,9 +363,17 @@ export default function BookView() {
     slotTime,
     resolvedStaffPublicId,
     offeringPublicIds,
-    selectedServices,
+    selectedServices: selectionValid ? selectedServices : [],
     notes,
     persistDraftNow,
+    onSelectionRejected: () => {
+      resetFromStaff();
+      setSelectedServices((rows) => rows.map((row) => ({
+        ...row, selectedOptionPublicId: undefined, quantity: undefined, quote: undefined,
+      })));
+      void refetchBranchServices();
+      if (consultationId) void consultationQuery.refetch();
+    },
     onSlotRejected: () => {
       clearSlot();
       // In fallback mode the staff came from the rejected slot; the next slot decides again.
@@ -324,27 +389,42 @@ export default function BookView() {
 
   useEffect(() => {
     if (preselectApplied.current || !preselectService || !draftReadyRef.current) return;
-    if (preselectBranch && branchPublicId !== preselectBranch) {
-      const b = branches.find((x) => x.publicId === preselectBranch);
-      if (b) {
-        setBranchPublicId(b.publicId);
-        setBranchName(b.name);
+    const linkedBranch = branches.find((row) =>
+      preselectBranch ? row.publicId === preselectBranch : row.name === searchParams.get("branchName"));
+    if (linkedBranch && !linkedBranchApplied.current) {
+      linkedBranchApplied.current = true;
+      if (branchPublicId !== linkedBranch.publicId) {
+        setBranchPublicId(linkedBranch.publicId);
+        setBranchName(linkedBranch.name);
         return;
       }
     }
-    if (!branchPublicId || servicesLoading) return;
+    if (!branchPublicId || servicesLoading || !branchServicesRes) return;
+    if (consultationId && (consultationQuery.isPending || (expectedQuoteId && !validQuote))) return;
     preselectApplied.current = true;
     const wanted = preselectService.split(",").filter(Boolean);
-    const picked = branchServices.filter((x) => wanted.includes(x.offeringPublicId));
+    const picked = branchServices.filter((x) => wanted.includes(x.offeringPublicId))
+      .filter((x) => !consultationId || x.offeringPublicId === consultation?.targetOfferingPublicId)
+      .map((x) => validQuote ? { ...x, quote: validQuote, durationMinutes: validQuote.durationMinutes } : x);
     if (!picked.length) return;
     // A link from the salon page wins over an older draft of this salon.
     setStep(1);
     setSelectedServices(picked);
     resetFromStaff();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preselectService, preselectBranch, branchPublicId, branches, branchServices, servicesLoading]);
+  }, [preselectService, preselectBranch, branchPublicId, branches, branchServices, branchServicesRes, servicesLoading, consultationId, consultation, validQuote, consultationQuery.isPending, expectedQuoteId, searchParams]);
+
+  useEffect(() => {
+    if (step < 2 || step > 4 || !branchServicesRes || selectedServices.length === 0 ||
+      (consultationId && consultationQuery.isPending) || selectionValid) return;
+    setStep(1);
+    setError(expectedQuoteId
+      ? "این پیشنهاد دیگر در دسترس نیست. جزئیات جلسه مشاوره را دوباره باز کنید."
+      : "شرایط یکی از خدمات تغییر کرده است. انتخاب خود را بررسی کنید.");
+  }, [step, branchServicesRes, selectedServices.length, consultationId, consultationQuery.isPending, selectionValid, expectedQuoteId]);
 
   const selectBranch = (branch: ISalonBranch) => {
+    if (consultationId && branch.publicId !== branchPublicId) preselectApplied.current = false;
     setBranchPublicId(branch.publicId);
     setBranchName(branch.name);
     setSelectedServices([]);
@@ -355,8 +435,14 @@ export default function BookView() {
     setSelectedServices((prev) =>
       prev.some((s) => s.offeringPublicId === svc.offeringPublicId)
         ? prev.filter((s) => s.offeringPublicId !== svc.offeringPublicId)
-        : [...prev, svc]
+        : svc.targetOfferingPublicId ? [svc] : [...prev.filter((row) => !row.targetOfferingPublicId), svc]
     );
+    resetFromStaff();
+  };
+
+  const configureService = (svc: IBranchService) => {
+    setSelectedServices((prev) => svc.targetOfferingPublicId ? [svc] : prev.map((row) =>
+      row.offeringPublicId === svc.offeringPublicId ? svc : row));
     resetFromStaff();
   };
 
@@ -461,6 +547,10 @@ export default function BookView() {
                 selectedServices={selectedServices}
                 isLoading={servicesLoading}
                 onToggle={toggleService}
+                onConfigure={configureService}
+                releasedOfferingId={consultationId && !consultation?.quote && Date.parse(consultation?.releaseExpiresAt ?? "") > Date.now() ? consultation?.targetOfferingPublicId : undefined}
+                quoteAppointmentId={expectedQuoteId ? consultationId : undefined}
+                quoteUnavailable={!!expectedQuoteId && !consultationQuery.isPending && !quote}
               />
             )}
           </>

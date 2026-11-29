@@ -2,10 +2,41 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 
 import "@/shared/styles/globals.css";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_OG_IMAGE,
+  SITE_TAGLINE,
+  SITE_URL,
+} from "@/shared/seo/site";
 
+/**
+ * Site-wide defaults. No `alternates.canonical` here on purpose: it would be inherited by every
+ * page and point them all at the home page — each indexable page sets its own.
+ */
 export const metadata: Metadata = {
-  title: "Saffa | بدون صف، با صفا",
-  description: "رزرو آنلاین نوبت در سالن‌های زیبایی و پیرایش، بدون صف و بدون تماس تلفنی.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} | ${SITE_TAGLINE}`,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "fa_IR",
+    title: `${SITE_NAME} | ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    images: [SITE_OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} | ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    images: [SITE_OG_IMAGE],
+  },
+  formatDetection: { telephone: false, email: false, address: false },
   appleWebApp: {
     capable: true,
     title: "Saffa",

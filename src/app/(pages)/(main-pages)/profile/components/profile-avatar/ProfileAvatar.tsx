@@ -8,12 +8,14 @@ import { CameraIcon } from "@phosphor-icons/react";
 import { useQueryAuthMe } from "@/services/domains/auth/hooks/useQueryAuthMe";
 import { useMutateUploadAvatar } from "@/services/domains/auth/hooks/useMutateUploadAvatar";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
+import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
 import { getApiErrorMessage } from "@/services/domains/booking/utils/booking-mappers";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { salonImageSrc } from "@/shared/utils/salonDisplay";
 import { validateImageUpload } from "@/shared/utils/imageUpload";
 
 export default function ProfileAvatar() {
+  const tokenReady = useTokenHydrated();
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
   const { data, isLoading } = useQueryAuthMe();
   const me = data?.data;
@@ -52,6 +54,14 @@ export default function ProfileAvatar() {
       }
     );
   };
+
+  if (!tokenReady) {
+    return (
+      <div className="flex flex-col items-center gap-3 px-safe-area">
+        <div className="h-20 w-20 rounded-full bg-surface-tertiary" />
+      </div>
+    );
+  }
 
   if (!isLoggedIn) {
     return (

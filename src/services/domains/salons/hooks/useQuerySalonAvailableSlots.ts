@@ -10,8 +10,9 @@ export const useQuerySalonAvailableSlots = (
   }
 ) => {
   const offeringPublicIds = [...(params.offeringPublicIds ?? [])]
-    .filter(Boolean)
-    .sort();
+    .filter(Boolean);
+  const { optionPublicIds, optionQuantities, quotePublicIds } = params;
+  const selection = { optionPublicIds, optionQuantities, quotePublicIds };
 
   const enabled =
     params.enabled !== false &&
@@ -27,6 +28,7 @@ export const useQuerySalonAvailableSlots = (
       params.branchPublicId,
       params.date,
       offeringPublicIds,
+      selection,
       params.staffProfilePublicId ?? null,
     ],
     queryFn: () =>
@@ -35,6 +37,7 @@ export const useQuerySalonAvailableSlots = (
         branchPublicId: params.branchPublicId!,
         date: params.date!,
         offeringPublicIds,
+        ...selection,
         staffProfilePublicId: params.staffProfilePublicId,
       }),
     enabled,

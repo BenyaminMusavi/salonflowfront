@@ -186,7 +186,7 @@ export default function SearchMapView({
                       {pin.distanceKm != null ? <span>≈ {formatDistanceKm(pin.distanceKm)}</span> : null}
                     </span>
                   </button>
-                  <Link href={RouteAddress.SALONS.DETAILS(pin.id)} className="mt-1 text-xs font-bold text-primary">
+                  <Link href={RouteAddress.SALONS.PAGE(pin)} className="mt-1 text-xs font-bold text-primary">
                     مشاهده و رزرو
                   </Link>
                 </div>

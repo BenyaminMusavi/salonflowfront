@@ -25,6 +25,7 @@ import {
 } from "@/shared/components/primitives/dialog/Dialog";
 import { useThemeStore } from "@/services/theme-store/useThemeStore";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
+import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
 import { useQueryAuthMe } from "@/services/domains/auth/hooks/useQueryAuthMe";
 import { useMutateLogout } from "@/services/domains/auth/hooks/useMutateLogout";
 
@@ -55,8 +56,9 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
  */
 export default function SettingsList() {
   const router = useRouter();
+  const tokenReady = useTokenHydrated();
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
-  const me = useQueryAuthMe({ enabled: isLoggedIn }).data?.data;
+  const me = useQueryAuthMe({ enabled: tokenReady && isLoggedIn }).data?.data;
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const { mutateAsync: logout, isPending } = useMutateLogout();
@@ -75,7 +77,9 @@ export default function SettingsList() {
 
   return (
     <div className="flex flex-col gap-6 px-safe-area">
-      {isLoggedIn ? (
+      {!tokenReady ? (
+        <p className="text-sm text-foreground-muted">در حال بارگذاری…</p>
+      ) : isLoggedIn ? (
         <Group title="اطلاعات حساب">
           <Link href={RouteAddress.PROFILE.EDIT_NAME} className={rowClassName}>
             <RowIcon icon={UserIcon} />
@@ -111,7 +115,7 @@ export default function SettingsList() {
         </div>
       </Group>
 
-      {isLoggedIn ? (
+      {tokenReady && isLoggedIn ? (
         <div className="overflow-hidden rounded-[16px] bg-surface">
           <button type="button" onClick={() => setLogoutOpen(true)} className={`${rowClassName} w-full`}>
             <RowIcon icon={SignOutIcon} />

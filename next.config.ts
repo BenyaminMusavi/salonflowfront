@@ -24,6 +24,14 @@ function resolveApiHostname(): string | null {
 const apiHostname = resolveApiHostname();
 
 const nextConfig: NextConfig = {
+  /**
+   * Cached (ISR) pages are sent with `s-maxage={revalidate}, stale-while-revalidate={expireTime - revalidate}`.
+   * The default expireTime is one year, which let the CDN (ArvanCloud) keep serving a stale page
+   * for that long. One hour caps how old a public page (salon prices / hours) can ever be.
+   */
+  expireTime: 3600,
+  // No `htmlLimitedBots` override: the salon / home pages are ISR, rendered completely before they
+  // are sent, so title / canonical / robots already sit in <head> for every client (verified).
   images: {
     remotePatterns: apiHostname
       ? [

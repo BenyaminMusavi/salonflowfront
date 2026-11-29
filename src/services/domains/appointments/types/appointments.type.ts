@@ -30,6 +30,7 @@ export interface IAppointmentHistoryQuery {
 }
 
 export interface IMyAppointmentService {
+  packageServiceNames?: string[];
   offeringPublicId: string;
   staffPublicId: string;
   name: string;
@@ -104,6 +105,8 @@ export interface ISalonAppointmentsQuery {
 }
 
 export interface IAppointmentServiceInput {
+  optionPublicId?: string;
+  quantity?: number;
   offeringId: number;
   staffId: number;
 }
@@ -229,6 +232,7 @@ export type TAppointmentAction =
   | "undoNoShow";
 
 export interface IAppointmentServiceLine {
+  packageServiceNames?: string[];
   offeringPublicId: string;
   name: string | null;
   staffPublicId: string;

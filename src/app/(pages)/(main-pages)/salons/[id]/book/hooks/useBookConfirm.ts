@@ -3,11 +3,14 @@ import { IBranchService } from "@/services/domains/salons/types/booking-browse.t
 import { useCreateBooking } from "@/services/domains/booking/hooks/useCreateBooking";
 import {
   getApiErrorMessage,
+  getApiFieldErrorMessage,
   isSubscriptionFieldError,
   toBookingStartTime,
 } from "@/services/domains/booking/utils/booking-mappers";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
+import { useRef } from "react";
+import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
 import { getLoginHref } from "@/shared/utils/authRedirect";
 import { clearBookDraft } from "../utils/bookDraft";
 import { BOOK_TOTAL_STEPS } from "../components/BookProgressHeader";
@@ -24,6 +27,7 @@ interface UseBookConfirmParams {
   persistDraftNow: () => void;
   /** Clears the picked time after create fails, so a fresh one is chosen from re-fetched slots. */
   onSlotRejected: () => void;
+  onSelectionRejected: () => void;
   setError: (v: string) => void;
   setCreatedId: (v: string | null) => void;
   setStep: (updater: number | ((s: number) => number)) => void;
@@ -42,19 +46,24 @@ export function useBookConfirm(params: UseBookConfirmParams) {
     notes,
     persistDraftNow,
     onSlotRejected,
+    onSelectionRejected,
     setError,
     setCreatedId,
     setStep,
   } = params;
 
   const router = useRouter();
+  const tokenReady = useTokenHydrated();
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
   const { mutateAsync: createBooking, isPending: isCreating } =
     useCreateBooking();
+  const submitting = useRef(false);
 
   const handleConfirm = async () => {
+    if (submitting.current || isCreating) return;
     setError("");
 
+    if (!tokenReady) return;
     if (!isLoggedIn) {
       persistDraftNow();
       router.push(getLoginHref(RouteAddress.SALONS.BOOK(salonPublicId!)));
@@ -80,14 +89,26 @@ export function useBookConfirm(params: UseBookConfirmParams) {
       return;
     }
 
+    if (selectedServices.some((service) => service.quote && Date.parse(service.quote.expiresAt) <= Date.now())) {
+      setError("مهلت پیشنهاد تمام شده است. جزئیات جلسه مشاوره را دوباره باز کنید.");
+      onSelectionRejected();
+      setStep(1);
+      return;
+    }
+
+    submitting.current = true;
     try {
       const res = await createBooking({
         salonPublicId,
         branchPublicId,
         startTime: toBookingStartTime(date, slotTime),
         notes: notes.trim() || null,
-        services: offeringPublicIds.map((offeringPublicId) => ({
-          offeringPublicId,
+        services: selectedServices.map((service) => ({
+          offeringPublicId: service.offeringPublicId,
+          optionPublicId: service.selectedOptionPublicId,
+          quantity: service.selectedOptionPublicId ? service.quantity ?? 1 : undefined,
+          quotePublicId: service.quote?.id,
+          targetOfferingPublicId: service.targetOfferingPublicId,
           staffPublicId: resolvedStaffPublicId,
         })),
       });
@@ -98,19 +119,26 @@ export function useBookConfirm(params: UseBookConfirmParams) {
       setError(
         getApiErrorMessage(
           e,
-          "ثبت نوبت ناموفق بود. موجودی کیف‌پول یا آزاد بودن اسلات را بررسی کنید.",
+          "ثبت نوبت ناموفق بود. اگر این زمان پر شده، زمان دیگری را انتخاب کنید.",
           { audience: "customer" }
         )
       );
       // Usually the slot was taken meanwhile (backend contract): back to the date/time step,
       // which re-fetches free times on mount. A subscription lock can't be fixed by another
       // slot, so that one stays on the confirm step.
-      if (!isSubscriptionFieldError(e)) {
+      if (["quotePublicId", "optionPublicId", "quantity", "targetOfferingPublicId"].some((field) => getApiFieldErrorMessage(e, field))) {
+        onSelectionRejected();
+        setStep(1);
+      } else if (!isSubscriptionFieldError(e)) {
         onSlotRejected();
         setStep(3);
       }
+    } finally {
+      submitting.current = false;
     }
   };
 
-  return { handleConfirm, isCreating, isLoggedIn };
+  // Until the session is read, keep the confirm label as «ثبت نوبت» so a signed-in user
+  // does not briefly see «ورود و ثبت نوبت».
+  return { handleConfirm, isCreating, isLoggedIn: tokenReady ? isLoggedIn : true };
 }

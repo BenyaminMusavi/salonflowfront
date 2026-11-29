@@ -36,6 +36,8 @@ export function normalizeOnboardingStaff(
 interface IOnboardingDraftState {
   salonPublicId: string | null;
   step: number;
+  /** Highest step the owner has actually opened. Progress cannot jump past it. */
+  furthestStep: number;
   submitted: boolean;
   basicInfo: Omit<ISaveBasicInfoRequest, "publicId">;
   branches: IOnboardingBranch[];
@@ -56,6 +58,7 @@ interface IOnboardingDraftState {
 const initial = {
   salonPublicId: null as string | null,
   step: 1,
+  furthestStep: 1,
   submitted: false,
   basicInfo: {
     name: "",
@@ -64,6 +67,7 @@ const initial = {
     instagramHandle: "",
     whatsappNumber: "",
     websiteUrl: "",
+    businessTypeCode: "",
   },
   branches: [] as IOnboardingBranch[],
   services: [] as IOnboardingService[],
@@ -76,7 +80,11 @@ export const useOnboardingDraftStore = create<IOnboardingDraftState>()(
     (set) => ({
       ...initial,
       setSalonPublicId: (salonPublicId) => set({ salonPublicId }),
-      setStep: (step) => set({ step }),
+      setStep: (step) =>
+        set((s) => ({
+          step,
+          furthestStep: Math.max(s.furthestStep ?? 1, step),
+        })),
       setSubmitted: (submitted) => set({ submitted }),
       setBasicInfo: (info) =>
         set((s) => ({ basicInfo: { ...s.basicInfo, ...info } })),
@@ -101,9 +109,13 @@ export const useOnboardingDraftStore = create<IOnboardingDraftState>()(
       },
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<IOnboardingDraftState>;
+        const step = typeof p.step === "number" ? p.step : current.step;
+        const furthest = typeof p.furthestStep === "number" ? p.furthestStep : step;
         return {
           ...current,
           ...p,
+          step,
+          furthestStep: Math.min(5, Math.max(1, furthest, step)),
           staff: normalizeOnboardingStaff(p.staff ?? current.staff ?? []),
         };
       },

@@ -1,13 +1,9 @@
+import type { GetAvailableSlotsRequest } from "../types/booking.type";
+
 export const availableSlotsKey = {
   all: ["available-slots"] as const,
 
-  list: (params: {
-    salonPublicId: string;
-    branchPublicId: string;
-    staffPublicId?: string | null;
-    offeringPublicIds: string[];
-    date: string;
-  }) =>
+  list: (params: GetAvailableSlotsRequest) =>
     [
       ...availableSlotsKey.all,
       params.salonPublicId,
@@ -15,5 +11,8 @@ export const availableSlotsKey = {
       params.staffPublicId ?? null,
       params.date,
       [...params.offeringPublicIds].sort().join("-"),
+      params.optionPublicIds ?? [],
+      params.optionQuantities ?? [],
+      params.quotePublicIds ?? [],
     ] as const,
 };

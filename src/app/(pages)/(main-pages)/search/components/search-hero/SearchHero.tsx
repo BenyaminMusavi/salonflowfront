@@ -53,14 +53,14 @@ function SearchHeroSlide({ slide }: { slide: ISalonCard }) {
 
         <div className="mt-1 flex items-center gap-2">
           <Link
-            href={RouteAddress.SALONS.DETAILS(slide.id)}
+            href={RouteAddress.SALONS.PAGE(slide)}
             className="rounded-full bg-primary px-5 py-2 text-[12px] font-bold text-primary-foreground"
           >
             مشاهده و رزرو
           </Link>
 
           <Link
-            href={RouteAddress.SALONS.DETAILS(slide.id)}
+            href={RouteAddress.SALONS.PAGE(slide)}
             className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground"
           >
             <ArrowUpLeftIcon size={16} weight="bold" />

@@ -175,7 +175,7 @@ export default function BranchEditorItem({
         <div className="flex flex-col gap-1.5">
           <Label>نوع مخاطب</Label>
           <select
-            className="h-12 rounded-[2px] bg-foreground/5 px-3 text-sm text-foreground"
+            className="h-12 rounded-[var(--radius-control)] bg-foreground/5 px-3 text-sm text-foreground"
             value={values.genderType}
             onChange={(e) =>
               update({ genderType: Number(e.target.value) as GenderType })

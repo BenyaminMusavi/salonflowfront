@@ -68,7 +68,10 @@ export function CheckoutStep({
 
   const submit = async () => {
     if ((amount ?? 0) < 0 || (amount ?? 0) > payable) return setError(`حداکثر ${formatToman(payable)} تومان.`);
-    if (!completeFirst && !(amount ?? 0) && !(tipAmount ?? 0)) return setError("مبلغ را وارد کنید.");
+    const tipValue = tipOpen ? (tipAmount ?? 0) : 0;
+    if (tipValue > 0 && !tipTo) return setError("برای ثبت انعام، پرسنل را انتخاب کنید.");
+    if (tipValue > 0 && !(amount ?? 0)) return setError("انعام همراه پرداخت ثبت می‌شود.");
+    if (!completeFirst && !(amount ?? 0)) return setError("مبلغ را وارد کنید.");
     setError("");
     try {
       const res = await mutate.checkout.mutateAsync({
@@ -76,7 +79,7 @@ export function CheckoutStep({
         body: {
           completeFirst,
           payments: amount ? [{ method, amount }] : [],
-          tip: tipOpen && tipAmount && tipTo ? { staffPublicId: tipTo, amount: tipAmount } : null,
+          tip: tipValue > 0 && tipTo ? { staffPublicId: tipTo, amount: tipValue } : null,
           discount: canDiscount && discount ? discount : null,
           idempotencyKey: key,
         },

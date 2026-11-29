@@ -16,6 +16,9 @@ class BookingService {
         branchPublicId: params.branchPublicId,
         staffPublicId: params.staffPublicId ?? undefined,
         offeringPublicIds: params.offeringPublicIds,
+        optionPublicIds: params.optionPublicIds,
+        optionQuantities: params.optionQuantities,
+        quotePublicIds: params.quotePublicIds,
         date: params.date.split("T")[0],
       },
       paramsSerializer: {

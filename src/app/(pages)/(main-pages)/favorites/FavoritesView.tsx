@@ -9,6 +9,7 @@ import { useQueryFavorites } from "@/services/domains/favorites/hooks/useQueryFa
 import { useToggleFavorite } from "@/services/domains/favorites/hooks/useToggleFavorite";
 import { IFavoriteSalon } from "@/services/domains/favorites/types/favorites.type";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
+import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { getLoginHref } from "@/shared/utils/authRedirect";
 import { salonImageSrc } from "@/shared/utils/salonDisplay";
@@ -76,10 +77,20 @@ function FavoriteSalonCard({ salon }: { salon: IFavoriteSalon }) {
 
 export default function FavoritesView() {
   const router = useRouter();
+  const tokenReady = useTokenHydrated();
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
   const { data, isLoading, isError, refetch } = useQueryFavorites();
 
   const salons = data?.data ?? [];
+
+  if (!tokenReady) {
+    return (
+      <div className="flex flex-col gap-4 px-safe-area pb-32 pt-6">
+        <h1 className="text-lg font-bold text-foreground">علاقه‌مندی‌های من</h1>
+        <p className="text-sm text-foreground-muted">در حال بارگذاری…</p>
+      </div>
+    );
+  }
 
   if (!isLoggedIn) {
     return (

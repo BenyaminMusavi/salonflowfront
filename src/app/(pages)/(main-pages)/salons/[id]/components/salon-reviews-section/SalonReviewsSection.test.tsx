@@ -71,6 +71,26 @@ describe("SalonReviewsSection", () => {
     expect(screen.queryByText("نمایش نظرات بیشتر")).toBeNull();
   });
 
+  it("shows the server-read first page while the browser copy loads or fails", () => {
+    const initialPage = { items: [item(7)], totalCount: 1, page: 1, pageSize: 10, hasNext: false } as never;
+
+    query = { isLoading: true, isError: false, isFetching: true };
+    const { rerender } = render(<SalonReviewsSection salonId={42} initialPage={initialPage} />);
+    expect(screen.getByText("نظر 7")).toBeTruthy();
+    expect(screen.queryByText(/در حال بارگذاری نظرات/)).toBeNull();
+
+    query = { isLoading: false, isError: true, isFetching: false };
+    rerender(<SalonReviewsSection salonId={42} initialPage={initialPage} />);
+    expect(screen.getByText("نظر 7")).toBeTruthy();
+    expect(screen.queryByText("خطا در دریافت نظرات")).toBeNull();
+
+    // The browser copy wins once it arrives.
+    query = { data: { data: { items: [item(8)], totalCount: 1 } }, isLoading: false, isError: false, isFetching: false };
+    rerender(<SalonReviewsSection salonId={42} initialPage={initialPage} />);
+    expect(screen.getByText("نظر 8")).toBeTruthy();
+    expect(screen.queryByText("نظر 7")).toBeNull();
+  });
+
   it("reviews beyond the first 10 are reachable through «نمایش نظرات بیشتر»", () => {
     query = { ...query, data: { data: { items: Array.from({ length: 10 }, (_, i) => item(i + 1)), totalCount: 25 } } };
     render(<SalonReviewsSection salonId={42} />);

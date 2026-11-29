@@ -68,6 +68,10 @@ class PayoutsService {
       method,
     });
   }
+
+  async voidPayout(id: number, reason: string) {
+    return await axiosInstance.post<unknown, void>(API_ADDRESS.PAYOUTS.VOID(id), { reason });
+  }
 }
 
 const payoutsService = new PayoutsService();

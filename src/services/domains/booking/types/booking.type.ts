@@ -7,7 +7,13 @@ export interface TimeSlotDto {
   isAvailable: boolean;
 }
 
-export interface GetAvailableSlotsRequest {
+export interface BookingSelectionParams {
+  optionPublicIds?: string[];
+  optionQuantities?: number[];
+  quotePublicIds?: string[];
+}
+
+export interface GetAvailableSlotsRequest extends BookingSelectionParams {
   salonPublicId: string;
   branchPublicId: string;
   staffPublicId?: string | null;
@@ -16,6 +22,10 @@ export interface GetAvailableSlotsRequest {
 }
 
 export interface CreateBookingServiceLine {
+  optionPublicId?: string;
+  quantity?: number;
+  quotePublicId?: string;
+  targetOfferingPublicId?: string;
   offeringPublicId: string;
   staffPublicId: string;
 }

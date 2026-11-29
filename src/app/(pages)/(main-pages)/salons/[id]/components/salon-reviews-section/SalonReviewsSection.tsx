@@ -4,6 +4,7 @@ import { useState } from "react";
 import { StarIcon } from "@phosphor-icons/react";
 import { useQuerySalonReviews } from "@/services/domains/reviews/hooks/useQuerySalonReviews";
 import { IReview } from "@/services/domains/reviews/types/reviews.type";
+import type { TPagedResult } from "@/services/common/data-types/SharedDataTypes";
 import { cn } from "@/shared/utils/className";
 
 function Stars({ rating }: { rating: number }) {
@@ -61,20 +62,27 @@ const MAX_PAGE_SIZE = 100;
 
 interface SalonReviewsSectionProps {
   salonId: number | undefined;
+  /** Server-read first page (SSR, same page size): shown until the client copy arrives. */
+  initialPage?: TPagedResult<IReview>;
 }
 
 export default function SalonReviewsSection({
   salonId,
+  initialPage,
 }: SalonReviewsSectionProps) {
   // Only the first 10 used to be reachable: «نمایش بیشتر» grows the page size (the API caps it at 100).
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
-  const { data, isLoading, isError, isFetching } = useQuerySalonReviews(salonId, {
+  const query = useQuerySalonReviews(salonId, {
     page: 1,
     pageSize,
   });
+  const { isFetching } = query;
+  const page = query.data?.data ?? initialPage;
+  const isLoading = query.isLoading && !initialPage;
+  const isError = query.isError && !initialPage;
 
-  const reviews = data?.data?.items ?? [];
-  const totalCount = data?.data?.totalCount ?? 0;
+  const reviews = page?.items ?? [];
+  const totalCount = page?.totalCount ?? 0;
   const canShowMore = reviews.length < totalCount && pageSize < MAX_PAGE_SIZE;
 
   return (

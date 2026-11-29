@@ -1,5 +1,28 @@
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_DOMAIN;
 export const API_ADDRESS = {
+  CUSTOMER_MONEY: {
+    DEPOSIT: (id: string) => `/api/appointments/${id}/online-deposit`,
+    DISPUTE: (id: string) => `/api/appointments/${id}/online-deposit/dispute`,
+    POLICY: (id: string) => `/api/appointments/${id}/online-deposit/dispute-policy`,
+    CREDITS: "/api/wallets/me/refund-credits",
+    WITHDRAWAL: (id: string) => `/api/wallets/me/refund-credits/${id}/withdrawal`,
+    WITHDRAWAL_CODE: (id: string) => `/api/wallets/me/refund-credits/${id}/withdrawal/send-code`,
+    WITHDRAWAL_CONFIRM: (id: string) => `/api/wallets/me/refund-credits/${id}/withdrawal/confirm`,
+    SALON_DIGIPAY: (id: string) => `/api/salons/${id}/digipay`,
+    SALON_PAYOUT_ACCOUNT: (id: string) => `/api/salons/${id}/payout-account`,
+    ADMIN_DISPUTES: "/api/admin/appointment-payment-disputes",
+    ADMIN_DISPUTE: (id: string, operation: "review" | "refund-proposal" | "refund-payments" | "refund-approval") =>
+      `/api/admin/appointment-payment-disputes/${id}/${operation}`,
+    ADMIN_OPERATIONS: (queue: "attempts" | "refunds" | "digipay-deliveries") => `/api/admin/payment-operations/${queue}`,
+    ADMIN_DIGIPAY_VERIFY: "/api/admin/payment-operations/digipay/verify",
+    ADMIN_WITHDRAWALS: "/api/admin/refund-withdrawals",
+    ADMIN_WITHDRAWAL_PROCESS: (id: string) => `/api/admin/refund-withdrawals/${id}/process`,
+    ADMIN_SETTLEMENT_PAYMENT: (id: string, operation?: "receipt" | "fee-return" | "zibal-candidates") =>
+      `/api/admin/salon-settlement/payments/${id}${operation ? `/${operation}` : ""}`,
+    ADMIN_SETTLEMENT_STATEMENT: (id: string, operation?: "payout" | "payout-review" | "revision") =>
+      `/api/admin/salon-settlement/statements/${id}${operation ? `/${operation}` : ""}`,
+    ADMIN_SETTLEMENT_CLOSE: (id: string) => `/api/admin/salon-settlement/statements/close/${id}`,
+  },
     HOME: {
     SERVICES: "/api/home/services",
     SALONS: "/api/home/salons",
@@ -24,7 +47,15 @@ export const API_ADDRESS = {
   SERVICE_TYPE: {
     BASE: "/api/service-type",
     BY_ID: (id: number) => `/api/service-type/${id}`,
-
+    MENU: "/api/catalog/service-menu",
+  },
+  BUSINESS_TYPE: {
+    BASE: "/api/business-types",
+  },
+  CONSULTATION: {
+    SALON: (appointmentPublicId: string) => `/api/consultations/by-appointment/${appointmentPublicId}`,
+    MINE: (appointmentPublicId: string) => `/api/consultations/mine/by-appointment/${appointmentPublicId}`,
+    OUTCOME: (consultationPublicId: string) => `/api/consultations/${consultationPublicId}/outcome`,
   },
 
   SALON: {
@@ -296,6 +327,7 @@ export const API_ADDRESS = {
     BY_STAFF: (staffMemberId: number) => `/api/payouts/by-staff/${staffMemberId}`,
     APPROVE: (id: number) => `/api/payouts/${id}/approve`,
     MARK_PAID: (id: number) => `/api/payouts/${id}/mark-paid`,
+    VOID: (id: number) => `/api/payouts/${id}/void`,
     /** Every staff member's earned / share / ready-to-pay for a period (owner). */
     OVERVIEW: "/api/payouts/overview",
     /** Amount a payout for one person and period would make; send its periodStart/End to POST. */

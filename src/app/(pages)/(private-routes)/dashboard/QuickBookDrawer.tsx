@@ -84,6 +84,7 @@ export default function QuickBookDrawer({
 
   const [customer, setCustomer] = useState<CustomerChoice>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [optionChoices, setOptionChoices] = useState<Record<number, { optionPublicId: string; quantity: number }>>({});
   const [offeringIds, setOfferingIds] = useState<number[]>([]);
   const [staffId, setStaffId] = useState<number | null>(null);
   const [branchId, setBranchId] = useState<number | null>(null);
@@ -100,6 +101,7 @@ export default function QuickBookDrawer({
     setPickerOpen(false);
     setCustomer(initialCustomer ? { ...initialCustomer, isNew: false } : null);
     setOfferingIds([]);
+    setOptionChoices({});
     setStaffId(null);
     setBranchId(null);
     setDay(date);
@@ -112,10 +114,20 @@ export default function QuickBookDrawer({
   }, [open, date, initialCustomer]);
 
   const selectedOfferings = offerings.filter((o) => offeringIds.includes(o.id));
-  const totalMinutes = selectedOfferings.reduce((sum, o) => sum + (o.durationMinutes || 0), 0);
+  const totalMinutes = selectedOfferings.reduce((sum, offering) => {
+    const choice = optionChoices[offering.id];
+    const option = offering.options?.find((row) => row.id === choice?.optionPublicId);
+    return sum + (option ? option.durationMinutes * (option.durationPerUnit ? choice.quantity : 1) : offering.durationMinutes);
+  }, 0);
+  const optionsValid = selectedOfferings.every((offering) => {
+    const choice = optionChoices[offering.id];
+    if (!choice?.optionPublicId) return true;
+    const option = offering.options?.find((row) => row.id === choice.optionPublicId);
+    return !!option && Number.isInteger(choice.quantity) && choice.quantity >= 1 && choice.quantity <= option.maxQuantity;
+  });
   const staffQuery = useQueryStaffForOfferings(
     salonPublicId || salonId || undefined,
-    selectedOfferings.map((o) => o.publicId),
+    [...new Set(selectedOfferings.flatMap((offering) => [offering.publicId, ...(offering.packageComponentOfferingPublicIds ?? [])]))],
     { enabled: selectedOfferings.length > 0, matchAll: true }
   );
   const staff = staffQuery.data?.data ?? [];
@@ -149,7 +161,7 @@ export default function QuickBookDrawer({
     setOfferingIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
 
-  const ready = !!customer && offeringIds.length > 0 && !!staffId && !!activeBranchId;
+  const ready = optionsValid && !!customer && offeringIds.length > 0 && !!staffId && !!activeBranchId;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -157,7 +169,7 @@ export default function QuickBookDrawer({
       setError(SUBSCRIPTION_OWNER_LOCK_MESSAGE);
       return;
     }
-    if (!customer || !staffId) return;
+    if (!customer || !staffId || !optionsValid) return;
     const errors = validateQuickBook({
       phone: customer.phone,
       branchId: activeBranchId,
@@ -177,7 +189,11 @@ export default function QuickBookDrawer({
         branchId: activeBranchId,
         startTime,
         notes: notes.trim() || null,
-        services: offeringIds.map((offeringId) => ({ offeringId, staffId })),
+        services: selectedOfferings.map(({ id: offeringId }) => ({
+          offeringId,
+          staffId,
+          ...(optionChoices[offeringId]?.optionPublicId ? optionChoices[offeringId] : {}),
+        })),
       });
       onToast({
         type: "success",
@@ -275,6 +291,36 @@ export default function QuickBookDrawer({
                   ))}
                 </div>
               )}
+              {selectedOfferings.filter((offering) => offering.options?.length).map((offering) => {
+                const choice = optionChoices[offering.id];
+                const option = offering.options?.find((row) => row.id === choice?.optionPublicId);
+                return (
+                  <div key={offering.id} className="flex flex-col gap-2 text-sm">
+                    <label className="flex flex-col gap-1">
+                      گزینه {offering.serviceTypeName}
+                      <select className="rounded-xl border border-input-border bg-input p-2"
+                        value={choice?.optionPublicId ?? ""}
+                        onChange={(event) => setOptionChoices((rows) => ({
+                          ...rows, [offering.id]: { optionPublicId: event.target.value, quantity: 1 },
+                        }))}>
+                        <option value="">قیمت و مدت پایه</option>
+                        {offering.options?.filter((row) => row.id).map((row) => (
+                          <option key={row.id} value={row.id!}>{row.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {option && option.maxQuantity > 1 ? <label className="flex items-center gap-2">
+                      تعداد {option.unitName}
+                      <input className="w-24 rounded-xl border border-input-border bg-input p-2"
+                        dir="ltr" inputMode="numeric" type="number" min={1} max={option.maxQuantity} value={choice.quantity}
+                        onChange={(event) => {
+                          const quantity = event.target.valueAsNumber || 0;
+                          setOptionChoices((rows) => ({ ...rows, [offering.id]: { ...choice, quantity } }));
+                        }} />
+                    </label> : null}
+                  </div>
+                );
+              })}
               <p className="min-h-4 px-1 text-[11px] text-foreground-muted">
                 {totalMinutes > 0 ? `مدت حدودی: ${totalMinutes} دقیقه` : null}
               </p>

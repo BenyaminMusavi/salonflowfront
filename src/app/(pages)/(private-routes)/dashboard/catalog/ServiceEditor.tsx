@@ -24,6 +24,7 @@ import {
 import {
   PricingRuleScopeType,
   type IServiceOffering,
+  type ServiceOfferingOption,
 } from "@/services/domains/catalog/types/catalog.type";
 import type { IServiceType } from "@/services/domains/service-type/types/service-type.type";
 import { getApiErrorMessage } from "@/services/domains/booking/utils/booking-mappers";
@@ -32,6 +33,7 @@ import { formatToman } from "@/shared/utils/salonDisplay";
 import { formatSalonDate, salonWallClockToUtcIso, utcToSalonYmd } from "@/shared/utils/salonTime";
 import { isValidServiceDuration } from "@/shared/utils/serviceDuration";
 import { cn } from "@/shared/utils/className";
+import { groupServiceTypeOptions } from "@/shared/utils/groupByCategory";
 import {
   EMPTY_POLICY,
   policyFromOffering,
@@ -308,6 +310,7 @@ function SpecialPrices({
 export function ServiceEditor({
   open,
   offering,
+  offerings,
   serviceTypes,
   usedServiceTypeNames,
   branches,
@@ -320,6 +323,7 @@ export function ServiceEditor({
 }: {
   open: boolean;
   offering: IServiceOffering | null;
+  offerings: IServiceOffering[];
   serviceTypes: IServiceType[];
   usedServiceTypeNames: Set<string>;
   branches: Branch[];
@@ -334,6 +338,15 @@ export function ServiceEditor({
   const mutations = useMutateCatalogOfferings();
   const editing = !!offering;
   const [serviceTypePublicId, setServiceTypePublicId] = useState("");
+  const [estimateFrom, setEstimateFrom] = useState<number | null>(null);
+  const [estimateTo, setEstimateTo] = useState<number | null>(null);
+  const [options, setOptions] = useState<ServiceOfferingOption[]>([]);
+  const [required, setRequired] = useState<string[]>([]);
+  const [components, setComponents] = useState<string[]>([]);
+  const [consultation, setConsultation] = useState(false);
+  const [online, setOnline] = useState(true);
+  const updateOption = (index: number, patch: Partial<ServiceOfferingOption>) =>
+    setOptions((rows) => rows.map((row, i) => i === index ? { ...row, ...patch } : row));
   const [basePrice, setBasePrice] = useState<number | null>(null);
   const [duration, setDuration] = useState<number | null>(45);
   const [policy, setPolicy] = useState<PolicyDraft>(EMPTY_POLICY);
@@ -342,11 +355,19 @@ export function ServiceEditor({
   const [color, setColor] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
   const [error, setError] = useState("");
+  const [restorePublicId, setRestorePublicId] = useState("");
 
   useEffect(() => {
     if (!open) return;
     setServiceTypePublicId("");
     setBasePrice(offering?.basePrice ?? null);
+    setEstimateFrom(offering?.priceEstimate?.from ?? null);
+    setEstimateTo(offering?.priceEstimate?.to ?? null);
+    setOptions(offering?.options ?? []);
+    setRequired(offering?.requiredMainServiceTypePublicIds ?? []);
+    setComponents(offering?.packageComponentOfferingPublicIds ?? []);
+    setConsultation(offering?.consultationMode === 1);
+    setOnline(offering?.isOnlineBookable ?? true);
     setDuration(offering?.durationMinutes ?? 45);
     setPolicy(policyFromOffering(offering));
     setActive(offering?.isActive ?? true);
@@ -354,6 +375,7 @@ export function ServiceEditor({
     setColor(offering?.color ?? "");
     setMoreOpen(false);
     setError("");
+    setRestorePublicId("");
   }, [open, offering]);
 
 
@@ -361,6 +383,20 @@ export function ServiceEditor({
     if (!editing && !serviceTypePublicId) return setError("نوع خدمت را انتخاب کنید.");
     if (basePrice == null || basePrice < 0) return setError("قیمت را وارد کنید.");
     if (!isValidServiceDuration(duration)) return setError("مدت باید مضرب 15 دقیقه و حداکثر 12 ساعت باشد.");
+    if ((estimateFrom != null && estimateFrom <= 0) ||
+      (estimateTo != null && (estimateFrom == null || estimateTo <= estimateFrom))) {
+      return setError("مبلغ شروع و پایان بازه را بررسی کنید.");
+    }
+    if (options.some((row) => !row.name.trim() || row.price <= 0 ||
+      !isValidServiceDuration(row.durationMinutes) || !Number.isInteger(row.maxQuantity) ||
+      row.maxQuantity < 1 || row.maxQuantity > 1000 ||
+      (row.maxQuantity > 1 && !row.unitName?.trim()) ||
+      (row.durationPerUnit && row.durationMinutes * row.maxQuantity > 720))) {
+      return setError("نام، مبلغ، مدت و تعداد گزینه‌های خدمت را بررسی کنید.");
+    }
+    if (components.length && (components.length < 2 || components.length > 12 || basePrice <= 0)) {
+      return setError("پکیج باید قیمت مثبت و 2 تا 12 خدمت داشته باشد.");
+    }
     const policyError = validatePolicy(policy, basePrice);
     if (policyError) return setError(policyError);
     setError("");
@@ -370,7 +406,12 @@ export function ServiceEditor({
       basePrice,
       bufferBeforeMinutes: offering?.bufferBeforeMinutes ?? 0,
       bufferAfterMinutes: offering?.bufferAfterMinutes ?? 0,
-      isOnlineBookable: offering?.isOnlineBookable ?? true,
+      isOnlineBookable: online,
+      consultationMode: consultation ? 1 : 0,
+      priceEstimate: estimateFrom == null ? {} : { from: estimateFrom, to: estimateTo },
+      options,
+      requiredMainServiceTypePublicIds: required,
+      packageComponentOfferingPublicIds: components,
       ...policyToRequest(policy),
       color: color || null,
     };
@@ -381,7 +422,11 @@ export function ServiceEditor({
         onToast({ type: "success", message: "خدمت ذخیره شد." });
         onOpenChange(false);
       } else {
-        const res = await mutations.create.mutateAsync({ ...body, serviceTypePublicId });
+        const res = await mutations.create.mutateAsync({
+          ...body,
+          serviceTypePublicId,
+          ...(restorePublicId.trim() ? { restorePublicId: restorePublicId.trim() } : {}),
+        });
         onToast({ type: "success", message: "خدمت اضافه شد. حالا مشخص کنید چه کسانی انجامش می‌دهند." });
         const id = (res as { data?: { id?: number } })?.data?.id;
         if (id) onCreated(id);
@@ -410,15 +455,110 @@ export function ServiceEditor({
               {!editing ? (
                 <DashboardSelect value={serviceTypePublicId} onChange={(e) => setServiceTypePublicId(e.target.value)}>
                   <option value="">نوع خدمت</option>
-                  {serviceTypes.map((t) => (
-                    <option key={String(t.id)} value={String(t.id)} disabled={usedServiceTypeNames.has(t.name)}>
-                      {t.name}
-                    </option>
+                  {groupServiceTypeOptions(serviceTypes.filter((t) => t.listingPolicy !== 2 || usedServiceTypeNames.has(`${t.name}|${branchId || ""}`) || [...usedServiceTypeNames].some((k) => k.startsWith(`${t.name}|`)))).map((group) => (
+                    <optgroup key={group.name} label={group.name}>
+                      {group.rows.map((t) => (
+                        <option
+                          key={String(t.id)}
+                          value={String(t.id)}
+                          disabled={usedServiceTypeNames.has(`${t.name}|${branchId || ""}`)}
+                        >
+                          {t.name}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </DashboardSelect>
               ) : null}
+              {error.includes("سابقه‌ی حذف") ? (
+                <Input
+                  dir="ltr"
+                  value={restorePublicId}
+                  onChange={(e) => setRestorePublicId(e.target.value)}
+                  placeholder="شناسه سابقه‌ی حذف‌شده"
+                  className="rounded-[12px]"
+                />
+              ) : null}
               <MoneyInput placeholder="قیمت پایه" value={basePrice} onValueChange={setBasePrice} className="rounded-[12px]" />
               <DurationPicker label="مدت" value={duration} onChange={setDuration} />
+              <label className="flex items-center justify-between gap-3 text-sm">
+                رزرو آنلاین
+                <Switch checked={online} onCheckedChange={setOnline} />
+              </label>
+              <label className="flex items-center justify-between gap-3 text-sm">
+                رزرو پس از مشاوره
+                <Switch checked={consultation} onCheckedChange={setConsultation} />
+              </label>
+              <details className="rounded-2xl bg-background-secondary p-3">
+                <summary className="cursor-pointer text-sm font-semibold">برآورد قیمت و گزینه‌ها</summary>
+                <div className="mt-3 flex flex-col gap-3">
+                  <MoneyInput aria-label="قیمت شروع" placeholder="قیمت شروع" value={estimateFrom} onValueChange={setEstimateFrom} />
+                  <MoneyInput aria-label="سقف بازه" placeholder="سقف بازه (اختیاری)" value={estimateTo} onValueChange={setEstimateTo} />
+                  {options.map((row, index) => (
+                    <div key={row.id ?? index} className="flex flex-col gap-2 rounded-xl border border-border p-3">
+                      <Input aria-label="نام گزینه" placeholder="نام گزینه" maxLength={100} value={row.name}
+                        onChange={(event) => updateOption(index, { name: event.target.value })} />
+                      <MoneyInput aria-label="مبلغ گزینه" placeholder="مبلغ گزینه یا نرخ واحد" value={row.price || null}
+                        onValueChange={(price) => updateOption(index, { price: price ?? 0 })} />
+                      <DurationPicker label="مدت گزینه" value={row.durationMinutes}
+                        onChange={(durationMinutes) => updateOption(index, { durationMinutes: durationMinutes ?? 0 })} />
+                      <Input aria-label="نام واحد" placeholder="نام واحد (مثلاً ناخن)" maxLength={30} value={row.unitName ?? ""}
+                        onChange={(event) => updateOption(index, { unitName: event.target.value || null })} />
+                      <label className="text-sm">حداکثر تعداد
+                        <Input type="number" dir="ltr" inputMode="numeric" min={1} max={1000} value={row.maxQuantity || ""}
+                          onChange={(event) => updateOption(index, { maxQuantity: event.target.valueAsNumber || 0 })} />
+                      </label>
+                      <label className="flex items-center justify-between text-sm">مدت به ازای هر واحد
+                        <Switch checked={row.durationPerUnit} onCheckedChange={(durationPerUnit) => updateOption(index, { durationPerUnit })} />
+                      </label>
+                      <button type="button" className="self-start text-sm text-error"
+                        onClick={() => setOptions((rows) => rows.filter((_, i) => i !== index))}>حذف گزینه</button>
+                    </div>
+                  ))}
+                  <button type="button" className="self-start text-sm text-primary"
+                    onClick={() => setOptions((rows) => [...rows, {
+                      name: "", price: 0, durationMinutes: 45, maxQuantity: 1, durationPerUnit: false,
+                    }])}>افزودن گزینه</button>
+                </div>
+              </details>
+              <details className="rounded-2xl bg-background-secondary p-3">
+                <summary className="cursor-pointer text-sm font-semibold">خدمت تکمیلی و اجزای پکیج</summary>
+                <div className="mt-3 flex flex-col gap-3">
+                  <DashboardSelect aria-label="افزودن نوع خدمت اصلی" value="" onChange={(event) => {
+                    if (event.target.value) setRequired([...required, event.target.value]);
+                  }}>
+                    <option value="">افزودن نوع خدمت اصلی</option>
+                    {groupServiceTypeOptions(serviceTypes).map((group) => (
+                      <optgroup key={group.name} label={group.name}>
+                        {group.rows.filter((type) => !required.includes(String(type.id)) && String(type.id) !== serviceTypePublicId && type.name !== offering?.serviceTypeName)
+                          .map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                      </optgroup>
+                    ))}
+                  </DashboardSelect>
+                  {required.map((id) => (
+                    <button key={id} type="button" className="self-start text-sm text-primary"
+                      onClick={() => setRequired(required.filter((value) => value !== id))}>
+                      حذف {serviceTypes.find((type) => String(type.id) === id)?.name ?? "خدمت اصلی"}
+                    </button>
+                  ))}
+                  <DashboardSelect aria-label="افزودن جزء پکیج" value="" onChange={(event) => {
+                    if (event.target.value) setComponents([...components, event.target.value]);
+                  }}>
+                    <option value="">افزودن جزء پکیج</option>
+                    {offerings.filter((row) => row.isActive && row.id !== offering?.id &&
+                      !row.packageComponentOfferingPublicIds?.length && row.serviceTypeName !== offering?.serviceTypeName &&
+                      row.serviceTypeName !== serviceTypes.find((type) => String(type.id) === serviceTypePublicId)?.name &&
+                      (row.branchId == null || row.branchId === branchId) && !components.includes(row.publicId))
+                      .map((row) => <option key={row.publicId} value={row.publicId}>{row.serviceTypeName}</option>)}
+                  </DashboardSelect>
+                  {components.map((id) => (
+                    <button key={id} type="button" className="self-start text-sm text-primary"
+                      onClick={() => setComponents(components.filter((value) => value !== id))}>
+                      حذف {offerings.find((row) => row.publicId === id)?.serviceTypeName ?? "جزء پکیج"}
+                    </button>
+                  ))}
+                </div>
+              </details>
               <DepositFields value={policy} onChange={setPolicy} />
               <CancellationFields key={offering?.id ?? "new"} value={policy} onChange={setPolicy} />
               {editing ? (

@@ -10,6 +10,8 @@ export interface ISaveBasicInfoRequest {
   instagramHandle?: string | null;
   whatsappNumber?: string | null;
   websiteUrl?: string | null;
+  /** Required when creating a salon. Omitted on edit means leave the current type. */
+  businessTypeCode?: string | null;
 }
 
 export interface ISaveBasicInfoResult {

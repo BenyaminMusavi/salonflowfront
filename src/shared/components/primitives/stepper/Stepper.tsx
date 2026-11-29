@@ -138,9 +138,9 @@ export const Stepper = ({
                       ? "text-content-primary font-semibold"
                       : "text-content-secondary font-medium",
                     isFirst
-                      ? "text-right"
+                      ? "text-start"
                       : isLast
-                        ? "text-left"
+                        ? "text-end"
                         : "text-center",
                   )}
                 >

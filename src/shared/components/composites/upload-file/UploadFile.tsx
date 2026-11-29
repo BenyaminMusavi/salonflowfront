@@ -156,7 +156,7 @@ const UploadFile = ({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 border rounded-[2px] border-dashed w-full p-4",
+        "flex flex-col gap-4 border rounded-[var(--radius-control)] border-dashed w-full p-4",
         displayError
           ? "border-border-error"
           : isUploading

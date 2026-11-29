@@ -29,7 +29,7 @@ const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
       <motion.div dir="rtl" className="flex w-full">
         <div
           className={cn(
-            "relative transition flex w-full rounded-[2px]",
+            "relative transition flex w-full rounded-[var(--radius-control)]",
             "bg-input border border-input-border",
             "hover:bg-input-hover",
             "focus-within:bg-input-focus focus-within:border-border-strong",
@@ -42,7 +42,7 @@ const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
           {startIcon && (
             <div
               className={cn(
-                "flex justify-center w-[30px] pointer-events-none absolute right-3 top-4 text-foreground/60",
+                "flex justify-center w-[30px] pointer-events-none absolute start-3 top-4 text-foreground/60",
                 startIconClassName
               )}
             >
@@ -53,7 +53,7 @@ const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
           <textarea
             ref={ref}
             className={cn(
-              "w-full rounded-[2px] bg-transparent text-sm text-foreground",
+              "w-full rounded-[var(--radius-control)] bg-transparent text-sm text-foreground",
               "min-h-32 px-4 py-2.5 resize-none", // resize-none by default
               "placeholder:text-input-placeholder",
               "focus:outline-none",

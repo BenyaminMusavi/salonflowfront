@@ -48,8 +48,16 @@ export const RouteAddress = {
   SALONS: {
     DETAILS: (id: string | number) => `/salons/${id}`,
     BOOK: (id: string | number) => `/salons/${id}/book`,
-    /** Public share link — only for sharing/QR; internal navigation keeps the Guid routes above. */
+    /** Canonical public salon page (share link / QR / public cards). Booking and API calls keep the Guid. */
     BY_USERNAME: (username: string) => `/s/${encodeURIComponent(username)}`,
+    /**
+     * Link to a salon page from a public list (cards, map): the canonical `/s/{username}`, so
+     * internal links point at the indexed URL; the Guid route only when no username came back.
+     */
+    PAGE: (salon: { id: string; username?: string | null }) =>
+      salon.username?.trim()
+        ? `/s/${encodeURIComponent(salon.username.trim())}`
+        : `/salons/${salon.id}`,
   },
   WALLET: {
     BASE: "/wallet",
@@ -94,6 +102,7 @@ export const RouteAddress = {
     SALONS_PENDING: "/admin/salons-pending",
     SALONS: "/admin/salons",
     REVIEWS: "/admin/reviews",
+    CUSTOMER_MONEY: "/admin/customer-money",
     REPORTS: "/admin/reports",
     USERS: "/admin/users",
     SUBSCRIPTIONS: "/admin/subscriptions",

@@ -6,17 +6,33 @@ import { BellIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import BusinessSwitcher from "@/shared/components/composites/layout/business-switcher/BusinessSwitcher";
 import { useQueryAuthMe } from "@/services/domains/auth/hooks/useQueryAuthMe";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
+import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { getLoginHref } from "@/shared/utils/authRedirect";
 import { APP_LOCALE } from "@/shared/utils/locale";
 import { useQueryUnreadNotificationsCount } from "@/services/domains/notifications/hooks";
 
 function HomeHeader() {
+  const tokenReady = useTokenHydrated();
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
   const { data } = useQueryAuthMe();
   const me = data?.data;
   const firstName = me?.firstName?.trim() || "";
-  const unread = useQueryUnreadNotificationsCount(isLoggedIn).data ?? 0;
+  const unread = useQueryUnreadNotificationsCount(tokenReady && isLoggedIn).data ?? 0;
+
+  if (!tokenReady) {
+    return (
+      <Header>
+        <div className="flex items-center gap-x-2">
+          <div className="h-12 w-12 rounded-full bg-foreground/5" />
+          <div className="flex flex-col gap-y-1">
+            <span className="h-4 w-24 rounded bg-foreground/10" />
+            <span className="h-3 w-32 rounded bg-foreground/5" />
+          </div>
+        </div>
+      </Header>
+    );
+  }
 
   if (!isLoggedIn) {
     return (

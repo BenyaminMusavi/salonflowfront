@@ -7,7 +7,30 @@ export interface ICancellationTier {
   penaltyPercent: number;
 }
 
-export interface IServiceOffering {
+export interface ServiceOfferingOption {
+  id?: string | null;
+  name: string;
+  price: number;
+  durationMinutes: number;
+  unitName?: string | null;
+  maxQuantity: number;
+  durationPerUnit: boolean;
+}
+
+export interface ServicePriceEstimate {
+  from?: number | null;
+  to?: number | null;
+}
+
+export interface OfferingConfiguration {
+  consultationMode?: number;
+  priceEstimate?: ServicePriceEstimate | null;
+  options?: ServiceOfferingOption[];
+  requiredMainServiceTypePublicIds?: string[];
+  packageComponentOfferingPublicIds?: string[];
+}
+
+export interface IServiceOffering extends OfferingConfiguration {
   id: number;
   /** ServiceOffering.PublicId — the Guid save-staff/staff-for-offerings/booking expect. */
   publicId: string;
@@ -33,7 +56,7 @@ export interface IServiceOffering {
   effectiveNoShowPenaltyPercent?: number | null;
 }
 
-interface IOfferingRequestCommon {
+interface IOfferingRequestCommon extends OfferingConfiguration {
   branchId?: number | null;
   durationMinutes: number;
   basePrice: number;
@@ -58,6 +81,7 @@ interface IOfferingRequestCommon {
  */
 export interface ICreateOfferingRequest extends IOfferingRequestCommon {
   serviceTypePublicId: string;
+  restorePublicId?: string | null;
 }
 
 export type IUpdateOfferingRequest = IOfferingRequestCommon;

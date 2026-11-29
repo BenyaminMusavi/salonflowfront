@@ -5,6 +5,8 @@ import { TPagedResult, TResponse } from "@/services/common/data-types/SharedData
 export interface ISalonCard {
   id: string;
   name: string;
+  /** Current public-link username (`/s/{username}`) — the salon page's canonical URL. */
+  username?: string | null;
   /** Legacy "whatever media is primary, any usage type" pick — kept for back-compat; prefer
    * coverImageUrl/bannerImageUrl below, which are usage-type-filtered and null when unset. */
   imageUrl?: string | null;

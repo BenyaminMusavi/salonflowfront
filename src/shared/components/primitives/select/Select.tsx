@@ -83,7 +83,7 @@ const SelectTrigger = React.forwardRef<
   const { isMobile, setOpen } = useSelect();
 
   const commonClass = cn(
-    "flex h-12 w-full items-center justify-between rounded-[2px] px-3 text-sm text-foreground",
+    "flex h-12 w-full items-center justify-between rounded-[var(--radius-control)] px-3 text-sm text-foreground",
     "bg-input border border-input-border",
     "hover:bg-input-hover hover:border-border-hover",
     "focus-visible:outline-none focus-visible:bg-input-focus focus-visible:border-border-strong",
@@ -216,12 +216,12 @@ const SelectItem = React.forwardRef<
       ref={ref}
       value={value}
       className={cn(
-        "relative flex w-full cursor-default select-none items-center rounded-sm py-2 pl-8 pr-2 text-sm text-foreground outline-none focus:bg-surface-hover focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex w-full cursor-default select-none items-center rounded-sm py-2 ps-8 pe-2 text-sm text-foreground outline-none focus:bg-surface-hover focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className,
       )}
       {...props}
     >
-      <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+      <span className="absolute start-2 flex h-3.5 w-3.5 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
           <CheckIcon className="h-4 w-4" />
         </SelectPrimitive.ItemIndicator>

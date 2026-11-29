@@ -198,7 +198,7 @@ export default function SearchView() {
     ...area,
   });
 
-  const { data: serviceTypesRes, isLoading: typesLoading } =
+  const { data: serviceTypesRes, isLoading: typesLoading, isError: typesError } =
     useQueryServiceTypes();
 
   const salons = useMemo(
@@ -256,6 +256,7 @@ export default function SearchView() {
         categories={categories}
         selectedId={urlServiceTypePublicId}
         isLoading={typesLoading}
+        isError={typesError}
         onSelect={(id) =>
           syncUrl({ serviceTypePublicId: id != null ? String(id) : null })
         }

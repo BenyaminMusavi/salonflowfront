@@ -17,6 +17,7 @@ export interface IPayout {
   periodEnd?: string;
   status?: number;
   totalAmount?: number;
+  voidedAt?: string | null;
 }
 
 export interface ICreatePayoutRequest {
@@ -39,6 +40,8 @@ export interface IPayoutOverviewRow {
   readyAmount: number;
   readyCount: number;
   lastPayoutAt: string | null;
+  /** Salon-held tips not yet paid out. Separate from commission and from a draft payout. */
+  tipsPayable?: number;
 }
 
 export interface IPayoutPreview {

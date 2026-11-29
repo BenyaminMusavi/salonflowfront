@@ -80,7 +80,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-header"
       className={cn(
-        "flex flex-col gap-1.5 text-center sm:text-left",
+        "flex flex-col gap-1.5 text-center sm:text-start",
         className,
       )}
       {...props}
@@ -121,7 +121,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn("text-foreground-muted text-sm", className)}
       {...props}
     />
   );

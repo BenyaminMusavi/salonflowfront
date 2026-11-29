@@ -3,7 +3,7 @@
 function Pulse({ className }: { className?: string }) {
   return (
     <div
-      className={`animate-pulse rounded-[2px] bg-foreground/10 ${className ?? ""}`}
+      className={`animate-pulse rounded-[var(--radius-control)] bg-foreground/10 ${className ?? ""}`}
     />
   );
 }

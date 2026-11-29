@@ -10,6 +10,7 @@ import { useSetPassword } from "@/services/domains/auth/hooks/useMutateSetPasswo
 import { useUpdateProfile } from "@/services/domains/auth/hooks/useMutateUpdateProfile";
 import { AUTH_QUERY_KEY, useQueryAuthMe } from "@/services/domains/auth/hooks/useQueryAuthMe";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
+import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
 import { handleFormError } from "@/shared/utils/handleFormError";
 import { FormLoadingProvider } from "@/shared/contexts/FormLoadingContext";
 import { resolvePostLoginRedirect } from "@/shared/utils/authRedirect";
@@ -37,6 +38,7 @@ const SetPasswordFormProvider = ({ children }: { children: ReactNode }) => {
   const [generalError, setGeneralError] = useState("");
   const router = useRouter();
   const queryClient = useQueryClient();
+  const tokenReady = useTokenHydrated();
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
   const me = useQueryAuthMe().data?.data;
   const setPassword = useSetPassword();
@@ -44,8 +46,9 @@ const SetPasswordFormProvider = ({ children }: { children: ReactNode }) => {
 
   // Only reachable right after the SMS code — anyone else goes to «ورود یا ثبت‌نام».
   useEffect(() => {
-    if (!isLoggedIn) router.replace(RouteAddress.AUTH.LOGIN.BASE);
-  }, [isLoggedIn, router]);
+    if (!tokenReady || isLoggedIn) return;
+    router.replace(RouteAddress.AUTH.LOGIN.BASE);
+  }, [tokenReady, isLoggedIn, router]);
 
   // A name entered once is never asked again; keep any half the account already has.
   useEffect(() => {
