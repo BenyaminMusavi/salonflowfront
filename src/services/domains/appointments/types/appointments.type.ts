@@ -152,6 +152,7 @@ export interface IUndoNoShowRequest {
 /** Optional body of POST /appointments/{id}/no-show (backend default: no SMS). */
 export interface INoShowAppointmentRequest {
   notifyCustomer?: boolean;
+  waivePenaltyReason?: string;
 }
 
 /** One staff member's day, from GET /appointments/staff/{staffMemberId}/day-board. */
@@ -184,6 +185,8 @@ export type TBranchDayBoardEntity = TResponse<IBranchDayBoardGroup[]>;
 
 /** One appointment as every panel list shows it (agenda, customer and staff history). */
 export interface IAgendaItem {
+  needsResolution?: boolean;
+  automaticClosureException?: AutomaticClosureExceptionReason | null;
   numericId: number;
   publicId?: string | null;
   startTime: string;
@@ -241,6 +244,8 @@ export interface IAppointmentServiceLine {
   price: number;
 }
 
+export type AutomaticClosureExceptionReason = "not_paid" | "amount_differs" | "did_not_attend" | "still_in_progress";
+
 export interface IAgendaItemDto {
   publicId: string;
   numericId: number;
@@ -255,8 +260,8 @@ export interface IAgendaItemDto {
   hasNote: boolean;
   totalPrice: number;
   outstanding: number;
-  /** Open appointment two hours past its end — a reminder only, nothing changes automatically. */
   needsResolution?: boolean;
+  automaticClosureException?: AutomaticClosureExceptionReason | null;
 }
 
 export interface IAgendaDayDto {

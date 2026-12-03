@@ -29,6 +29,8 @@ import { ConsultationCard } from "./components/ConsultationCard";
 import AppointmentActions from "./components/AppointmentActions";
 import AppointmentMoney from "@/shared/components/composites/customer-money/AppointmentMoney";
 import { useDepositStatus } from "@/services/domains/customer-money/useDepositStatus";
+import AppointmentCoordination from "@/shared/components/composites/appointment-coordination/AppointmentCoordination";
+import { useAppointmentCoordination } from "@/services/domains/appointments/hooks/useAppointmentCoordination";
 import { AppointmentStatus } from "@/services/common/enums/domain-enums";
 
 export default function ReservationDetailView() {
@@ -51,6 +53,11 @@ export default function ReservationDetailView() {
 
   const appointment = data?.data;
   const payment = useDepositStatus(tokenReady && isLoggedIn ? appointmentPublicId : undefined);
+
+  const canPropose = Number(appointment?.status) === AppointmentStatus.Scheduled && !cancelled &&
+    Date.parse(appointment?.startTime ?? "") > Date.now() && payment.isSuccess &&
+    (!payment.data?.holdExpiresAt || payment.data.depositPaid);
+  const coordination = useAppointmentCoordination(appointment?.id, false, canPropose);
 
   if (!tokenReady || (isLoggedIn && isLoading)) {
     return (
@@ -105,7 +112,9 @@ export default function ReservationDetailView() {
     : depositOnHold ? "در انتظار پرداخت بیعانه"
     : appointmentStatusLabel(status);
   const unknownServices = hasUnknownServices(Number(appointment.status), appointment.services);
-  const cancelNote = cancelTermsNote(estimateCancelPenalty(appointment.services ?? [], appointment.startTime));
+  const cancelNote = coordination.delay.data?.canCancelWithoutPenalty
+    ? { text: "به‌دلیل تأخیر سالن می‌توانید نوبت را بدون جریمه لغو کنید.", costly: false }
+    : cancelTermsNote(estimateCancelPenalty(appointment.services ?? [], appointment.startTime));
   const canCancel = canCustomerCancel(appointment.status) && !cancelled;
 
   const handleCancel = async () => {
@@ -145,6 +154,7 @@ export default function ReservationDetailView() {
 
       {!cancelled && !depositOnHold ? <AppointmentActions appointment={appointment} /> : null}
       <AppointmentMoney id={appointment.id} payment={payment} />
+      {!cancelled && <AppointmentCoordination coordination={coordination} canPropose={canPropose} />}
 
       {(appointment.branchName || appointment.branchAddress) && (
         <div className="rounded-[20px] bg-surface-tertiary p-4 text-sm">

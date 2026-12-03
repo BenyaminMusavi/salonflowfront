@@ -11,6 +11,7 @@ export interface IZReport {
   salonId: number;
   cashTotal: number;
   cardTotal: number;
+  assumedInPersonTotal?: number;
   onlineTotal: number;
   paymentsTotal: number;
   transferTotal?: number;

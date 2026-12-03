@@ -37,7 +37,9 @@ export async function serverApiGet<T>(
     if (res.status === 404) return { status: "not-found" };
     if (!res.ok) return { status: "error", reason: `http-${res.status}` };
     const body = (await res.json()) as { data?: T };
-    if (body?.data === undefined || body.data === null) return { status: "not-found" };
+    if (body?.data === undefined || body.data === null) {
+      return { status: "error", reason: "missing-data" };
+    }
     return { status: "ok", data: body.data };
   } catch (e) {
     return { status: "error", reason: e instanceof Error ? e.name : "unknown" };

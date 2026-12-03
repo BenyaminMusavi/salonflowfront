@@ -146,7 +146,15 @@ export const API_ADDRESS = {
     BY_ID: (publicId: string) => `/api/staff/${publicId}`,
     REMOVAL_IMPACT: (publicId: string) => `/api/staff/${publicId}/removal-impact`,
     RESEND_INVITATION: (publicId: string) => `/api/staff/${publicId}/resend-invitation`,
+    SCHEDULE_HISTORY: "/api/schedules/history",
+    SALON_HOURS_OVERRIDES: "/api/schedules/salon-overrides",
+    SALON_WEEKLY_HOURS: "/api/schedules/salon-weekly",
+    SALON_CLOSURES: "/api/schedules/closures",
+    HOURLY_LEAVE_POLICY: "/api/schedules/hourly-leave-policy",
+    TIME_BLOCKS: (publicId: string) => `/api/staff/${publicId}/schedule/time-blocks`,
+    WEEKLY_PREVIEW: (publicId: string) => `/api/staff/${publicId}/schedule/weekly/preview`,
     WEEKLY: (publicId: string) => `/api/staff/${publicId}/schedule/weekly`,
+    EXCEPTION_PREVIEW: (publicId: string) => `/api/staff/${publicId}/schedule/exceptions/preview`,
     EXCEPTIONS: (publicId: string) => `/api/staff/${publicId}/schedule/exceptions`,
     TEAM_SCHEDULE: "/api/schedules/team",
   },
@@ -161,10 +169,16 @@ export const API_ADDRESS = {
     /** Earliest free slot across the staff who perform the chosen services (booking «اولین نوبت»). */
     FIRST_AVAILABLE: "/api/booking/first-available",
     CREATE: "/api/booking/create",
+    TERMS_PREVIEW: "/api/booking/terms-preview",
   },
 
   APPOINTMENTS: {
     ME: "/api/appointments/me",
+    SALON_DELAY: (id: string) => `/api/appointments/${id}/salon-delay`,
+    RESCHEDULE_PROPOSAL: (id: string, proposalId?: string) =>
+      `/api/appointments/${id}/reschedule-proposal` + (proposalId ? `/${proposalId}` : ""),
+    ACCEPT_RESCHEDULE_PROPOSAL: (id: string, proposalId: string) =>
+      `/api/appointments/${id}/reschedule-proposal/${proposalId}/accept`,
     ME_BY_ID: (appointmentPublicId: string) =>
       `/api/appointments/me/${appointmentPublicId}`,
     CANCEL: (id: string | number) => `/api/appointments/${id}/cancel`,
@@ -199,6 +213,7 @@ export const API_ADDRESS = {
         | "reschedule"
         | "undo-status"
         | "undo-no-show"
+        | "automatic-closure-exception"
         | "checkout"
     ) =>
       `/api/appointments/${publicId}/${action}`,
@@ -264,6 +279,8 @@ export const API_ADDRESS = {
     BY_STAFF: (staffMemberId: number) =>
       `/api/special-schedules/staff/${staffMemberId}`,
     BY_ID: (id: number) => `/api/special-schedules/${id}`,
+    UPDATE_PREVIEW: (id: number) => `/api/special-schedules/${id}/update-preview`,
+    DELETE_PREVIEW: (id: number) => `/api/special-schedules/${id}/delete-preview`,
   },
 
   INVOICES: {
@@ -356,6 +373,13 @@ export const API_ADDRESS = {
       `/api/Media/upload/${entityType}/${entityPublicId}`,
   },
 
+  CANCELLATION_POLICIES: {
+    ADMIN: "/api/admin/cancellation-policies",
+    ADMIN_BY_ID: (id: string) => `/api/admin/cancellation-policies/${id}`,
+    SALON: "/api/salon/cancellation-policies",
+    SETTINGS: "/api/salon/cancellation-policies/settings",
+    OFFERING: (id: string) => `/api/salon/cancellation-policies/settings/offerings/${id}`,
+  },
   ADMIN: {
     DASHBOARD_SUMMARY: "/api/admin/dashboard/summary",
     SALONS: "/api/admin/salons",

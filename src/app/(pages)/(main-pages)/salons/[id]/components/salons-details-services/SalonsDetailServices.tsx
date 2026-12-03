@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { CaretLeftIcon } from "@phosphor-icons/react";
 import { useQueryBranchServices } from "@/services/domains/salons/hooks/useQueryBranchServices";
 import type { IBranchService, ISalonBranch } from "@/services/domains/salons/types/booking-browse.type";
@@ -11,6 +12,7 @@ import { formatToman } from "@/shared/utils/salonDisplay";
 import { APP_LOCALE } from "@/shared/utils/locale";
 import ServicePrice from "@/shared/components/composites/service-price/ServicePrice";
 import { groupByCategory } from "@/shared/utils/groupByCategory";
+import { reportFunnelEvent, telemetryEnabled } from "@/shared/seo/telemetry";
 
 interface SalonsDetailServicesProps {
   salonId: string;
@@ -33,8 +35,26 @@ export default function SalonsDetailServices({ salonId, branches, branchPublicId
   const fallback = initialItems && initialItems.branchPublicId === branch?.publicId ? initialItems.items : [];
   const priced = useQueryBranchServices(branch?.publicId ?? null).data?.data ?? fallback;
   const items = priced.filter((s) => s.offeringPublicId);
+  const section = useRef<HTMLDivElement>(null);
+  const hasServices = Boolean(items.length || services?.length);
+  useEffect(() => {
+    if (!telemetryEnabled || !hasServices || !section.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        reportFunnelEvent("salon_services_view", salonId);
+        observer.disconnect();
+      }
+    });
+    observer.observe(section.current);
+    return () => observer.disconnect();
+  }, [hasServices, salonId]);
 
-  if (!items.length && !services?.length) return null;
+  if (!hasServices) return null;
+
+  const reportBookingLink = (offeringPublicId?: string | null) => {
+    reportFunnelEvent("booking_start", salonId);
+    if (offeringPublicId) reportFunnelEvent("booking_service_selected", offeringPublicId);
+  };
 
   const bookHref = (offeringPublicId?: string | null) => {
     const q = new URLSearchParams();
@@ -45,7 +65,7 @@ export default function SalonsDetailServices({ salonId, branches, branchPublicId
   };
 
   return (
-    <div className="mt-6 px-safe-area">
+    <div ref={section} className="mt-6 px-safe-area">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h2 className="text-base font-bold text-foreground">خدمات</h2>
         {active.length > 1 && branch ? (
@@ -65,6 +85,7 @@ export default function SalonsDetailServices({ salonId, branches, branchPublicId
               <Link
                 key={svc.offeringPublicId}
                 href={bookHref(svc.offeringPublicId)}
+                onClick={() => reportBookingLink(svc.offeringPublicId)}
                 className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-hover active:bg-surface-hover"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-brand text-content-brand">
@@ -98,6 +119,7 @@ export default function SalonsDetailServices({ salonId, branches, branchPublicId
             <Link
               key={service.offeringPublicId || service.id || `${service.name}-${index}`}
               href={bookHref(service.offeringPublicId)}
+              onClick={() => reportBookingLink(service.offeringPublicId)}
               className="shrink-0 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground"
             >
               {service.name}

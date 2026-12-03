@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { siteOrigin } from "./siteConfig";
 
 /**
  * Public origin of the site (canonical URLs, sitemap, Open Graph, JSON-LD). Set
  * `NEXT_PUBLIC_SITE_URL` on a staging host so its pages never point canonicals at production.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://saffa.ir").replace(/\/+$/, "");
+export const SITE_URL = siteOrigin;
 
 export const SITE_NAME = "صفا";
 export const SITE_NAME_LATIN = "Saffa";
@@ -30,8 +31,10 @@ export const NOINDEX_ROBOTS: Metadata["robots"] = { index: false, follow: false 
 export const NOINDEX_FOLLOW_ROBOTS: Metadata["robots"] = { index: false, follow: true };
 
 export function absoluteUrl(path: string): string {
-  if (/^https?:\/\//i.test(path)) return path;
-  return `${SITE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+  if (!path.startsWith("/") || path.startsWith("//") || /[\\\u0000-\u001f]/.test(path)) {
+    throw new Error("Expected a site-relative SEO path");
+  }
+  return new URL(path, SITE_URL).href;
 }
 
 /** Metadata for a page that must never be indexed (title still shows in the tab). */

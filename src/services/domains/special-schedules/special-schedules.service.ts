@@ -1,3 +1,4 @@
+import type { TScheduleExceptionEntity } from "@/services/domains/staff/types/staff.type";
 import axiosInstance from "@/services/common/http/axios-instance";
 import { API_ADDRESS } from "@/services/common/apiAddress";
 import {
@@ -22,6 +23,14 @@ class SpecialSchedulesService {
       API_ADDRESS.SPECIAL_SCHEDULES.BASE,
       body
     );
+  }
+
+  async previewUpdate(id: number, body: ISpecialScheduleRequest) {
+    return axiosInstance.post<unknown, TScheduleExceptionEntity>(API_ADDRESS.SPECIAL_SCHEDULES.UPDATE_PREVIEW(id), body);
+  }
+
+  async previewDelete(id: number) {
+    return axiosInstance.get<unknown, TScheduleExceptionEntity>(API_ADDRESS.SPECIAL_SCHEDULES.DELETE_PREVIEW(id));
   }
 
   async update(id: number, body: ISpecialScheduleRequest) {

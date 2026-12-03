@@ -1,6 +1,9 @@
 import { TResponse } from "@/services/common/data-types/SharedDataTypes";
 
+import type { ITimeRange } from "@/services/domains/staff/types/staff.type";
+
 export interface IWorkingSchedule {
+  ranges?: ITimeRange[];
   id: number;
   staffMemberId: number;
   dayOfWeek: number;

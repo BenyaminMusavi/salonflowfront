@@ -21,6 +21,7 @@ export enum PaymentMethod {
   Online = 3,
   Transfer = 4,
   Wallet = 5,
+  AssumedInPerson = 6,
 }
 
 export enum PaymentType {

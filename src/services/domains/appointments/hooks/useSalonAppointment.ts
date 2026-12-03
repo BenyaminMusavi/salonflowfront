@@ -6,6 +6,7 @@ import type {
   ICheckoutRequest,
   IGuidRescheduleRequest,
   IRecordDepositRequest,
+  AutomaticClosureExceptionReason,
   ISalonAvailabilityParams,
 } from "../types/appointments.type";
 import { AGENDA_QUERY_KEY } from "./useQueryAgenda";
@@ -92,14 +93,19 @@ export const useMutateSalonAppointment = () => {
       mutationFn: (publicId: string) => appointmentsService.checkInByPublicId(publicId),
       onSuccess: () => refresh(),
     }),
+    automaticClosureException: useMutation({
+      mutationFn: ({ publicId, reason }: { publicId: string; reason: AutomaticClosureExceptionReason }) =>
+        appointmentsService.recordAutomaticClosureException(publicId, reason),
+      onSuccess: () => refresh(true),
+    }),
     complete: useMutation({
       mutationFn: (publicId: string) => appointmentsService.completeByPublicId(publicId),
       onSuccess: () => refresh(true),
     }),
     // A no-show or cancel settles the deposit (refund / forfeit), so reports and the deposit view change too.
     noShow: useMutation({
-      mutationFn: ({ publicId, notifyCustomer }: { publicId: string; notifyCustomer: boolean }) =>
-        appointmentsService.noShowByPublicId(publicId, notifyCustomer),
+      mutationFn: ({ publicId, notifyCustomer, waivePenaltyReason }: { publicId: string; notifyCustomer: boolean; waivePenaltyReason?: string }) =>
+        appointmentsService.noShowByPublicId(publicId, notifyCustomer, waivePenaltyReason),
       onSuccess: () => refresh(true),
     }),
     /** Owner-only correction of a mistaken no-show: the server returns the fresh details. */

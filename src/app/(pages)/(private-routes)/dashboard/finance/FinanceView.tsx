@@ -123,6 +123,9 @@ export default function FinanceView() {
         ...((z?.transferTips ?? 0) !== 0 ? [{ label: "انعام انتقال (کانال انتقال)", amount: z?.transferTips ?? 0 }] : []),
         ...((z?.directTips ?? 0) !== 0 ? [{ label: "انعام مستقیم (آمار)", amount: z?.directTips ?? 0 }] : []),
         ...channel("کارت", z?.cardTotal, z?.cardRefunds, z?.cardNet),
+        ...((z?.assumedInPersonTotal ?? 0) > 0
+          ? [{ label: "پرداخت حضوری — ثبت خودکار", amount: z?.assumedInPersonTotal ?? 0 }]
+          : []),
         ...channel("انتقال", z?.transferTotal, z?.transferRefunds, z?.transferNet),
         ...channel("آنلاین", z?.onlineTotal, z?.onlineRefunds, z?.onlineNet),
         ...channel("کیف پول", z?.walletTotal, z?.walletRefunds, z?.walletNet),
@@ -211,7 +214,7 @@ export default function FinanceView() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-foreground">{p.customerName || "مشتری"}</span>
                   <span className="block truncate text-xs text-foreground-muted">
-                    {paymentMethodLabel(p.method)} ·{" "}
+                    {p.methodLabel || paymentMethodLabel(p.method)} ·{" "}
                     {singleDay ? utcToSalonTime(p.at).slice(0, 5) : formatSalonDateTime(p.at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                     {p.status === PaymentStatus.Refunded || p.refundedAmount > 0
                       ? ` · ${formatToman(p.refundedAmount)} برگشت داده شد`

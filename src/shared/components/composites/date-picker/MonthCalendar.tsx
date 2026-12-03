@@ -6,7 +6,7 @@ import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { addDaysYmd, formatSalonDate, salonTodayYmd, ymdToDate } from "@/shared/utils/salonTime";
 import { cn } from "@/shared/utils/className";
 
-const WEEKDAY_HEADERS = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
+export const WEEKDAY_HEADERS = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
 
 /** «پنج‌شنبه 9 مهر» */
 export function dayLabel(ymd: string): string {
@@ -18,12 +18,12 @@ export function dayLabel(ymd: string): string {
 }
 
 const jalaliDay = (ymd: string) => Number(formatSalonDate(ymdToDate(ymd), { day: "numeric" }));
-const jalaliMonthStart = (ymd: string) => addDaysYmd(ymd, 1 - jalaliDay(ymd));
+export const jalaliMonthStart = (ymd: string) => addDaysYmd(ymd, 1 - jalaliDay(ymd));
 /** First day of the next Jalali month (months are 29–31 days long). */
-const nextMonthStart = (start: string) => jalaliMonthStart(addDaysYmd(start, 32));
-const prevMonthStart = (start: string) => jalaliMonthStart(addDaysYmd(start, -1));
+export const nextMonthStart = (start: string) => jalaliMonthStart(addDaysYmd(start, 32));
+export const prevMonthStart = (start: string) => jalaliMonthStart(addDaysYmd(start, -1));
 /** Column in a Saturday-first week (Date#getUTCDay: 0 = Sunday). */
-const weekColumn = (ymd: string) => (ymdToDate(ymd).getUTCDay() + 1) % 7;
+export const weekColumn = (ymd: string) => (ymdToDate(ymd).getUTCDay() + 1) % 7;
 
 /**
  * The one Jalali month grid used by every date field — drawn in place (no external script and no

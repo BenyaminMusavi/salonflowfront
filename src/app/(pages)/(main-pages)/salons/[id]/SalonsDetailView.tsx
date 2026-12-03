@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { reportFunnelEvent } from "@/shared/seo/telemetry";
 import Link from "next/link";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import SalonsDetailHero from "./components/salons-details-hero/SalonsDetailHero";
@@ -55,6 +56,9 @@ export default function SalonsDetailView({ source, initialSalon, initialBranchSe
   // Not put into the query cache on purpose: the client QueryClient is a module singleton that is
   // shared between requests on the server, so seeding it could serve one render's data to another.
   const salon = data?.data ?? initialSalon;
+  useEffect(() => {
+    if (initialSalon) reportFunnelEvent("salon_view", initialSalon.id);
+  }, [initialSalon]);
   // Clock-dependent label ("open until 21:00"): the cached server HTML may be minutes old.
   const hydrated = useHydrated();
   // API calls (favorites, booking) always use the Guid, even on the username route.
@@ -118,6 +122,17 @@ export default function SalonsDetailView({ source, initialSalon, initialBranchSe
       <TopNavigation fallbackHref={RouteAddress.HOME.BASE} variant="overlay" />
       <SalonsDetailHero salon={salon} />
       <div className="mt-5 flex flex-col">
+        {initialSalon && (
+          <nav aria-label="مسیر صفحه" className="mb-3 px-safe-area text-xs text-foreground-muted">
+            <ol className="flex flex-wrap items-center gap-2">
+              <li><Link href={RouteAddress.HOME.BASE}>خانه</Link></li>
+              <li aria-hidden="true">/</li>
+              <li><Link href={RouteAddress.SEARCH.BASE}>سالن‌ها</Link></li>
+              <li aria-hidden="true">/</li>
+              <li aria-current="page">{salon.name}</li>
+            </ol>
+          </nav>
+        )}
         <SalonsDetailIdentity
           name={salon.name}
           username={salon.username}

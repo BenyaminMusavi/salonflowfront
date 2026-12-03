@@ -477,6 +477,7 @@ input:-webkit-autofill:active {
         :where(:root[data-theme="light"]) .bg-primary\/20 { background-color: #18585133; }
         :where(:root[data-theme="light"]) .bg-primary\/30 { background-color: #1858514d; }
         :where(:root[data-theme="light"]) .bg-primary\/60 { background-color: #18585199; }
+        :where(:root[data-theme="light"]) .bg-success\/15 { background-color: #07a35d26; }
         :where(:root[data-theme="light"]) .bg-surface\/80 { background-color: #ffffffcc; }
         :where(:root[data-theme="light"]) .bg-surface\/90 { background-color: #ffffffe6; }
         :where(:root[data-theme="light"]) .border-border\/60 { border-color: #e0e3eb99; }

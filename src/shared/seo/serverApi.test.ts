@@ -46,4 +46,12 @@ describe("serverApiGet", () => {
     await serverApiGet("/y", { revalidate: 1 });
     expect(fetchMock.mock.calls[0][0]).toBe("http://10.0.0.5:8080/y");
   });
+
+  it.each([{}, { data: null }])("treats an incomplete successful response as a contract error", async (body) => {
+    fetchMock.mockResolvedValueOnce(json(200, body));
+    await expect(serverApiGet("/x", { revalidate: 1 })).resolves.toEqual({
+      status: "error",
+      reason: "missing-data",
+    });
+  });
 });

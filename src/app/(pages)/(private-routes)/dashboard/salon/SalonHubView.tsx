@@ -1,5 +1,7 @@
 "use client";
 
+import { SalonPolicySelect } from "../_components/SalonPolicySelect";
+
 import { useState } from "react";
 import {
   CalendarDotsIcon,
@@ -112,6 +114,8 @@ export default function SalonHubView() {
       {salon ? (
         <SalonIdentity username={salon.username} salonName={salon.name} isApproved={isApproved} />
       ) : null}
+
+      <SalonPolicySelect />
 
       <PanelListGroup title="کسب‌وکار">
         <PanelListRow

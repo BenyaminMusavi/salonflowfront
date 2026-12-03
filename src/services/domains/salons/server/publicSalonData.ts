@@ -51,11 +51,19 @@ export function getPublicSalonReviews(salonId: number, pageSize: number): Promis
 
 /** First page of approved salons with no filter / location — what a first-time visitor sees. */
 export async function getApprovedSalonsFirstPage(pageSize: number): Promise<ISalonCard[] | null> {
+  const res = await getApprovedSalonsPage(1, pageSize);
+  return res.status === "ok" ? res.data.items : null;
+}
+
+export async function getApprovedSalonsPage(page: number, pageSize: number) {
   const res = await serverApiGet<TPagedResult<ISalonCard>>(
-    `${API_ADDRESS.SALON.APPROVED}?page=1&pageSize=${pageSize}`,
+    `${API_ADDRESS.SALON.APPROVED}?page=${page}&pageSize=${pageSize}`,
     { revalidate: SALON_LIST_REVALIDATE, tags: ["salon-list"] }
   );
-  return res.status === "ok" ? (res.data.items ?? []) : null;
+  if (res.status === "ok" && (!Array.isArray(res.data.items) || typeof res.data.hasNext !== "boolean")) {
+    return { status: "error", reason: "invalid-salon-page" } as const;
+  }
+  return res;
 }
 
 export async function getServiceTypes(): Promise<IServiceType[] | null> {
@@ -71,8 +79,7 @@ const SITEMAP_MAX_PAGES = 200;
 
 /**
  * Every approved salon (the list endpoint only ever returns approved, publicly visible ones).
- * `null` when the API could not be read — the sitemap then keeps only the static pages rather
- * than publishing a partial list as if it were complete.
+ * `null` when a complete listing could not be read.
  */
 export async function getAllApprovedSalonsForSitemap(): Promise<ISalonCard[] | null> {
   const all: ISalonCard[] = [];
@@ -80,16 +87,16 @@ export async function getAllApprovedSalonsForSitemap(): Promise<ISalonCard[] | n
     const path = `${API_ADDRESS.SALON.APPROVED}?page=${page}&pageSize=${SITEMAP_PAGE_SIZE}`;
     const read = () =>
       serverApiGet<TPagedResult<ISalonCard>>(path, {
-        revalidate: SITEMAP_REVALIDATE,
-        tags: ["salon-list"],
+        // The sitemap caches the complete run. Each refresh reads the full catalog afresh.
+        revalidate: 0,
         timeoutMs: 15000,
       });
     // One retry: a slow moment of the API should not publish a sitemap without salons for an hour.
     let res = await read();
     if (res.status === "error") res = await read();
-    if (res.status !== "ok") return null;
-    all.push(...(res.data.items ?? []));
-    if (!res.data.hasNext) break;
+    if (res.status !== "ok" || !Array.isArray(res.data.items) || typeof res.data.hasNext !== "boolean") return null;
+    all.push(...res.data.items);
+    if (!res.data.hasNext) return all;
   }
-  return all;
+  return null;
 }

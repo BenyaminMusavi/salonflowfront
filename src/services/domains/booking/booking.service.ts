@@ -1,11 +1,14 @@
 import axiosInstance from "@/services/common/http/axios-instance";
 
 import {
+  AcceptedBookingRequest,
+  BookingTermsPreview,
   CreateBookingRequest,
   GetAvailableSlotsRequest,
   TCreateBookingEntity,
 } from "./types/booking.type";
 
+import type { TResponse } from "@/services/common/data-types/SharedDataTypes";
 import { API_ADDRESS } from "@/services/common/apiAddress";
 
 class BookingService {
@@ -27,7 +30,14 @@ class BookingService {
     });
   }
 
-  async create(request: CreateBookingRequest) {
+  async previewTerms(request: CreateBookingRequest) {
+    const result = await axiosInstance.post<unknown, TResponse<BookingTermsPreview>>(
+      API_ADDRESS.BOOKING.TERMS_PREVIEW, request
+    );
+    return result.data;
+  }
+
+  async create(request: AcceptedBookingRequest) {
     return await axiosInstance.post<unknown, TCreateBookingEntity>(
       API_ADDRESS.BOOKING.CREATE,
       {
@@ -36,6 +46,7 @@ class BookingService {
         startTime: request.startTime,
         notes: request.notes ?? undefined,
         services: request.services,
+        acceptedTermsToken: request.acceptedTermsToken,
       }
     );
   }

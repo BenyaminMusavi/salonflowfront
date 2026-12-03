@@ -5,7 +5,9 @@ import workingSchedulesService from "../working-schedules.service";
 import { IWorkingScheduleRequest } from "../types/working-schedules.type";
 import { useSalonContextStore } from "@/services/salon-context-store/useSalonContextStore";
 
-export const WORKING_SCHEDULES_QUERY_KEY = "WORKING_SCHEDULES_QUERY_KEY";
+import { getScheduleQueryScope, invalidateScheduleQueries, WORKING_SCHEDULES_QUERY_KEY } from "@/services/domains/staff/scheduleQueries";
+
+export { WORKING_SCHEDULES_QUERY_KEY } from "@/services/domains/staff/scheduleQueries";
 
 export const useQueryWorkingSchedules = (staffMemberId: number | undefined) => {
   const salonId = useSalonContextStore((s) => s.salonId);
@@ -18,22 +20,25 @@ export const useQueryWorkingSchedules = (staffMemberId: number | undefined) => {
 
 export const useMutateWorkingSchedules = () => {
   const queryClient = useQueryClient();
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: [WORKING_SCHEDULES_QUERY_KEY] });
+  const invalidate = (scope: ReturnType<typeof getScheduleQueryScope>) =>
+    invalidateScheduleQueries(queryClient, scope.salonId, scope.salonPublicId);
 
   return {
     create: useMutation({
       mutationFn: (body: IWorkingScheduleRequest) => workingSchedulesService.create(body),
-      onSuccess: invalidate,
+      onMutate: getScheduleQueryScope,
+      onSuccess: (_data, _request, scope) => invalidate(scope),
     }),
     update: useMutation({
       mutationFn: ({ id, body }: { id: number; body: IWorkingScheduleRequest }) =>
         workingSchedulesService.update(id, body),
-      onSuccess: invalidate,
+      onMutate: getScheduleQueryScope,
+      onSuccess: (_data, _request, scope) => invalidate(scope),
     }),
     remove: useMutation({
       mutationFn: (id: number) => workingSchedulesService.remove(id),
-      onSuccess: invalidate,
+      onMutate: getScheduleQueryScope,
+      onSuccess: (_data, _request, scope) => invalidate(scope),
     }),
   };
 };

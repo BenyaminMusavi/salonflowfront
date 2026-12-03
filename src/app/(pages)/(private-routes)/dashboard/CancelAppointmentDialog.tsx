@@ -22,6 +22,7 @@ interface CancelAppointmentDialogProps {
   appointmentId: number | null;
   /** e.g. «علی رضایی · پنج‌شنبه 18:30» — what is being cancelled. */
   subject?: string;
+  salonInitiated?: boolean;
   onClose: () => void;
   onConfirm: (reason: string, notifyCustomer: boolean) => Promise<void>;
   isPending: boolean;
@@ -30,6 +31,7 @@ interface CancelAppointmentDialogProps {
 export default function CancelAppointmentDialog({
   appointmentId,
   subject,
+  salonInitiated = false,
   onClose,
   onConfirm,
   isPending,
@@ -42,11 +44,11 @@ export default function CancelAppointmentDialog({
   // Every newly targeted appointment starts fresh.
   useEffect(() => {
     if (appointmentId != null) {
-      setChoice(REASONS[0]);
+      setChoice(salonInitiated ? REASONS[1] : REASONS[0]);
       setOtherText("");
       setNotifyCustomer(true);
     }
-  }, [appointmentId]);
+  }, [appointmentId, salonInitiated]);
 
   const reason = choice === OTHER ? otherText.trim() : choice;
 
@@ -63,7 +65,7 @@ export default function CancelAppointmentDialog({
           <DialogDescription>{subject || "این نوبت لغو می‌شود."}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap gap-2">
-          {[...REASONS, OTHER].map((r) => (
+          {[...(salonInitiated ? [REASONS[1]] : REASONS), OTHER].map((r) => (
             <button
               key={r}
               type="button"
@@ -90,7 +92,9 @@ export default function CancelAppointmentDialog({
         <p className="text-xs leading-5 text-foreground-muted">
           بیعانه‌ای که با کیف پول پرداخت شده به کیف پول مشتری برمی‌گردد؛ بیعانه‌ی نقدی یا کارتی را خود سالن پس می‌دهد.
         </p>
-        <NotifyCustomerCheckbox checked={notifyCustomer} onChange={setNotifyCustomer} />
+        {salonInitiated ? (
+          <p className="text-xs text-foreground-muted">لغو از طرف سالن ثبت می‌شود و اعلان لغو برای مشتری درخواست می‌شود.</p>
+        ) : <NotifyCustomerCheckbox checked={notifyCustomer} onChange={setNotifyCustomer} />}
         <DialogFooter className="mt-2">
           <Button
             type="button"
@@ -104,7 +108,7 @@ export default function CancelAppointmentDialog({
             type="button"
             variant="ghost"
             className="text-error hover:bg-error-background"
-            onClick={() => void onConfirm(reason, notifyCustomer)}
+            onClick={() => void onConfirm(reason, salonInitiated || notifyCustomer)}
             isLoading={isPending}
             disabled={!reason}
           >

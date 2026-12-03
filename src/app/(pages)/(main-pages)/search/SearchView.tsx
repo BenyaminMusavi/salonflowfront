@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import SearchHeader from "./components/search-header/SearchHeader";
@@ -23,11 +24,16 @@ import { useCurrentPosition, useUserLocation } from "@/services/domains/location
 import { useUserLocationStore } from "@/services/domains/locations/store/useUserLocationStore";
 import { isLocationFeatureEnabled } from "@/services/domains/locations/utils/userLocation";
 import LocationChip from "@/shared/components/composites/user-location/LocationChip";
+import type { TPagedResult } from "@/services/common/data-types/SharedDataTypes";
+import { isInteractiveSearch, SEARCH_PAGE_SIZE, searchPageHref } from "./searchPagination";
 
 // The whole map chunk (view + MapLibre + CSS) loads only when the «نقشه» view is shown.
 const SearchMapView = dynamic(() => import("./components/search-map/SearchMapView"), { ssr: false });
 
-export default function SearchView() {
+export default function SearchView({
+  page = 1,
+  initialPage,
+}: { page?: number; initialPage?: TPagedResult<ISalonCard> } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlSearch = searchParams.get("search") ?? "";
@@ -95,6 +101,7 @@ export default function SearchView() {
       filters?: ISearchFilters;
     }) => {
       const params = new URLSearchParams(searchParams.toString());
+      params.delete("page");
       const search =
         next.search !== undefined ? next.search.trim() : urlSearch.trim();
       if (search) params.set("search", search);
@@ -138,6 +145,7 @@ export default function SearchView() {
 
   const setView = (next: TSearchView) => {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
     if (next === "map") params.set("view", "map");
     else params.delete("view");
     const qs = params.toString();
@@ -146,6 +154,7 @@ export default function SearchView() {
 
   const setSort = (next: TSearchSort) => {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
     if (next === "newest") params.set("sort", "newest");
     else params.delete("sort");
     const qs = params.toString();
@@ -173,6 +182,8 @@ export default function SearchView() {
     void currentPosition.request();
   };
 
+  const isPublicList = !isInteractiveSearch(Object.fromEntries(searchParams)) && !coords && !area.cityPublicId;
+  const serverPage = isPublicList ? initialPage : undefined;
   const {
     data: salonsPages,
     isLoading,
@@ -182,7 +193,7 @@ export default function SearchView() {
     isFetchingNextPage,
     isPlaceholderData,
   } = useInfiniteApprovedSalons({
-    pageSize: 20,
+    pageSize: SEARCH_PAGE_SIZE,
     search: urlSearch || undefined,
     serviceTypePublicId: urlServiceTypePublicId || undefined,
     minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
@@ -196,14 +207,14 @@ export default function SearchView() {
     sort: sort === "newest" ? "newest" : undefined,
     amenities: filters.amenities.length ? filters.amenities : undefined,
     ...area,
-  });
+  }, !serverPage);
 
   const { data: serviceTypesRes, isLoading: typesLoading, isError: typesError } =
     useQueryServiceTypes();
 
   const salons = useMemo(
-    () => salonsPages?.pages.flatMap((p) => p.data?.items ?? []) ?? [],
-    [salonsPages]
+    () => serverPage?.items ?? salonsPages?.pages.flatMap((p) => p.data?.items ?? []) ?? [],
+    [salonsPages, serverPage]
   );
   const categories = serviceTypesRes?.data ?? [];
 
@@ -292,16 +303,22 @@ export default function SearchView() {
         <>
           <SearchCardGrid
             salons={salons}
-            isLoading={isLoading}
-            isError={isError}
-            hasMore={!!hasNextPage}
+            isLoading={isLoading && !serverPage}
+            isError={isError && !serverPage}
+            hasMore={!serverPage && !!hasNextPage}
             isLoadingMore={isFetchingNextPage}
             onLoadMore={() => fetchNextPage()}
             withinRadius={coords != null && filters.radiusKm != null}
             withinArea={!!area.cityPublicId}
-            isStale={isPlaceholderData}
+            isStale={isPlaceholderData && !serverPage}
             onShowOnMap={isMapConfigured ? handleShowOnMap : undefined}
           />
+          {serverPage && (page > 1 || serverPage.hasNext) && (
+            <nav aria-label="صفحه‌بندی سالن‌ها" className="mt-4 flex justify-center gap-4 px-safe-area text-sm font-bold text-primary">
+              {page > 1 && <Link href={searchPageHref(page - 1)} prefetch={false}>صفحه قبل</Link>}
+              {serverPage.hasNext && <Link href={searchPageHref(page + 1)} prefetch={false}>صفحه بعد</Link>}
+            </nav>
+          )}
         </>
       )}
 

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CreateBookingRequest } from "../types/booking.type";
+import { AcceptedBookingRequest } from "../types/booking.type";
 import bookingService from "../booking.service";
 import { SALON_AVAILABLE_SLOTS_QUERY_KEY } from "@/services/domains/salons/hooks/useQuerySalonAvailableSlots";
 
@@ -13,7 +13,7 @@ export const useCreateBooking = () => {
     mutationKey: [CREATE_BOOKING_MUTATION_KEY],
 
     mutationFn: async (
-      request: CreateBookingRequest
+      request: AcceptedBookingRequest
     ) => {
       return await bookingService.create(request);
     },

@@ -44,8 +44,8 @@ export const useMutateSalonLifecycle = () => {
   });
 
   const noShow = useMutation({
-    mutationFn: ({ id, notifyCustomer }: { id: number; notifyCustomer: boolean }) =>
-      appointmentsService.noShow(id, { notifyCustomer }),
+    mutationFn: ({ id, notifyCustomer, waivePenaltyReason }: { id: number; notifyCustomer: boolean; waivePenaltyReason?: string }) =>
+      appointmentsService.noShow(id, { notifyCustomer, waivePenaltyReason }),
     onSuccess: () => invalidate(true),
   });
 

@@ -5,6 +5,7 @@ import type { StaffInvitationStatus } from "@/services/common/enums/domain-enums
 export interface ITimeRange {
   start: string;
   end: string;
+  endsNextDay?: boolean;
 }
 
 /** GET /api/staff row — everyone in the salon, pending invitations included. */
@@ -50,6 +51,28 @@ export interface IScheduleConflict {
   endTime: string;
 }
 
+export interface IStaffTimeBlockRequest {
+  start: string;
+  end: string;
+  note?: string | null;
+}
+
+export const StaffTimeBlockStatus = {
+  Approved: 0,
+  Pending: 1,
+  Rejected: 2,
+} as const;
+
+export interface IStaffTimeBlock extends IStaffTimeBlockRequest {
+  publicId: string;
+  status: (typeof StaffTimeBlockStatus)[keyof typeof StaffTimeBlockStatus];
+}
+
+export type THourlyLeavePolicyEntity = TResponse<{ required: boolean; canManage: boolean }>;
+
+export type TStaffTimeBlocksEntity = TResponse<IStaffTimeBlock[]>;
+export type TStaffTimeBlockEntity = TResponse<IStaffTimeBlock>;
+
 export interface IWeeklyDay {
   /** 0 = Saturday … 6 = Friday. */
   dayOfWeek: number;
@@ -78,15 +101,42 @@ export interface IScheduleExceptionResult {
 }
 
 /** GET /api/schedules/team row — one person's working hours per day of the range. */
+export interface ITeamScheduleEvent {
+  kind: "work" | "break" | "leave" | "closure" | "appointment";
+  start: string;
+  end: string;
+  appointmentPublicId?: string | null;
+  appointmentStatus?: number | null;
+  customerName?: string | null;
+}
+
 export interface ITeamScheduleRow {
   staff: { publicId: string; staffMemberId: number; fullName: string | null; color: string | null };
-  days: { date: string; isOff: boolean; isException: boolean; ranges: ITimeRange[]; appointmentsCount: number }[];
+  days: { date: string; isOff: boolean; isException: boolean; ranges: ITimeRange[]; appointmentsCount: number; events?: ITeamScheduleEvent[] }[];
 }
 
 export type TStaffListEntity = TResponse<IStaffListItem[]>;
 export type TStaffItemEntity = TResponse<IStaffListItem>;
 export type TMyStaffEntity = TResponse<IMyStaff>;
 export type TRemovalImpactEntity = TResponse<{ futureAppointmentsCount: number }>;
+export interface IScheduleHistoryEntry {
+  id: number;
+  target: string;
+  action: number;
+  actionBy: number;
+  actorName: string | null;
+  staffName: string | null;
+  actionAt: string;
+  before: string | null;
+  after: string | null;
+}
+
+export type TScheduleHistoryEntity = TResponse<{ entries: IScheduleHistoryEntry[]; nextBeforeId: number | null }>;
+
+export interface ISalonHoursOverride { date: string; ranges: ITimeRange[] }
+export interface ISalonHoursOverrideRequest { from: string; to: string; ranges: ITimeRange[] | null; restoreWeekly: boolean }
+
+export type TSalonWeeklyHoursEntity = TResponse<{ isConfigured: boolean; days: IWeeklyDay[] }>;
 export type TWeeklyScheduleEntity = TResponse<IWeeklySchedule>;
 export type TScheduleExceptionEntity = TResponse<IScheduleExceptionResult>;
 export type TTeamScheduleEntity = TResponse<ITeamScheduleRow[]>;

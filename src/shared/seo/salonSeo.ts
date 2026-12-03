@@ -150,15 +150,18 @@ function instagramUrl(handle: string | null | undefined): string | undefined {
 }
 
 function httpUrl(value: string | null | undefined): string | undefined {
-  const v = value?.trim();
-  return v && /^https?:\/\/[^\s]+$/i.test(v) ? v : undefined;
+  if (!value?.trim()) return undefined;
+  try {
+    const url = new URL(value);
+    if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) {
+      return url.href;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
 }
 
-/**
- * schema.org LocalBusiness for the page. Men-only salons are `HairSalon` (barbershops), every
- * other audience `BeautySalon`. Prices are sent in IRR (ISO 4217 has no Toman): the page shows
- * the same amount in Toman. Ratings appear only when there are approved reviews.
- */
 /** The approved reviews the page itself lists (same items, same text), at most 5. */
 function reviewsJsonLd(reviews: IReview[] | null | undefined) {
   return (reviews ?? [])
@@ -177,7 +180,6 @@ function reviewsJsonLd(reviews: IReview[] | null | undefined) {
 export function buildSalonJsonLd(salon: ISalon, services?: IBranchService[] | null, reviews?: IReview[] | null) {
   const url = absoluteUrl(salonCanonicalPath(salon));
   const branch = pickAddressBranch(salon.branches) ?? salon.branches?.[0];
-  const menOnly = salonGenderLabel(branch?.genderType ?? null) === "آقایان";
   const images = salonImages(salon);
   const logo = salonImageSrc(salon.imageUrl, "");
   const description = collapse(salon.description);
@@ -191,7 +193,8 @@ export function buildSalonJsonLd(salon: ISalon, services?: IBranchService[] | nu
       price: Math.round(s.price * 10),
       priceCurrency: "IRR",
     }));
-  const hasRating = salon.rating != null && (salon.reviewCount ?? 0) > 0;
+  const hasRating = salon.rating != null && salon.rating >= 1 && salon.rating <= 5
+    && Number.isInteger(salon.reviewCount) && (salon.reviewCount ?? 0) > 0;
   const review = hasRating ? reviewsJsonLd(reviews) : [];
 
   const address =
@@ -206,14 +209,13 @@ export function buildSalonJsonLd(salon: ISalon, services?: IBranchService[] | nu
 
   return {
     "@context": "https://schema.org",
-    "@type": menOnly ? "HairSalon" : "BeautySalon",
+    "@type": "BeautySalon",
     "@id": `${url}#salon`,
     name: collapse(salon.name),
     url,
     ...(description ? { description } : {}),
     ...(images.length ? { image: images } : {}),
     ...(logo ? { logo } : {}),
-    ...(branch?.phone?.trim() ? { telephone: branch.phone.trim() } : {}),
     ...(address ? { address } : {}),
     ...(branch && hasValidCoordinates(branch.latitude, branch.longitude)
       ? { geo: { "@type": "GeoCoordinates", latitude: branch.latitude, longitude: branch.longitude } }

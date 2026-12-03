@@ -42,7 +42,8 @@ import {
   type PolicyDraft,
 } from "@/services/domains/catalog/utils/financePolicy";
 import { InlineDateField } from "../_agenda/DayTimePicker";
-import { CancellationFields, DepositFields } from "./FinancePolicyFields";
+import { SalonPolicySelect } from "../_components/SalonPolicySelect";
+import { DepositFields } from "./FinancePolicyFields";
 import { panelSheetClass } from "../_components/panelSheet";
 import { DashboardSelect } from "../_components/DashboardSelect";
 import type { DashboardToastState } from "../_components/DashboardToast";
@@ -560,7 +561,7 @@ export function ServiceEditor({
                 </div>
               </details>
               <DepositFields value={policy} onChange={setPolicy} />
-              <CancellationFields key={offering?.id ?? "new"} value={policy} onChange={setPolicy} />
+              {offering?.publicId && <SalonPolicySelect key={offering.publicId} offeringId={offering.publicId} />}
               {editing ? (
                 <label className="flex items-center justify-between gap-3 rounded-[16px] bg-background-secondary px-4 py-3">
                   <span>

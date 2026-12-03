@@ -22,6 +22,7 @@ export type AdminNavItem = {
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: "customer-money", label: "عملیات مالی مشتریان", href: RouteAddress.ADMIN.CUSTOMER_MONEY, icon: CreditCardIcon },
+  { id: "cancellation-policies", label: "سیاست‌های لغو", href: RouteAddress.ADMIN.CANCELLATION_POLICIES, icon: CalendarCheckIcon },
   { id: "dashboard", label: "داشبورد", href: RouteAddress.ADMIN.BASE, icon: GaugeIcon },
   {
     id: "salons-pending",

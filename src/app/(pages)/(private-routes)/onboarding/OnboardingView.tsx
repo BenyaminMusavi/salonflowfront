@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { reportFunnelEvent } from "@/shared/seo/telemetry";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CheckCircleIcon } from "@phosphor-icons/react";
@@ -149,6 +150,11 @@ export default function OnboardingView() {
   }, []);
 
   const { canCreateSalon, isLoading: entitlementLoading, isFetched: entitlementFetched } = useSubscriptionEntitlement();
+  useEffect(() => {
+    if (tokenReady && isLoggedIn && entitlementFetched && canCreateSalon) {
+      reportFunnelEvent("salon_onboarding_start");
+    }
+  }, [tokenReady, isLoggedIn, entitlementFetched, canCreateSalon]);
 
   const draft = useOnboardingDraftStore();
   const { data: serviceTypesRes } = useQueryServiceTypes();
@@ -348,6 +354,7 @@ export default function OnboardingView() {
 
       if (step === 5) {
         await salonService.submitForReview(salonPublicId);
+        reportFunnelEvent("salon_submitted", salonPublicId);
         draft.setSubmitted(true);
       }
     } catch (e) {

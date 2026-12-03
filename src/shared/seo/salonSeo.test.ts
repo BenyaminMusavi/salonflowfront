@@ -103,7 +103,7 @@ describe("buildSalonJsonLd", () => {
     expect(ld.name).toBe("سالن رژان");
     expect(ld.address).toMatchObject({ addressLocality: "تهران", addressCountry: "IR" });
     expect(ld.geo).toMatchObject({ latitude: 35.78, longitude: 51.37 });
-    expect(ld.telephone).toBe("02122223333");
+    expect(ld).not.toHaveProperty("telephone");
     expect(ld.sameAs).toEqual(["https://www.instagram.com/rozhan.beauty/"]);
     // 1,500,000 Toman = 15,000,000 IRR; a zero price is not published.
     expect(ld.hasOfferCatalog?.itemListElement).toEqual([
@@ -133,14 +133,14 @@ describe("buildSalonJsonLd", () => {
     ]);
   });
 
-  it("marks a men-only salon as HairSalon and omits what is missing", () => {
+  it("keeps the salon type independent of the audience and omits missing fields", () => {
     const ld = buildSalonJsonLd({
       ...salon,
       instagramHandle: null,
       workingHours: [],
       branches: [{ ...salon.branches![0], genderType: 1, latitude: null, longitude: null, phone: null }],
     });
-    expect(ld["@type"]).toBe("HairSalon");
+    expect(ld["@type"]).toBe("BeautySalon");
     expect(ld).not.toHaveProperty("geo");
     expect(ld).not.toHaveProperty("telephone");
     expect(ld).not.toHaveProperty("openingHoursSpecification");

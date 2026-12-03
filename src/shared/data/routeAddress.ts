@@ -85,6 +85,7 @@ export const RouteAddress = {
     CATALOG: "/dashboard/catalog",
     STAFF: "/dashboard/staff",
     SCHEDULES: "/dashboard/schedules",
+    SCHEDULE_APPOINTMENT: (publicId: string) => `/dashboard/schedules/appointment/${encodeURIComponent(publicId)}`,
     FINANCE: "/dashboard/finance",
     Z_REPORT: "/dashboard/z-report",
     PAYOUTS: "/dashboard/payouts",
@@ -98,6 +99,7 @@ export const RouteAddress = {
     STAFF_DETAILS: (staffPublicId: string) => `/dashboard/staff/${staffPublicId}`,
   },
   ADMIN: {
+    CANCELLATION_POLICIES: "/admin/cancellation-policies",
     BASE: "/admin",
     SALONS_PENDING: "/admin/salons-pending",
     SALONS: "/admin/salons",

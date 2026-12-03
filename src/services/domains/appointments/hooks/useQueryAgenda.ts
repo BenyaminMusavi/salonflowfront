@@ -53,6 +53,8 @@ export function agendaDtoToItem(dto: IAgendaItemDto): IAgendaItem {
     paymentStatus: dto.paymentStatus,
     outstanding: dto.outstanding,
     hasNote: dto.hasNote,
+    needsResolution: dto.needsResolution,
+    automaticClosureException: dto.automaticClosureException,
   };
 }
 
@@ -101,6 +103,7 @@ export function useQueryAgenda(query: IAgendaQuery, options?: { enabled?: boolea
   const agenda = useQuery({
     queryKey: [AGENDA_QUERY_KEY, salonId, params],
     queryFn: () => appointmentsService.getAgenda(params),
+    refetchInterval: 60_000,
     enabled: !!salonId && (options?.enabled ?? true) && (query.branchId == null || !!branchPublicId),
   });
 

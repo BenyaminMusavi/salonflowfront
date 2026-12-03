@@ -10,6 +10,7 @@ interface BookStickyCtaProps {
   onBack: () => void;
   onContinue: () => void;
   onConfirm: () => void;
+  confirmLabel?: string;
   summary?: string | null;
 }
 
@@ -22,6 +23,7 @@ export default function BookStickyCta({
   onContinue,
   onConfirm,
   summary,
+  confirmLabel,
 }: BookStickyCtaProps) {
   return (
     <div className="fixed bottom-0 left-0 right-0 z-20 flex justify-center bg-background/95 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
@@ -54,11 +56,11 @@ export default function BookStickyCta({
               disabled={!canContinue || isCreating}
               className="flex-[2] rounded-full bg-primary py-4 text-sm font-bold text-primary-foreground disabled:opacity-40"
             >
-              {isCreating
+              {confirmLabel ?? (isCreating
                 ? "در حال ثبت…"
                 : isLoggedIn
                   ? "ثبت نوبت"
-                  : "ورود و ثبت نوبت"}
+                  : "ورود و ثبت نوبت")}
             </button>
           )}
         </div>

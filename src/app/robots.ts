@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/shared/seo/site";
+import { searchIndexingEnabled } from "@/shared/seo/siteConfig";
 
 /**
  * Crawl policy. Signed-in areas with no public entry point are not crawled at all. Other private
@@ -7,6 +8,7 @@ import { SITE_URL } from "@/shared/seo/site";
  * crawler has to fetch a page to see that — blocking them here could leave linked URLs indexed.
  */
 export default function robots(): MetadataRoute.Robots {
+  if (!searchIndexingEnabled) return { rules: { userAgent: "*", disallow: "/" } };
   return {
     rules: [
       {
@@ -16,6 +18,5 @@ export default function robots(): MetadataRoute.Robots {
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
   };
 }

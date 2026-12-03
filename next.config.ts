@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { searchIndexingEnabled, siteOrigin } from "./src/shared/seo/siteConfig";
 
 /**
  * Derived from NEXT_PUBLIC_API_DOMAIN rather than hardcoded: no production API host is
@@ -24,6 +25,20 @@ function resolveApiHostname(): string | null {
 const apiHostname = resolveApiHostname();
 
 const nextConfig: NextConfig = {
+  async headers() {
+    return searchIndexingEnabled ? [] : [{
+      source: "/:path*",
+      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+    }];
+  },
+  async redirects() {
+    return searchIndexingEnabled ? [{
+      source: "/:path*",
+      has: [{ type: "host", value: "www\\.saffa\\.ir" }],
+      destination: `${siteOrigin}/:path*`,
+      statusCode: 301,
+    }] : [];
+  },
   /**
    * Cached (ISR) pages are sent with `s-maxage={revalidate}, stale-while-revalidate={expireTime - revalidate}`.
    * The default expireTime is one year, which let the CDN (ArvanCloud) keep serving a stale page

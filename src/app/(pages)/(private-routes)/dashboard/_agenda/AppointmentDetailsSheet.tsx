@@ -17,7 +17,10 @@ import {
   DrawerTitle,
 } from "@/shared/components/primitives/drawer/Drawer";
 import { Button } from "@/shared/components/primitives/button/Button";
-import { AppointmentStatus } from "@/services/common/enums/domain-enums";
+import AppointmentCoordination from "@/shared/components/composites/appointment-coordination/AppointmentCoordination";
+import { useAppointmentCoordination } from "@/services/domains/appointments/hooks/useAppointmentCoordination";
+import { useIsSalonStaff } from "../_components/useIsSalonStaff";
+import { AppointmentSource, AppointmentStatus } from "@/services/common/enums/domain-enums";
 import type { IAgendaItem, ISalonAppointmentDetails } from "@/services/domains/appointments/types/appointments.type";
 import {
   useMutateSalonAppointment,
@@ -54,6 +57,22 @@ import { CheckoutStep } from "./CheckoutStep";
 import { ConsultationBlock } from "./ConsultationBlock";
 import { DepositBlock, DepositStep } from "./DepositBlock";
 import { RescheduleStep } from "./RescheduleStep";
+
+function SalonAppointmentCoordination({ details }: { details: ISalonAppointmentDetails }) {
+  const scheduled = Number(details.status) === AppointmentStatus.Scheduled;
+  const future = Date.parse(details.startTime) > Date.now();
+  const canPropose = scheduled && future && Number(details.source) === AppointmentSource.Online;
+  const coordination = useAppointmentCoordination(details.publicId, true, canPropose);
+  return <AppointmentCoordination coordination={coordination} salon canPropose={canPropose}
+    canRecordDelay={scheduled && !future} />;
+}
+
+const closureExceptionLabels = {
+  not_paid: "وجه حضوری دریافت نشد",
+  amount_differs: "مبلغ حضوری فرق داشت",
+  did_not_attend: "مشتری نیامد",
+  still_in_progress: "خدمت هنوز ادامه دارد",
+} as const;
 
 type Step = "details" | "reschedule" | "checkout" | "complete-checkout" | "deposit";
 
@@ -194,22 +213,42 @@ function InternalNote({ details, onToast }: { details: ISalonAppointmentDetails;
  * complete offer a 5-minute undo.
  */
 export function AppointmentDetailsSheet({
-  item,
+  item: agendaItem,
+  appointmentPublicId,
+  resolutionMode = false,
   showBranch,
   onClose,
   onToast,
 }: {
-  item: IAgendaItem | null;
+  item?: IAgendaItem | null;
+  appointmentPublicId?: string;
+  resolutionMode?: boolean;
   /** Kept for callers; what the user may do now comes from capabilities / allowedActions. */
   isStaff?: boolean;
   showBranch: boolean;
   onClose: () => void;
   onToast: (t: DashboardToastState) => void;
 }) {
+  const isStaff = useIsSalonStaff();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const { capabilities } = useQueryCapabilities();
-  const detailsQuery = useQuerySalonAppointmentDetails(item?.publicId);
+  const publicId = appointmentPublicId ?? agendaItem?.publicId;
+  const detailsQuery = useQuerySalonAppointmentDetails(publicId);
   const details = detailsQuery.data?.data ?? null;
+  const item: IAgendaItem | null = agendaItem ?? (details ? {
+    publicId: details.publicId,
+    numericId: details.numericId,
+    startTime: details.startTime,
+    endTime: details.endTime,
+    status: details.status,
+    customerName: details.customer?.fullName ?? null,
+    customerPublicId: details.customer?.publicId,
+    customerPhone: details.customer?.phone,
+    branchName: details.branch?.name ?? null,
+    staffNames: null,
+    services: details.services.map((line) => ({ ...line, name: line.name ?? "خدمت" })),
+    totalPrice: details.money.total,
+  } : null);
   const mutate = useMutateSalonAppointment();
   const [step, setStep] = useState<Step>("details");
   const [moreOpen, setMoreOpen] = useState(false);
@@ -219,19 +258,46 @@ export function AppointmentDetailsSheet({
   const [undoNoShowOpen, setUndoNoShowOpen] = useState(false);
   const [undoNoShowError, setUndoNoShowError] = useState<string | null>(null);
 
-  const itemKey = item?.publicId;
+  const itemKey = publicId;
   useEffect(() => {
     setStep("details");
     setMoreOpen(false);
     setHistoryOpen(false);
+    setCancelOpen(false);
+    setNoShowOpen(false);
     setUndoNoShowOpen(false);
     setUndoNoShowError(null);
   }, [itemKey]);
 
   const status = Number(details?.status ?? item?.status);
   const allowed = new Set<string>(details?.allowedActions ?? []);
-  const can = (a: string) => allowed.has(a);
-  const busy = mutate.checkIn.isPending || mutate.complete.isPending || mutate.undo.isPending;
+  const salonDelayRecorded = details?.statusHistory?.some((entry) => entry.reason === "تأخیر سالن");
+  const can = (a: string) => allowed.has(a) && (a !== "noShow" || !salonDelayRecorded);
+  const busy = mutate.checkIn.isPending || mutate.complete.isPending || mutate.undo.isPending
+    || !!mutate.automaticClosureException?.isPending;
+  const completions = details?.statusHistory
+    ?.filter((entry) => Number(entry.status) === AppointmentStatus.Completed)
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const closedAutomatically = status === AppointmentStatus.Completed && completions?.[0]?.reason === "AutomaticClosure";
+  const isOnline = Number(details?.source) === AppointmentSource.Online;
+  const canRescheduleDirectly = can("reschedule") && !isOnline;
+  const canTransferAtSameTime = can("reschedule") && isOnline && resolutionMode
+    && !!details && Date.parse(details.startTime) > Date.now();
+  const reportedClosure = item?.automaticClosureException;
+  const canReportClosure = !!details && !reportedClosure && (closedAutomatically
+    || (isOnline && (status === AppointmentStatus.Scheduled || status === AppointmentStatus.CheckedIn)
+      && Date.parse(details.startTime) <= Date.now()));
+
+  const reportClosure = async (reason: "not_paid" | "amount_differs" | "did_not_attend" | "still_in_progress") => {
+    if (!details) return;
+    try {
+      await mutate.automaticClosureException.mutateAsync({ publicId: details.publicId, reason });
+      setMoreOpen(false);
+      onToast({ type: "success", message: "مورد ثبت شد. وضعیت نوبت به‌روزرسانی می‌شود." });
+    } catch (err) {
+      onToast({ type: "error", message: getApiErrorMessage(err, "ثبت مورد ممکن نشد.") });
+    }
+  };
   const canSeePhone = capabilities?.canSeeCustomerPhone ?? true;
   const money = details?.money;
   const showMoney = !!money && !!(capabilities?.canCollectPayment || capabilities?.canViewFinance);
@@ -310,7 +376,7 @@ export function AppointmentDetailsSheet({
   return (
     <>
       <Drawer
-        open={!!item}
+        open={!!item || !!appointmentPublicId}
         onOpenChange={(open) => !open && onClose()}
         direction={isDesktop ? "left" : "bottom"}
       >
@@ -320,7 +386,7 @@ export function AppointmentDetailsSheet({
               <DrawerTitle className="sr-only">جزئیات نوبت</DrawerTitle>
               <DrawerDescription className="sr-only">{subject}</DrawerDescription>
               {details && step === "reschedule" ? (
-                <RescheduleStep details={details} onBack={() => setStep("details")} onDone={() => setStep("details")} onToast={onToast} />
+                <RescheduleStep details={details} transferOnly={isOnline} requireNotification={resolutionMode} onBack={() => setStep("details")} onDone={() => setStep("details")} onToast={onToast} />
               ) : details && deposit && step === "deposit" ? (
                 <DepositStep
                   details={details}
@@ -451,6 +517,13 @@ export function AppointmentDetailsSheet({
                     <ConsultationBlock appointmentPublicId={details.publicId} onToast={onToast} />
                   ) : null}
 
+                  {reportedClosure && closureExceptionLabels[reportedClosure] && (
+                    <p className="rounded-xl bg-surface-hover p-3 text-sm">
+                      استثنای بستن خودکار · {closureExceptionLabels[reportedClosure]}
+                    </p>
+                  )}
+                  {details && (isOnline || status === AppointmentStatus.Scheduled) && <SalonAppointmentCoordination key={details.publicId} details={details} />}
+
                   {details?.statusHistory?.length ? (
                     <div className="flex flex-col">
                       <button
@@ -478,6 +551,18 @@ export function AppointmentDetailsSheet({
 
                   {moreOpen ? (
                     <div className="flex flex-col divide-y divide-border overflow-hidden rounded-[16px] bg-background-secondary">
+                      {canReportClosure ? (
+                        <div className="flex flex-col">
+                          <p className="px-4 pt-3 text-xs font-semibold text-foreground-muted">گزارش برای بستن خودکار</p>
+                          {(Object.keys(closureExceptionLabels) as (keyof typeof closureExceptionLabels)[]).map((reason) => (
+                            <button key={reason} type="button" disabled={busy}
+                              onClick={() => void reportClosure(reason)}
+                              className="px-4 py-3 text-right text-sm font-semibold text-foreground hover:bg-surface-hover disabled:opacity-50">
+                              {closureExceptionLabels[reason]}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
                       {can("noShow") ? (
                         <button type="button" onClick={() => setNoShowOpen(true)} className="px-4 py-3 text-right text-sm font-semibold text-foreground hover:bg-surface-hover">
                           مراجعه نکرد
@@ -532,9 +617,14 @@ export function AppointmentDetailsSheet({
                       </Button>
                     ) : null}
 
-                    {can("reschedule") || can("noShow") || can("cancel") ? (
+                    {resolutionMode && can("cancel") && (
+                      <Button type="button" variant="outline" className="text-error" onClick={() => setCancelOpen(true)}>
+                        لغو از طرف سالن
+                      </Button>
+                    )}
+                    {canReportClosure || canRescheduleDirectly || canTransferAtSameTime || can("noShow") || can("cancel") ? (
                       <div className="flex gap-2">
-                        {can("reschedule") ? (
+                        {canRescheduleDirectly || canTransferAtSameTime ? (
                           <Button
                             type="button"
                             variant="outline"
@@ -542,7 +632,7 @@ export function AppointmentDetailsSheet({
                             disabled={!details}
                             onClick={() => setStep("reschedule")}
                           >
-                            جابه‌جایی
+                            {canTransferAtSameTime ? "انتقال به پرسنل در همین زمان" : "جابه‌جایی"}
                           </Button>
                         ) : null}
                         <Button
@@ -550,7 +640,7 @@ export function AppointmentDetailsSheet({
                           variant="outline"
                           aria-label="کارهای بیشتر"
                           aria-expanded={moreOpen}
-                          className={cn(dashboardQuietButtonClass, "rounded-[12px]", !can("reschedule") && "flex-1")}
+                          className={cn(dashboardQuietButtonClass, "rounded-[12px]", !canRescheduleDirectly && "flex-1")}
                           onClick={() => setMoreOpen((v) => !v)}
                         >
                           <DotsThreeIcon size={20} weight="bold" />
@@ -561,6 +651,14 @@ export function AppointmentDetailsSheet({
                 </div>
               )}
             </div>
+          ) : appointmentPublicId ? (
+            <div className="flex flex-col gap-3 p-5">
+              <DrawerTitle>جزئیات نوبت</DrawerTitle>
+              <DrawerDescription>
+                {detailsQuery.isError ? "دریافت نوبت ممکن نشد. دسترسی یا شناسه نوبت را بررسی کنید." : "در حال دریافت نوبت…"}
+              </DrawerDescription>
+              <Button type="button" variant="outline" onClick={onClose}>بستن</Button>
+            </div>
           ) : null}
         </DrawerContent>
       </Drawer>
@@ -568,6 +666,7 @@ export function AppointmentDetailsSheet({
       <CancelAppointmentDialog
         appointmentId={cancelOpen ? item?.numericId ?? 0 : null}
         subject={subject}
+        salonInitiated={resolutionMode}
         onClose={() => setCancelOpen(false)}
         isPending={mutate.cancel.isPending}
         onConfirm={async (reason, notifyCustomer) => {
@@ -595,13 +694,15 @@ export function AppointmentDetailsSheet({
         subject={subject}
         onClose={() => setNoShowOpen(false)}
         isPending={mutate.noShow.isPending}
-        onConfirm={async (notifyCustomer) => {
+        canWaivePenalty={!isStaff}
+        onConfirm={async (notifyCustomer, waivePenaltyReason) => {
           if (!item?.publicId) return;
           try {
-            await mutate.noShow.mutateAsync({ publicId: item.publicId, notifyCustomer });
+            await mutate.noShow.mutateAsync({ publicId: item.publicId, notifyCustomer, waivePenaltyReason });
             onToast({ type: "success", message: "«مراجعه نکرد» ثبت شد." });
           } catch (err) {
             onToast({ type: "error", message: getApiErrorMessage(err, "ثبت ناموفق بود.") });
+            return;
           }
           setNoShowOpen(false);
           setMoreOpen(false);

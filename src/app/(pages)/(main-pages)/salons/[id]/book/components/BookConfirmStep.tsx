@@ -1,9 +1,8 @@
 "use client";
 
-import { IBranchService } from "@/services/domains/salons/types/booking-browse.type";
-import { ICalculatePriceResult } from "@/services/domains/salons/types/booking-browse.type";
+import type { BookingTermsPreview } from "@/services/domains/booking/types/booking.type";
+import { formatPercent } from "@/shared/utils/percent";
 import { formatToman } from "@/shared/utils/salonDisplay";
-import { cancellationSummary } from "@/services/domains/salons/utils/cancellationPolicy";
 import { formatSalonDate, ymdToDate } from "@/shared/utils/salonTime";
 
 function formatFaDate(date: string) {
@@ -18,29 +17,6 @@ function formatFaDate(date: string) {
   }
 }
 
-/** «لغو رایگان تا N ساعت قبل» + each service's own penalty steps (from the quote, never a fixed 24 h). */
-function CancellationTerms({ price }: { price: ICalculatePriceResult }) {
-  const { freeText, lines } = cancellationSummary(price);
-  return (
-    <div className="mt-3 text-xs text-foreground-muted">
-      <p>{freeText}</p>
-      {lines.length > 0 ? (
-        <div className="mt-2 flex flex-col gap-1.5 rounded-2xl bg-surface-hover px-3 py-2.5">
-          <p>لغو دیرتر از آن، درصدی از بیعانه نزد سالن می‌ماند:</p>
-          {lines.map((l) => (
-            <p key={l.serviceName}>
-              {price.services.length > 1 ? (
-                <span className="font-semibold text-foreground">{l.serviceName}: </span>
-              ) : null}
-              {[...l.tiers, ...(l.noShow ? [l.noShow] : [])].join(" · ")}
-            </p>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 function formatTime(time: string) {
   return time.length >= 5 ? time.slice(0, 5) : time;
 }
@@ -48,17 +24,14 @@ function formatTime(time: string) {
 interface BookConfirmStepProps {
   salonName: string;
   branchName: string;
-  services: IBranchService[];
   date: string | null;
   slotTime: string | null;
   slotEndTime: string | null;
   staffLabel: string;
   /** Small tag next to the staff name, e.g. «اولین نوبت». */
   staffTag?: string | null;
-  price?: ICalculatePriceResult | null;
-  priceLoading?: boolean;
-  priceError?: boolean;
-  onRetryPrice?: () => void;
+  terms?: BookingTermsPreview | null;
+  termsLoading?: boolean;
   notes: string;
   onNotesChange: (value: string) => void;
   isLoggedIn: boolean;
@@ -78,16 +51,13 @@ function ReviewRow({ label, value }: { label: string; value: React.ReactNode }) 
 export default function BookConfirmStep({
   salonName,
   branchName,
-  services,
   date,
   slotTime,
   slotEndTime,
   staffLabel,
   staffTag,
-  price,
-  priceLoading = false,
-  priceError = false,
-  onRetryPrice,
+  terms,
+  termsLoading,
   notes,
   onNotesChange,
   isLoggedIn,
@@ -126,79 +96,33 @@ export default function BookConfirmStep({
         />
       </div>
 
-      {priceLoading ? (
-        <div className="space-y-3 rounded-[24px] bg-surface p-5">
-          <div className="h-4 w-2/3 animate-pulse rounded bg-surface-hover" />
-          <div className="h-4 w-1/2 animate-pulse rounded bg-surface-hover" />
-          <div className="h-10 animate-pulse rounded-2xl bg-surface-hover" />
-        </div>
-      ) : priceError ? (
-        <div className="rounded-[24px] bg-surface px-4 py-6 text-center">
-          <p className="text-sm text-error">محاسبه‌ی قیمت ناموفق بود.</p>
-          {onRetryPrice ? (
-            <button
-              type="button"
-              onClick={onRetryPrice}
-              className="mt-3 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
-            >
-              تلاش مجدد
-            </button>
-          ) : null}
-        </div>
-      ) : price ? (
-        <div className="rounded-[24px] bg-surface p-5">
-          <ul className="flex flex-col gap-2.5">
-            {price.services.map((line) => (
-              <li key={line.serviceTypePublicId || line.serviceName} className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-foreground">
-                  {line.serviceName}{line.quantity && line.quantity > 1 ? " × " + line.quantity : ""}
-                  {line.durationMinutes ? <span className="block text-xs text-foreground-muted">{line.durationMinutes} دقیقه</span> : null}
-                </span>
-                <span className="shrink-0 text-end font-semibold text-foreground">
-                  {!line.optionPublicId && line.basePrice != null && line.basePrice > line.price ? (
-                    <span className="block text-xs font-medium text-foreground-muted line-through">
-                      {formatToman(line.basePrice)}
-                    </span>
-                  ) : null}
-                  {formatToman(line.price)} تومان
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="my-4 h-px bg-border" />
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-foreground-muted">جمع کل</span>
-            <span className="font-bold text-foreground">
-              {formatToman(price.totalPrice)} تومان
-            </span>
-          </div>
-          {price.totalDepositAmount > 0 && (
-            <p className="mt-3 text-xs text-foreground-muted">
-              بیعانهٔ {formatToman(price.totalDepositAmount)} تومان در سالن پرداخت می‌شود.
-            </p>
-          )}
-          {price.totalDepositAmount > 0 ? (
-            <div className="mt-3 flex items-center justify-between text-sm">
-              <span className="text-foreground-muted">باقی‌مانده در سالن</span>
-              <span className="font-bold text-foreground">
-                {formatToman(price.remainingAfterDeposit)} تومان
-              </span>
+      {termsLoading ? (
+        <p role="status" className="text-sm text-foreground-muted">در حال دریافت شرایط رزرو…</p>
+      ) : terms ? (
+        <div className="grid gap-3 rounded-3xl bg-surface p-5">
+          {(terms.services ?? []).map((line, index) => (
+            <div key={line.startTime + index} className="rounded-2xl bg-surface-hover px-3 py-2 text-sm">
+              <ReviewRow label={line.serviceName || "خدمت"} value={formatToman(line.price) + " تومان"} />
+              {line.policyTitle && <p className="font-semibold">{line.policyTitle}</p>}
+              <ul className="grid gap-1 text-xs text-foreground-muted">
+                {line.deposit > 0 && <li>بیعانهٔ این خدمت {formatToman(line.deposit)} تومان</li>}
+                {!line.cancellationTiers?.length && <li>لغو بدون جریمه</li>}
+                {(line.cancellationTiers ?? []).map((tier) => (
+                  <li key={tier.hoursBefore}>لغو کمتر از {tier.hoursBefore} ساعت مانده به نوبت، {formatPercent(tier.penaltyPercent)} از بیعانه</li>
+                ))}
+                {line.lateCancellationPenalty > 0 && <li>جریمهٔ لغو در زمان نوبت {formatToman(line.lateCancellationPenalty)} تومان</li>}
+                <li>جریمهٔ مراجعه‌نکردن {formatToman(line.noShowPenalty)} تومان</li>
+                {line.graceMinutes > 0 && <li>مهلت مراجعه پس از شروع نوبت {line.graceMinutes} دقیقه</li>}
+              </ul>
             </div>
-          ) : null}
-          {services.some((service) => service.quote) ? (
-            <p className="mt-3 text-xs text-foreground-muted">با ثبت نوبت، این پیشنهاد قطعی را می‌پذیرید.</p>
-          ) : <CancellationTerms price={price} />}
+          ))}
+          <ReviewRow label="جمع کل" value={formatToman(terms.totalPrice) + " تومان"} />
+          <ReviewRow label="بیعانه" value={formatToman(terms.totalDeposit) + " تومان"} />
+          {terms.repeatNoShowDepositRequired && (
+            <p className="text-sm text-foreground-muted">برای این رزرو به‌دلیل سابقهٔ مراجعه‌نکردن، بیعانه لازم است.</p>
+          )}
         </div>
       ) : null}
-
-      <ul aria-label="روش‌های پرداخت آنلاین" className="grid gap-2 text-sm text-foreground-muted">
-        {["پرداخت آنلاین با زیبال", "اعتبار چندقسطه دیجی‌پی"].map((method) => (
-          <li key={method} className="flex justify-between gap-2 rounded-lg bg-surface-secondary p-2">
-            <span>{method}</span>
-            <span>به‌زودی</span>
-          </li>
-        ))}
-      </ul>
 
       <label className="flex flex-col gap-2 text-sm">
         <span className="text-foreground-muted">یادداشت (اختیاری)</span>

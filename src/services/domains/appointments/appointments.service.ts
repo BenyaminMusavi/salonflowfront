@@ -23,6 +23,7 @@ import {
   TSalonAppointmentDetailsEntity,
   TAppointmentDepositEntity,
   IRecordDepositRequest,
+  AutomaticClosureExceptionReason,
   TSalonAvailabilityEntity,
   TCheckoutEntity,
 } from "./types/appointments.type";
@@ -223,8 +224,12 @@ class AppointmentsService {
     return await axiosInstance.post(API_ADDRESS.APPOINTMENTS.ACTION(publicId, "complete"));
   }
 
-  async noShowByPublicId(publicId: string, notifyCustomer: boolean) {
-    return await axiosInstance.post(API_ADDRESS.APPOINTMENTS.ACTION(publicId, "no-show"), { notifyCustomer });
+  async recordAutomaticClosureException(publicId: string, reason: AutomaticClosureExceptionReason) {
+    return await axiosInstance.post(API_ADDRESS.APPOINTMENTS.ACTION(publicId, "automatic-closure-exception"), { reason });
+  }
+
+  async noShowByPublicId(publicId: string, notifyCustomer: boolean, waivePenaltyReason?: string) {
+    return await axiosInstance.post(API_ADDRESS.APPOINTMENTS.ACTION(publicId, "no-show"), { notifyCustomer, waivePenaltyReason });
   }
 
   async cancelByPublicId(publicId: string, body: { reason: string; notifyCustomer: boolean }) {

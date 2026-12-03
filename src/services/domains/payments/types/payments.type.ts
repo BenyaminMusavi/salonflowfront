@@ -47,6 +47,7 @@ export interface IReceivedPayment {
   publicId: string;
   at: string;
   method: number;
+  methodLabel?: string | null;
   type: number;
   status: number;
   amount: number;

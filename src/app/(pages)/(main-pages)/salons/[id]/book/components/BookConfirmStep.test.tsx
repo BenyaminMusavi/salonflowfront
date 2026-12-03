@@ -1,19 +1,22 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import BookConfirmStep from "./BookConfirmStep";
 
-it("shows online methods as text and tells the customer to pay the deposit at the salon", () => {
-  render(<BookConfirmStep salonName="سالن نمونه" branchName="" services={[]} date={null}
+it("displays the price, deposit, and per-service policy from the booking preview", () => {
+  render(<BookConfirmStep salonName="سالن نمونه" branchName="" date={null}
     slotTime={null} slotEndTime={null} staffLabel="" notes="" onNotesChange={vi.fn()} isLoggedIn
-    price={{ services: [], totalPrice: 200_000, totalDepositAmount: 50_000,
-      amountDueNow: 50_000, remainingAfterDeposit: 150_000, freeCancellationWindowHours: 0 }} />);
-
-  const methods = within(screen.getByRole("list", { name: "روش‌های پرداخت آنلاین" }));
-  expect(methods.getByText("پرداخت آنلاین با زیبال")).toBeVisible();
-  expect(methods.getByText("اعتبار چندقسطه دیجی‌پی")).toBeVisible();
-  expect(methods.getAllByText("به‌زودی")).toHaveLength(2);
-  expect(methods.queryByRole("button")).not.toBeInTheDocument();
-  expect(methods.queryByRole("link")).not.toBeInTheDocument();
-  expect(screen.getByText(/بیعانهٔ.*در سالن پرداخت می‌شود/)).toBeVisible();
-  expect(screen.queryByText("بیعانه الان")).not.toBeInTheDocument();
+    terms={{ termsToken: "preview", totalPrice: 200_000, totalDeposit: 50_000, repeatNoShowDepositRequired: true,
+      services: [{
+        serviceName: "کوتاهی", startTime: "2026-11-30T10:00:00Z", endTime: "2026-11-30T10:45:00Z",
+        price: 200_000, deposit: 50_000, policyTitle: "متعادل", graceMinutes: 15,
+        cancellationTiers: [{ hoursBefore: 12, penaltyPercent: 50 }],
+        lateCancellationPenalty: 25_000, noShowPenalty: 50_000,
+      }],
+    }} />);
+  expect(screen.getByText("متعادل")).toBeVisible();
+  expect(screen.getByText(/12 ساعت/)).toBeVisible();
+  expect(screen.getByText(/مهلت مراجعه.*15 دقیقه/)).toBeVisible();
+  expect(screen.getByText(/جریمهٔ لغو.*25,000 تومان/)).toBeVisible();
+  expect(screen.getByText(/جریمهٔ مراجعه‌نکردن.*50,000 تومان/)).toBeVisible();
+  expect(screen.getByText(/به‌دلیل سابقهٔ مراجعه‌نکردن/)).toBeVisible();
 });

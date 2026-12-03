@@ -1,4 +1,7 @@
 import React from "react";
+import Link from "next/link";
+import { businessPages } from "@/shared/seo/businessSeo";
+import { getLocalRegistry, LOCAL_DISCOVERY_PATH } from "@/shared/seo/localDiscovery";
 import type { ISalonCard } from "@/services/domains/salons/types/salons.type";
 import type { IServiceType } from "@/services/domains/service-type/types/service-type.type";
 import HomeSalons from "@/app/(pages)/(main-pages)/(home)/components/home-salons/HomeSalons";
@@ -25,7 +28,11 @@ function HomeView({ initialSalons, initialServiceTypes }: HomeViewProps) {
       <HomeNearbySalons />
       <HomeSalons initialSalons={initialSalons} />
       <HomeExplore initialSalons={initialSalons} initialServiceTypes={initialServiceTypes} />
-      <div className="mt-auto flex justify-end px-safe-area pt-2">
+      <div className="mt-auto flex items-center justify-between gap-4 px-safe-area pt-2">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-bold text-primary">
+          <Link href={businessPages.overview.path}>نرم‌افزار مدیریت سالن صفا</Link>
+          {getLocalRegistry().length > 0 && <Link href={LOCAL_DISCOVERY_PATH}>سالن‌ها بر اساس موقعیت</Link>}
+        </div>
         <a
           referrerPolicy="origin"
           target="_blank"
@@ -33,6 +40,7 @@ function HomeView({ initialSalons, initialServiceTypes }: HomeViewProps) {
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            loading="lazy"
             referrerPolicy="origin"
             src="https://trustseal.enamad.ir/logo.aspx?id=7712541&Code=Wx8KM798SLBkVoF6xKgfDqKOyoKNffTk"
             alt="نماد اعتماد الکترونیکی"

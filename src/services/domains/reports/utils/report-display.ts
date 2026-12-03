@@ -13,6 +13,8 @@ export function paymentMethodLabel(method: number | null | undefined): string {
       return "انتقال";
     case PaymentMethod.Wallet:
       return "کیف پول";
+    case PaymentMethod.AssumedInPerson:
+      return "پرداخت حضوری — ثبت خودکار";
     default:
       return method != null ? `روش ${method}` : "نامشخص";
   }

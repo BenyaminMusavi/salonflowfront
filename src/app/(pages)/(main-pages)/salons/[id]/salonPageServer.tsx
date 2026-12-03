@@ -7,7 +7,8 @@ import type { TPagedResult } from "@/services/common/data-types/SharedDataTypes"
 import type { IReview } from "@/services/domains/reviews/types/reviews.type";
 import type { ServerApiResult } from "@/shared/seo/serverApi";
 import { buildSalonJsonLd, buildSalonMetadata } from "@/shared/seo/salonSeo";
-import { NOINDEX_ROBOTS } from "@/shared/seo/site";
+import { absoluteUrl, NOINDEX_ROBOTS } from "@/shared/seo/site";
+import { RouteAddress } from "@/shared/data/routeAddress";
 import JsonLd from "@/shared/seo/JsonLd";
 import SalonsDetailView, { type SalonDetailSource } from "./SalonsDetailView";
 
@@ -63,9 +64,19 @@ export async function salonPageMetadata(result: ServerApiResult<ISalon>): Promis
 }
 
 export function SalonPageContent({ data, source }: { data: SalonPageData; source: SalonDetailSource }) {
+  const salon = buildSalonJsonLd(data.salon, data.services, data.reviews?.items);
   return (
     <>
-      <JsonLd data={buildSalonJsonLd(data.salon, data.services, data.reviews?.items)} />
+      <JsonLd data={salon} />
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "خانه", item: absoluteUrl(RouteAddress.HOME.BASE) },
+          { "@type": "ListItem", position: 2, name: "سالن‌ها", item: absoluteUrl(RouteAddress.SEARCH.BASE) },
+          { "@type": "ListItem", position: 3, name: salon.name, item: salon.url },
+        ],
+      }} />
       <SalonsDetailView
         source={source}
         initialSalon={data.salon}

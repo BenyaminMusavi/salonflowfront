@@ -115,6 +115,7 @@ export default function DashboardView() {
   const [scope, setScope] = useState<Scope>(isStaff ? "mine" : "all");
   const [branchId, setBranchId] = useState<number | undefined>();
   const [statusFilter, setStatusFilter] = useState<number | null>(null);
+  const [showResolutionQueue, setShowResolutionQueue] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
   const [mode, setMode] = useState<"list" | "staff">("list");
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -177,6 +178,7 @@ export default function DashboardView() {
   const active = filtered.filter((x) => !isInactiveStatus(Number(x.status)));
   const inactive = filtered.filter((x) => isInactiveStatus(Number(x.status)));
   const summary = summarizeAgenda(agenda.items);
+  const needsResolution = agenda.items.filter((item) => item.needsResolution);
   const nowState = isToday ? getNowState(agenda.items, now) : null;
 
   const scopeLabel =
@@ -197,13 +199,14 @@ export default function DashboardView() {
     }
   };
 
-  const confirmNoShow = async (notifyCustomer: boolean) => {
+  const confirmNoShow = async (notifyCustomer: boolean, waivePenaltyReason?: string) => {
     if (!noShowItem) return;
     try {
-      await lifecycle.noShow.mutateAsync({ id: noShowItem.numericId, notifyCustomer });
+      await lifecycle.noShow.mutateAsync({ id: noShowItem.numericId, notifyCustomer, waivePenaltyReason });
       setToast({ type: "success", message: "«مراجعه نکرد» ثبت شد." });
     } catch (err) {
       setToast({ type: "error", message: getApiErrorMessage(err, "ثبت ناموفق بود.") });
+      return;
     }
     setNoShowItem(null);
   };
@@ -412,7 +415,19 @@ export default function DashboardView() {
         </button>
       </div>
 
-      {statusFilter != null ? (
+      {needsResolution.length > 0 || showResolutionQueue ? (
+        <button
+          type="button"
+          aria-pressed={showResolutionQueue}
+          onClick={() => setShowResolutionQueue((visible) => !visible)}
+          className={cn("self-start rounded-full px-3 py-1.5 text-xs font-semibold",
+            showResolutionQueue ? "bg-surface-brand text-content-brand" : "bg-surface-hover text-foreground")}
+        >
+          {showResolutionQueue ? "بازگشت به همه نوبت‌ها" : `${n(needsResolution.length)} نوبت نیاز به اقدام`}
+        </button>
+      ) : null}
+
+      {!showResolutionQueue && statusFilter != null ? (
         <button
           type="button"
           onClick={() => setStatusFilter(null)}
@@ -427,7 +442,17 @@ export default function DashboardView() {
         <p className="px-1 text-sm font-bold text-foreground">{dayTitle(range.from)}</p>
       )}
 
-      {mode === "staff" && singleDay ? (
+      {showResolutionQueue && !agenda.isLoading && !agenda.isError ? (
+        needsResolution.length > 0 ? (
+          <section aria-label="نوبت‌های نیازمند اقدام" className="flex flex-col gap-2">
+            {needsResolution.map(row)}
+          </section>
+        ) : (
+          <p className="rounded-[16px] bg-background-secondary p-6 text-center text-sm text-foreground-muted">
+            در این بازه نوبتی نیاز به اقدام ندارد.
+          </p>
+        )
+      ) : !showResolutionQueue && mode === "staff" && singleDay ? (
         <DashboardCalendarGrid
           date={range.from}
           branchPublicId={
@@ -477,6 +502,7 @@ export default function DashboardView() {
         appointmentId={noShowItem?.numericId ?? null}
         subject={noShowItem ? `${noShowItem.customerName || "مشتری"} · ${formatClock(noShowItem.startTime)}` : undefined}
         onClose={() => setNoShowItem(null)}
+        canWaivePenalty={!isStaff}
         onConfirm={confirmNoShow}
         isPending={lifecycle.noShow.isPending}
       />

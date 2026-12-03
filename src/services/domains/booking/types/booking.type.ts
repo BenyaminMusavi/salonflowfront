@@ -38,6 +38,27 @@ export interface CreateBookingRequest {
   services: CreateBookingServiceLine[];
 }
 
+export interface BookingTermsPreview {
+  termsToken: string | null;
+  totalPrice: number;
+  totalDeposit: number;
+  repeatNoShowDepositRequired: boolean;
+  services: {
+    serviceName: string | null;
+    startTime: string;
+    endTime: string;
+    price: number;
+    deposit: number;
+    policyTitle: string | null;
+    graceMinutes: number;
+    cancellationTiers: { hoursBefore: number; penaltyPercent: number }[] | null;
+    lateCancellationPenalty: number;
+    noShowPenalty: number;
+  }[] | null;
+}
+
+export type AcceptedBookingRequest = CreateBookingRequest & { acceptedTermsToken: string };
+
 export type AvailableSlotsResponse = TimeSlotDto[];
 /** Appointment.PublicId (Guid) */
 export type CreateBookingResponse = string;

@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { SeoWebVitals } from "./common/SeoTelemetry";
+import { telemetryEnabled } from "@/shared/seo/telemetry";
+import { searchIndexingEnabled } from "@/shared/seo/siteConfig";
 
 import "@/shared/styles/globals.css";
 import {
@@ -180,6 +183,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: DEBUG_PANEL_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-background">
+        {searchIndexingEnabled && telemetryEnabled && <SeoWebVitals />}
         {children}
       </body>
     </html>

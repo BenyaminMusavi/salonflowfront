@@ -11,7 +11,7 @@ import { BOOK_TOTAL_STEPS } from "../components/BookProgressHeader";
 /**
  * Booking wizard steps:
  * 1 services (+ branch picker when the salon has several) · 2 staff or «اولین نوبت» ·
- * 3 date + free times · 4 confirm & book (with the invoice; booking waits for the price).
+ * 3 date + free times · 4 preview and accept booking terms.
  */
 interface UseBookWizardNavigationParams {
   salonPublicId: string | undefined;
@@ -25,7 +25,6 @@ interface UseBookWizardNavigationParams {
   firstAvailableLoading: boolean;
   /** «اولین نوبت» found no free slot (404) — a staff member must be picked instead. */
   firstAvailableNone: boolean;
-  price: unknown;
   date: string | null;
   slotTime: string | null;
   resolvedStaffPublicId: string | null;
@@ -48,7 +47,6 @@ export function useBookWizardNavigation(params: UseBookWizardNavigationParams) {
     useFirstAvailable,
     firstAvailableLoading,
     firstAvailableNone,
-    price,
     date,
     slotTime,
     resolvedStaffPublicId,
@@ -81,8 +79,6 @@ export function useBookWizardNavigation(params: UseBookWizardNavigationParams) {
         return (useFirstAvailable && !firstAvailableLoading && !firstAvailableNone) || !!staff;
       case 3:
         return !!date && !!slotTime && !!resolvedStaffPublicId;
-      case 4:
-        return !!price;
       default:
         return true;
     }

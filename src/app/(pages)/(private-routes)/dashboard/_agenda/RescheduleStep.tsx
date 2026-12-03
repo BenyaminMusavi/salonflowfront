@@ -28,11 +28,15 @@ import { DayPicker, dayLabel, pickerChip } from "./DayTimePicker";
  */
 export function RescheduleStep({
   details,
+  transferOnly = false,
+  requireNotification = false,
   onBack,
   onDone,
   onToast,
 }: {
   details: ISalonAppointmentDetails;
+  transferOnly?: boolean;
+  requireNotification?: boolean;
   onBack: () => void;
   onDone: () => void;
   onToast: (t: DashboardToastState) => void;
@@ -51,13 +55,16 @@ export function RescheduleStep({
   const [outside, setOutside] = useState(false);
   const [slot, setSlot] = useState<ISalonAvailabilitySlot | null>(null);
   const [notifyCustomer, setNotifyCustomer] = useState(true);
+  const [confirmedWithCustomer, setConfirmedWithCustomer] = useState(false);
 
   // People who can do every service of this appointment (only offered for one-person appointments).
-  const candidates =
-    useQueryStaffForOfferings(salonPublicId || undefined, offeringIds, {
-      enabled: !!singleStaff,
-      matchAll: true,
-    }).data?.data ?? [];
+  const candidatesQuery = useQueryStaffForOfferings(salonPublicId || undefined, offeringIds, {
+    enabled: !!singleStaff || transferOnly,
+    matchAll: true,
+    branchPublicId: details.branch?.publicId,
+  });
+  const candidates = (candidatesQuery.data?.data ?? []).filter((candidate) => candidate.staffPublicId
+    && (!transferOnly || candidate.staffPublicId !== singleStaff));
 
   const availability = useQuerySalonAvailability({
     from: day,
@@ -67,30 +74,61 @@ export function RescheduleStep({
     branchPublicId: details.branch?.publicId,
     excludeAppointmentPublicId: details.publicId,
     includeOutsideHours: outside,
-  });
+  }, { enabled: !transferOnly });
   const slots = availability.data?.data?.days?.find((d) => d.date === day)?.slots ?? [];
 
   const chosenStaff = staffPublicId ?? slot?.staff[0]?.publicId;
   const staffChanged = !!chosenStaff && !!singleStaff && chosenStaff !== singleStaff;
 
   const submit = async () => {
-    if (!slot) return;
+    if (transferOnly ? !chosenStaff || chosenStaff === singleStaff
+      : !slot || (requireNotification && !confirmedWithCustomer)) return;
+    const start = transferOnly ? details.startTime : slot!.startTime;
     try {
       await mutate.reschedule.mutateAsync({
         publicId: details.publicId,
         body: {
-          newStartTime: slot.startTime,
-          newStaffPublicId: staffChanged ? chosenStaff : null,
-          notifyCustomer,
-          allowOutsideWorkingHours: slot.outsideHours,
+          newStartTime: start,
+          newStaffPublicId: transferOnly || staffChanged ? chosenStaff : null,
+          notifyCustomer: transferOnly || requireNotification || notifyCustomer,
+          allowOutsideWorkingHours: slot?.outsideHours ?? false,
         },
       });
-      onToast({ type: "success", message: `نوبت به ${dayLabel(day)} ساعت ${formatClock(slot.startTime)} منتقل شد.` });
+      onToast({ type: "success", message: transferOnly ? "پرسنل نوبت تغییر کرد. زمان نوبت حفظ شد." :
+        `نوبت به ${dayLabel(day)} ساعت ${formatClock(start)} منتقل شد.` });
       onDone();
     } catch (err) {
       onToast({ type: "error", message: getApiErrorMessage(err, "جابه‌جایی نوبت ناموفق بود.") });
     }
   };
+
+  if (transferOnly) {
+    return (
+      <div className="flex flex-col gap-4">
+        <button type="button" onClick={onBack} className="w-fit text-sm text-primary">بازگشت</button>
+        <h3 className="font-bold">انتقال به پرسنل در همین زمان</h3>
+        <p className="text-sm text-foreground-muted">
+          {dayLabel(day)} ساعت {formatClock(details.startTime)} · زمان و مدت نوبت حفظ می‌شود.
+        </p>
+        {candidatesQuery.isLoading && <p className="text-sm text-foreground-muted">در حال بررسی پرسنل واجد شرایط…</p>}
+        {candidatesQuery.isError && <p className="text-sm text-error">دریافت پرسنل واجد شرایط ناموفق بود.</p>}
+        {candidatesQuery.isSuccess && candidates.length === 0 && <p className="text-sm text-foreground-muted">پرسنل جایگزین واجد شرایط پیدا نشد.</p>}
+        <div className="flex flex-wrap gap-2">
+          {candidates.map((candidate) => (
+            <button type="button" key={candidate.staffMemberId}
+              className={pickerChip(staffPublicId === candidate.staffPublicId)}
+              onClick={() => setStaffPublicId(candidate.staffPublicId ?? undefined)}>
+              {candidate.firstName || "پرسنل"}
+            </button>
+          ))}
+        </div>
+        <Button type="button" disabled={!staffPublicId || staffPublicId === singleStaff}
+          isLoading={mutate.reschedule.isPending} onClick={() => void submit()}>
+          بررسی دسترس‌پذیری و انتقال
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -154,7 +192,7 @@ export function RescheduleStep({
               <button
                 key={s.startTime}
                 type="button"
-                onClick={() => setSlot(s)}
+                onClick={() => { setSlot(s); setConfirmedWithCustomer(false); }}
                 className={cn(
                   pickerChip(slot?.startTime === s.startTime),
                   "px-0",
@@ -171,9 +209,17 @@ export function RescheduleStep({
         ) : null}
       </section>
 
-      <NotifyCustomerCheckbox checked={notifyCustomer} onChange={setNotifyCustomer} />
+      {requireNotification && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={confirmedWithCustomer}
+            onChange={(event) => setConfirmedWithCustomer(event.target.checked)} />
+          زمان انتخاب‌شده با مشتری هماهنگ شده است
+        </label>
+      )}
+      {requireNotification ? <p className="text-xs text-foreground-muted">اعلان جابه‌جایی برای مشتری درخواست می‌شود.</p>
+        : <NotifyCustomerCheckbox checked={notifyCustomer} onChange={setNotifyCustomer} />}
 
-      <Button type="button" className="w-full rounded-[12px]" disabled={!slot} isLoading={mutate.reschedule.isPending} onClick={() => void submit()}>
+      <Button type="button" className="w-full rounded-[12px]" disabled={!slot || (requireNotification && !confirmedWithCustomer)} isLoading={mutate.reschedule.isPending} onClick={() => void submit()}>
         {slot ? `ثبت ${dayLabel(day)} · ${formatClock(slot.startTime)}` : "یک ساعت انتخاب کنید"}
       </Button>
     </div>

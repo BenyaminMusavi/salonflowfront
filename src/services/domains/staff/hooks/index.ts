@@ -11,15 +11,12 @@ import type {
 import { useSalonContextStore } from "@/services/salon-context-store/useSalonContextStore";
 import { STAFF_ROSTER_QUERY_KEY } from "@/services/domains/salons/hooks/useQueryStaffRoster";
 import { STAFF_FOR_OFFERINGS_QUERY_KEY } from "@/services/domains/staff-profile/hooks/useQueryStaffForOfferings";
-import { WORKING_SCHEDULES_QUERY_KEY } from "@/services/domains/working-schedules/hooks";
-import { SPECIAL_SCHEDULES_QUERY_KEY } from "@/services/domains/special-schedules/hooks";
+import { getScheduleQueryScope, invalidateScheduleQueries, STAFF_LIST_QUERY_KEY, TEAM_SCHEDULE_QUERY_KEY } from "../scheduleQueries";
 
-export const STAFF_LIST_QUERY_KEY = "STAFF_LIST_QUERY_KEY";
+export { STAFF_LIST_QUERY_KEY, TEAM_SCHEDULE_QUERY_KEY } from "../scheduleQueries";
 export const MY_STAFF_QUERY_KEY = "MY_STAFF_QUERY_KEY";
-export const TEAM_SCHEDULE_QUERY_KEY = "TEAM_SCHEDULE_QUERY_KEY";
 
 const PEOPLE_KEYS = [STAFF_LIST_QUERY_KEY, STAFF_ROSTER_QUERY_KEY, STAFF_FOR_OFFERINGS_QUERY_KEY, TEAM_SCHEDULE_QUERY_KEY];
-const SCHEDULE_KEYS = [WORKING_SCHEDULES_QUERY_KEY, SPECIAL_SCHEDULES_QUERY_KEY, TEAM_SCHEDULE_QUERY_KEY, STAFF_LIST_QUERY_KEY];
 
 /** Everyone in the salon with branch, invitation state, service count and today's hours (owner only). */
 export const useQueryStaffList = (options?: { enabled?: boolean }) => {
@@ -89,12 +86,14 @@ export const useMutateStaff = () => {
     saveWeekly: useMutation({
       mutationFn: ({ publicId, days }: { publicId: string; days: IWeeklyDay[] }) =>
         staffService.saveWeekly(publicId, days),
-      onSuccess: () => refresh(SCHEDULE_KEYS),
+      onMutate: getScheduleQueryScope,
+      onSuccess: (_data, _request, scope) => invalidateScheduleQueries(queryClient, scope.salonId, scope.salonPublicId),
     }),
     addException: useMutation({
       mutationFn: ({ publicId, body }: { publicId: string; body: IScheduleExceptionRequest }) =>
         staffService.addException(publicId, body),
-      onSuccess: () => refresh(SCHEDULE_KEYS),
+      onMutate: getScheduleQueryScope,
+      onSuccess: (_data, _request, scope) => invalidateScheduleQueries(queryClient, scope.salonId, scope.salonPublicId),
     }),
   };
 };

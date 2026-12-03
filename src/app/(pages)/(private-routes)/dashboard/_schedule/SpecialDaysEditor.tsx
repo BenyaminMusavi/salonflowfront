@@ -17,17 +17,20 @@ import {
   useMutateSpecialSchedules,
   useQuerySpecialSchedules,
 } from "@/services/domains/special-schedules/hooks";
+import specialSchedulesService from "@/services/domains/special-schedules/special-schedules.service";
 import type { ISpecialSchedule } from "@/services/domains/special-schedules/types/special-schedules.type";
+import staffService from "@/services/domains/staff/staff.service";
 import { useMutateStaff } from "@/services/domains/staff/hooks";
-import type { IScheduleConflict } from "@/services/domains/staff/types/staff.type";
+import type { IScheduleConflict, IScheduleExceptionRequest, ITimeRange } from "@/services/domains/staff/types/staff.type";
 import { APP_LOCALE } from "@/shared/utils/locale";
 import { formatSalonDate, salonTodayYmd, ymdToDate } from "@/shared/utils/salonTime";
 import { cn } from "@/shared/utils/className";
 import { DashboardDateField } from "../_components/DashboardDateField";
-import { DashboardSelect } from "../_components/DashboardSelect";
+import { WorkRangesFields } from "./WorkRangesFields";
 import type { DashboardToastState } from "../_components/DashboardToast";
 import { dashboardQuietButtonClass } from "../_components/buttonClasses";
-import { TIME_OPTIONS, hhmm, scheduleErrorMessage, toApiTime } from "./scheduleUtils";
+import { formatWorkRanges, readWorkRanges, scheduleErrorConflicts, scheduleErrorMessage, validateWorkRanges, workRangesToApi } from "./scheduleUtils";
+import { HourlyLeaveEditor } from "./HourlyLeaveEditor";
 import { ScheduleConflicts } from "./WeeklyScheduleEditor";
 
 /** Longest leave / special-hours range the backend takes in one request. */
@@ -52,8 +55,7 @@ type Draft = {
   from: string;
   to: string;
   isOffDay: boolean;
-  start: string;
-  end: string;
+  ranges: ITimeRange[];
   note: string;
 };
 
@@ -62,8 +64,7 @@ const emptyDraft = (): Draft => ({
   from: salonTodayYmd(),
   to: "",
   isOffDay: true,
-  start: "10:00",
-  end: "14:00",
+  ranges: [{ start: "10:00", end: "14:00" }],
   note: "",
 });
 
@@ -91,13 +92,12 @@ export function SpecialDaysEditor({
   const [saving, setSaving] = useState(false);
 
   const draftError =
-    draft && !draft.isOffDay && draft.start >= draft.end
-      ? "ساعت پایان باید بعد از شروع باشد."
-      : draft && draft.to && draft.to < draft.from
+    (draft && validateWorkRanges({ working: !draft.isOffDay, ranges: draft.ranges })) ||
+    (draft && draft.to && draft.to < draft.from
         ? "تاریخ پایان باید بعد از شروع باشد."
         : draft && draft.to && (ymdToDate(draft.to).getTime() - ymdToDate(draft.from).getTime()) / 86_400_000 >= MAX_RANGE_DAYS
           ? `حداکثر ${MAX_RANGE_DAYS.toLocaleString(APP_LOCALE)} روز در یک بار.`
-          : null;
+          : null);
 
   const openItem = (item: ISpecialSchedule) =>
     setDraft({
@@ -105,49 +105,52 @@ export function SpecialDaysEditor({
       from: item.date.slice(0, 10),
       to: "",
       isOffDay: item.isOffDay,
-      start: hhmm(item.startTime) || "10:00",
-      end: hhmm(item.endTime) || "14:00",
+      ranges: readWorkRanges(item.ranges, item.startTime, item.endTime, item.breakStart, item.breakEnd),
       note: item.note ?? "",
     });
 
   const save = async () => {
     if (!draft || draftError) return;
     setSaving(true);
+    setConflicts([]);
     const body = (date: string) => ({
       staffMemberId,
       date,
       isOffDay: draft.isOffDay,
-      startTime: draft.isOffDay ? null : toApiTime(draft.start),
-      endTime: draft.isOffDay ? null : toApiTime(draft.end),
+      ranges: workRangesToApi({ working: !draft.isOffDay, ranges: draft.ranges }),
       note: draft.note.trim() || null,
     });
     try {
       if (draft.id != null) {
-        await mutations.update.mutateAsync({ id: draft.id, body: body(draft.from) });
+        const request = body(draft.from);
+        const preview = await specialSchedulesService.previewUpdate(draft.id, request);
+        const affected = preview.data?.affectedAppointments ?? [];
+        if (affected.length > 0) {
+          setConflicts(affected);
+          return;
+        }
+        await mutations.update.mutateAsync({ id: draft.id, body: request });
         onToast({ type: "success", message: "روز خاص ذخیره شد." });
       } else {
-        // One request for the whole range; it reports the appointments that fall on it.
-        const res = await staff.addException.mutateAsync({
-          publicId: staffPublicId,
-          body: {
-            from: draft.from,
-            to: draft.to || draft.from,
-            type: draft.isOffDay ? "off" : "hours",
-            ranges: draft.isOffDay ? [] : [{ start: toApiTime(draft.start), end: toApiTime(draft.end) }],
-            note: draft.note.trim() || null,
-          },
-        });
-        const affected = res.data?.affectedAppointments ?? [];
-        setConflicts(affected);
-        onToast({
-          type: "success",
-          message: affected.length
-            ? `ثبت شد · ${affected.length.toLocaleString(APP_LOCALE)} نوبت در این روزها هست.`
-            : "روز خاص ثبت شد.",
-        });
+        const request: IScheduleExceptionRequest = {
+          from: draft.from,
+          to: draft.to || draft.from,
+          type: draft.isOffDay ? "off" : "hours",
+          ranges: workRangesToApi({ working: !draft.isOffDay, ranges: draft.ranges }),
+          note: draft.note.trim() || null,
+        };
+        const preview = await staffService.previewException(staffPublicId, request);
+        const affected = preview.data?.affectedAppointments ?? [];
+        if (affected.length > 0) {
+          setConflicts(affected);
+          return;
+        }
+        await staff.addException.mutateAsync({ publicId: staffPublicId, body: request });
+        onToast({ type: "success", message: "روز خاص ثبت شد." });
       }
       setDraft(null);
     } catch (err) {
+      setConflicts(scheduleErrorConflicts(err));
       onToast({ type: "error", message: scheduleErrorMessage(err, "ذخیره‌ی روز خاص ناموفق بود.") });
     } finally {
       setSaving(false);
@@ -155,15 +158,26 @@ export function SpecialDaysEditor({
   };
 
   const confirmDelete = async () => {
-    if (deleteId == null) return;
+    if (deleteId == null || saving) return;
+    setSaving(true);
+    setConflicts([]);
     try {
+      const preview = await specialSchedulesService.previewDelete(deleteId);
+      const affected = preview.data?.affectedAppointments ?? [];
+      if (affected.length > 0) {
+        setConflicts(affected);
+        return;
+      }
       await mutations.remove.mutateAsync(deleteId);
       onToast({ type: "success", message: "روز خاص حذف شد." });
+      setDeleteId(null);
       setDraft(null);
     } catch (err) {
+      setConflicts(scheduleErrorConflicts(err));
       onToast({ type: "error", message: scheduleErrorMessage(err, "حذف ناموفق بود.") });
+    } finally {
+      setSaving(false);
     }
-    setDeleteId(null);
   };
 
   return (
@@ -179,7 +193,6 @@ export function SpecialDaysEditor({
           افزودن
         </button>
       </div>
-      <ScheduleConflicts conflicts={conflicts} title="نوبت در روزهای ثبت‌شده هست:" />
       {items.length === 0 ? (
         <p className="rounded-[16px] bg-background-secondary px-4 py-4 text-xs text-foreground-muted">
           روز خاصی در پیش نیست. مرخصی یا ساعت متفاوت یک روز را از «افزودن» ثبت کنید.
@@ -200,7 +213,7 @@ export function SpecialDaysEditor({
                 <span className="block truncate text-xs text-foreground-muted">
                   {item.isOffDay
                     ? "تعطیل"
-                    : `${hhmm(item.startTime)} تا ${hhmm(item.endTime)}`}
+                    : formatWorkRanges({ working: true, ranges: readWorkRanges(item.ranges, item.startTime, item.endTime, item.breakStart, item.breakEnd) })}
                   {item.note ? ` · ${item.note}` : ""}
                 </span>
               </span>
@@ -210,7 +223,7 @@ export function SpecialDaysEditor({
         </div>
       )}
 
-      <BottomSheet open={!!draft} onClose={() => setDraft(null)}>
+      <BottomSheet open={!!draft} onClose={() => { setDraft(null); setConflicts([]); }}>
         {draft ? (
           <div className="flex flex-col gap-4">
             <h3 className="text-base font-bold text-foreground">
@@ -224,12 +237,16 @@ export function SpecialDaysEditor({
                 ساعت متفاوت
               </button>
             </div>
-            <DashboardDateField
-              name="special-from"
-              label={draft.id == null ? "از تاریخ" : "تاریخ"}
-              value={draft.from}
-              onChange={(from) => from && setDraft({ ...draft, from })}
-            />
+            {draft.id == null ? (
+              <DashboardDateField
+                name="special-from"
+                label="از تاریخ"
+                value={draft.from}
+                onChange={(from) => from && setDraft({ ...draft, from })}
+              />
+            ) : (
+              <p className="text-sm text-foreground">تاریخ {formatSalonDate(ymdToDate(draft.from))}</p>
+            )}
             {draft.id == null ? (
               <DashboardDateField
                 name="special-to"
@@ -238,32 +255,16 @@ export function SpecialDaysEditor({
                 onChange={(to) => setDraft({ ...draft, to })}
               />
             ) : null}
-            {!draft.isOffDay ? (
-              <div className="grid grid-cols-2 gap-2">
-                <label className="flex flex-col gap-1 text-xs text-foreground-muted">
-                  شروع
-                  <DashboardSelect value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })}>
-                    {TIME_OPTIONS.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </DashboardSelect>
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-foreground-muted">
-                  پایان
-                  <DashboardSelect value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })}>
-                    {TIME_OPTIONS.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </DashboardSelect>
-                </label>
-              </div>
-            ) : null}
+            {!draft.isOffDay && (
+              <WorkRangesFields ranges={draft.ranges} onChange={(ranges) => setDraft({ ...draft, ranges })} />
+            )}
             <Input
               value={draft.note}
               onChange={(e) => setDraft({ ...draft, note: e.target.value })}
               placeholder="یادداشت (اختیاری)"
               className="rounded-[12px]"
             />
+            <ScheduleConflicts conflicts={conflicts} title="ابتدا این نوبت‌های متداخل را تعیین تکلیف کنید." />
             {draftError ? <p className="text-xs text-error">{draftError}</p> : null}
             <Button
               type="button"
@@ -277,7 +278,7 @@ export function SpecialDaysEditor({
             {draft.id != null ? (
               <button
                 type="button"
-                onClick={() => setDeleteId(draft.id)}
+                onClick={() => { setConflicts([]); setDeleteId(draft.id); }}
                 className="text-sm font-semibold text-error"
               >
                 حذف این روز خاص
@@ -293,6 +294,7 @@ export function SpecialDaysEditor({
             <DialogTitle>حذف روز خاص؟</DialogTitle>
             <DialogDescription>برنامه‌ی این روز به برنامه‌ی هفتگی برمی‌گردد.</DialogDescription>
           </DialogHeader>
+          <ScheduleConflicts conflicts={conflicts} title="ابتدا این نوبت‌های متداخل را تعیین تکلیف کنید." />
           <DialogFooter className="mt-2">
             <Button type="button" variant="outline" className={dashboardQuietButtonClass} onClick={() => setDeleteId(null)}>
               انصراف
@@ -301,7 +303,7 @@ export function SpecialDaysEditor({
               type="button"
               variant="ghost"
               className="text-error hover:bg-error-background"
-              isLoading={mutations.remove.isPending}
+              isLoading={saving}
               onClick={() => void confirmDelete()}
             >
               حذف
@@ -309,6 +311,7 @@ export function SpecialDaysEditor({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <HourlyLeaveEditor staffPublicId={staffPublicId} onToast={onToast} />
     </section>
   );
 }

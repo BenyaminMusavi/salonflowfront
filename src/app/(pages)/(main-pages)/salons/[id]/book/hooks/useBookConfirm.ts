@@ -1,3 +1,5 @@
+import bookingService from "@/services/domains/booking/booking.service";
+import type { BookingTermsPreview, CreateBookingRequest } from "@/services/domains/booking/types/booking.type";
 import { useRouter } from "next/navigation";
 import { IBranchService } from "@/services/domains/salons/types/booking-browse.type";
 import { useCreateBooking } from "@/services/domains/booking/hooks/useCreateBooking";
@@ -9,14 +11,17 @@ import {
 } from "@/services/domains/booking/utils/booking-mappers";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
 import { getLoginHref } from "@/shared/utils/authRedirect";
 import { clearBookDraft } from "../utils/bookDraft";
 import { BOOK_TOTAL_STEPS } from "../components/BookProgressHeader";
+import { reportFunnelEvent } from "@/shared/seo/telemetry";
 
 interface UseBookConfirmParams {
   salonPublicId: string | undefined;
+  consultationId?: string;
+  quoteId?: string | null;
   branchPublicId: string | null;
   date: string | null;
   slotTime: string | null;
@@ -33,10 +38,12 @@ interface UseBookConfirmParams {
   setStep: (updater: number | ((s: number) => number)) => void;
 }
 
-/** Final-step submit flow: login redirect, validation, customer-context switch, and create. */
+/** Preview the current booking selection and submit only after the customer accepts its terms. */
 export function useBookConfirm(params: UseBookConfirmParams) {
   const {
     salonPublicId,
+    consultationId,
+    quoteId,
     branchPublicId,
     date,
     slotTime,
@@ -59,33 +66,57 @@ export function useBookConfirm(params: UseBookConfirmParams) {
     useCreateBooking();
   const submitting = useRef(false);
 
+  const [preview, setPreview] = useState<{ key: string; terms: BookingTermsPreview } | null>(null);
+  const [isPreviewing, setIsPreviewing] = useState(false);
+  const request: CreateBookingRequest | null = salonPublicId && branchPublicId && date && slotTime &&
+    resolvedStaffPublicId && offeringPublicIds.length > 0 && offeringPublicIds.length === selectedServices.length
+    ? {
+      salonPublicId,
+      branchPublicId,
+      startTime: toBookingStartTime(date, slotTime),
+      notes: notes.trim() || null,
+      services: selectedServices.map((service) => ({
+        offeringPublicId: service.offeringPublicId,
+        optionPublicId: service.selectedOptionPublicId,
+        quantity: service.selectedOptionPublicId ? service.quantity ?? 1 : undefined,
+        quotePublicId: service.quote?.id,
+        targetOfferingPublicId: service.targetOfferingPublicId,
+        staffPublicId: resolvedStaffPublicId,
+      })),
+    } : null;
+  const key = request ? JSON.stringify([request.salonPublicId, request.branchPublicId, request.startTime, request.services]) : "";
+  const terms = isLoggedIn && preview?.key === key ? preview.terms : null;
+
+  const loadTerms = async (payload: CreateBookingRequest) => {
+    setIsPreviewing(true);
+    setPreview(null);
+    try {
+      const result = await bookingService.previewTerms(payload);
+      if (!result.termsToken) {
+        setError("شرایط رزرو کامل دریافت نشد. دوباره تلاش کنید.");
+        return;
+      }
+      setPreview({ key, terms: result });
+    } catch (error) {
+      setError(getApiErrorMessage(error, "دریافت شرایط رزرو ممکن نشد. دوباره تلاش کنید.", { audience: "customer" }));
+    } finally {
+      setIsPreviewing(false);
+    }
+  };
+
   const handleConfirm = async () => {
     if (submitting.current || isCreating) return;
     setError("");
 
-    if (!tokenReady) return;
+    if (!tokenReady || !request || !salonPublicId) return;
     if (!isLoggedIn) {
       persistDraftNow();
-      router.push(getLoginHref(RouteAddress.SALONS.BOOK(salonPublicId!)));
-      return;
-    }
-
-    if (
-      !salonPublicId ||
-      !branchPublicId ||
-      !date ||
-      !slotTime ||
-      !resolvedStaffPublicId
-    ) {
-      setError("اطلاعات رزرو ناقص است.");
-      return;
-    }
-
-    if (
-      offeringPublicIds.length === 0 ||
-      offeringPublicIds.length !== selectedServices.length
-    ) {
-      setError("شناسه offering برای برخی خدمات یافت نشد.");
+      const callback = RouteAddress.SALONS.BOOK(salonPublicId);
+      const query = new URLSearchParams();
+      if (consultationId) query.set("consultation", consultationId);
+      if (quoteId) query.set("quote", quoteId);
+      const search = query.toString();
+      router.push(getLoginHref(search ? `${callback}?${search}` : callback));
       return;
     }
 
@@ -98,24 +129,22 @@ export function useBookConfirm(params: UseBookConfirmParams) {
 
     submitting.current = true;
     try {
-      const res = await createBooking({
-        salonPublicId,
-        branchPublicId,
-        startTime: toBookingStartTime(date, slotTime),
-        notes: notes.trim() || null,
-        services: selectedServices.map((service) => ({
-          offeringPublicId: service.offeringPublicId,
-          optionPublicId: service.selectedOptionPublicId,
-          quantity: service.selectedOptionPublicId ? service.quantity ?? 1 : undefined,
-          quotePublicId: service.quote?.id,
-          targetOfferingPublicId: service.targetOfferingPublicId,
-          staffPublicId: resolvedStaffPublicId,
-        })),
-      });
+      if (!terms?.termsToken) {
+        await loadTerms(request);
+        return;
+      }
+      const res = await createBooking({ ...request, acceptedTermsToken: terms.termsToken });
+      if (res.data) reportFunnelEvent("booking_confirmed", res.data);
       clearBookDraft(salonPublicId);
       setCreatedId(res.data);
       setStep(BOOK_TOTAL_STEPS);
     } catch (e) {
+      if (getApiFieldErrorMessage(e, "acceptedTermsToken")) {
+        setError("شرایط رزرو تغییر کرده است. شرایط تازه را بررسی و دوباره تأیید کنید.");
+        await loadTerms(request);
+        return;
+      }
+      setPreview(null);
       setError(
         getApiErrorMessage(
           e,
@@ -138,7 +167,8 @@ export function useBookConfirm(params: UseBookConfirmParams) {
     }
   };
 
-  // Until the session is read, keep the confirm label as «ثبت نوبت» so a signed-in user
-  // does not briefly see «ورود و ثبت نوبت».
-  return { handleConfirm, isCreating, isLoggedIn: tokenReady ? isLoggedIn : true };
+  return {
+    handleConfirm, terms, isCreating, isPreviewing, isLoggedIn, canConfirm: tokenReady && !!request,
+    clearTerms: () => setPreview(null),
+  };
 }

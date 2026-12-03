@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSalonContextStore } from "@/services/salon-context-store/useSalonContextStore";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import {
   DashboardPage,
@@ -12,19 +13,28 @@ import {
 } from "../_components";
 import { WeeklyScheduleEditor } from "../_schedule/WeeklyScheduleEditor";
 import { SpecialDaysEditor } from "../_schedule/SpecialDaysEditor";
+import { HourlyLeaveEditor } from "../_schedule/HourlyLeaveEditor";
+import { ScheduleHistory } from "../_schedule/ScheduleHistory";
+import { SalonHoursOverrideEditor } from "../_schedule/SalonHoursOverrideEditor";
 import { TeamSchedule } from "../_schedule/TeamSchedule";
 import { useMyStaffMember } from "../_staff/useMyStaffMember";
 
 /** Owner: who works which day; each person's editor lives on their staff page. */
 function TeamSchedulePage() {
+  const salonId = useSalonContextStore((state) => state.salonId);
+  const [toast, setToast] = useState<DashboardToastState>(null);
   return (
     <DashboardPage className="gap-4">
       <DashboardPageHeader
-        title="برنامه‌ی تیم"
-        description="برای تغییر برنامه‌ی هر نفر، روی او بزنید."
+        title="تقویم کاری تیم"
         backHref={RouteAddress.DASHBOARD.SALON}
       />
       <TeamSchedule />
+      <WeeklyScheduleEditor onToast={setToast} />
+      <SalonHoursOverrideEditor key={salonId} onToast={setToast} />
+      <HourlyLeaveEditor onToast={setToast} />
+      <ScheduleHistory />
+      <DashboardToast toast={toast} onDismiss={() => setToast(null)} />
     </DashboardPage>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
+import { reportFunnelEvent } from "@/shared/seo/telemetry";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import TopNavigation from "@/shared/components/composites/layout/top-navigation/TopNavigation";
 import { useQuerySalonById } from "@/services/domains/salons/hooks/useQuerySalonById";
 import { useQueryBranchServices } from "@/services/domains/salons/hooks/useQueryBranchServices";
 import { useQueryAvailableDates } from "@/services/domains/salons/hooks/useQueryAvailableDates";
-import { toBookingStartTime } from "@/services/domains/booking/utils/booking-mappers";
-import { useQueryCalculatePrice } from "@/services/domains/salons/hooks/useQueryCalculatePrice";
 import { useQuerySalonAvailableSlots } from "@/services/domains/salons/hooks/useQuerySalonAvailableSlots";
 import {
   FIRST_AVAILABLE_QUERY_KEY,
@@ -41,7 +41,7 @@ import { RouteAddress } from "@/shared/data/routeAddress";
 /**
  * Customer booking wizard:
  * 1 services (+ branch picker for multi-branch salons) → 2 staff or «اولین نوبت» →
- * 3 date with its free times underneath → 4 confirm & book (the invoice is on the same step).
+ * 3 date with its free times underneath → 4 preview and accept booking terms.
  *
  * «اولین نوبت» asks GET /api/booking/first-available once and prefills date, time and staff; the
  * date step then only loads that staff member's times. If the lookup fails, the date step falls
@@ -128,11 +128,6 @@ export default function BookView() {
     () => selectedServices.map((s) => s.offeringPublicId).filter(Boolean),
     [selectedServices]
   );
-  const serviceTypePublicIds = useMemo(
-    () => selectedServices.map((s) => s.servicePublicId).filter(Boolean),
-    [selectedServices]
-  );
-
   const optionLines = selectedServices.filter((service) => service.selectedOptionPublicId);
   const optionParams = {
     optionPublicIds: optionLines.map((service) => service.selectedOptionPublicId!),
@@ -239,38 +234,6 @@ export default function BookView() {
     enabled: selectionValid && step === 3 && !!date,
   });
 
-  // Step 4 — invoice (on the confirm step) for the staff actually doing the booking.
-  const {
-    data: priceRes,
-    isLoading: priceLoading,
-    isError: priceError,
-    refetch: refetchPrice,
-  } = useQueryCalculatePrice(
-    branchPublicId,
-    serviceTypePublicIds,
-    resolvedStaffPublicId,
-    selectionValid && !expectedQuoteId && step >= 4,
-    // The chosen start, so a special price valid at that moment is the one quoted.
-    date && slotTime ? toBookingStartTime(date, slotTime) : null,
-    optionParams
-  );
-
-  const price = quote ? {
-    services: [{
-      serviceTypePublicId: selectedServices[0].servicePublicId,
-      serviceName: selectedServices[0].name,
-      price: quote.price,
-      durationMinutes: quote.durationMinutes,
-      requiresDeposit: quote.depositDue > 0,
-      depositDue: quote.depositDue,
-      depositAmount: quote.depositDue,
-    }],
-    totalPrice: quote.price,
-    totalDepositAmount: quote.depositDue,
-    amountDueNow: quote.depositDue,
-    remainingAfterDeposit: quote.price - quote.depositDue,
-    freeCancellationWindowHours: 0,
-  } : selectionValid ? priceRes?.data : undefined;
   const dates = useMemo(() => datesRes?.data ?? [], [datesRes?.data]);
 
   // Opening the date step with nothing picked: take the first bookable day, so its free times
@@ -345,7 +308,6 @@ export default function BookView() {
       !firstAvailableResolved &&
       firstAvailableQuery.isSuccess &&
       firstAvailableQuery.data === null,
-    price,
     date,
     slotTime,
     resolvedStaffPublicId,
@@ -356,8 +318,10 @@ export default function BookView() {
     setError,
   });
 
-  const { handleConfirm, isCreating, isLoggedIn } = useBookConfirm({
+  const { handleConfirm, terms, isCreating, isPreviewing, isLoggedIn, canConfirm, clearTerms } = useBookConfirm({
     salonPublicId,
+    consultationId,
+    quoteId: expectedQuoteId,
     branchPublicId,
     date,
     slotTime,
@@ -432,6 +396,9 @@ export default function BookView() {
   };
 
   const toggleService = (svc: IBranchService) => {
+    if (!selectedServices.some((row) => row.offeringPublicId === svc.offeringPublicId)) {
+      reportFunnelEvent("booking_service_selected", svc.offeringPublicId);
+    }
     setSelectedServices((prev) =>
       prev.some((s) => s.offeringPublicId === svc.offeringPublicId)
         ? prev.filter((s) => s.offeringPublicId !== svc.offeringPublicId)
@@ -473,6 +440,7 @@ export default function BookView() {
   };
 
   const selectSlot = (slot: ISalonBrowseSlot) => {
+    reportFunnelEvent("booking_time_selected", `${date ?? ""}:${slot.time}`);
     setSlotTime(slot.time);
     setSlotEndTime(slot.endTime);
     setError("");
@@ -602,18 +570,13 @@ export default function BookView() {
           <BookConfirmStep
             salonName={salon.name}
             branchName={branchName}
-            services={selectedServices}
             date={date}
             slotTime={slotTime}
             slotEndTime={slotEndTime}
             staffLabel={staffLabel}
             staffTag={useFirstAvailable ? "اولین نوبت" : null}
-            price={price}
-            priceLoading={priceLoading}
-            priceError={priceError}
-            onRetryPrice={() => {
-              void refetchPrice();
-            }}
+            terms={terms}
+            termsLoading={isPreviewing}
             notes={notes}
             onNotesChange={setNotes}
             isLoggedIn={isLoggedIn}
@@ -623,10 +586,11 @@ export default function BookView() {
 
       <BookStickyCta
         step={step}
-        canContinue={canGoNext()}
-        isCreating={isCreating}
+        canContinue={step === 4 ? canConfirm : canGoNext()}
+        isCreating={isCreating || isPreviewing}
+        confirmLabel={isCreating ? "در حال ثبت…" : isPreviewing ? "در حال دریافت شرایط…" : terms ? "پذیرش شرایط و ثبت نوبت" : isLoggedIn ? "مشاهدهٔ شرایط رزرو" : "ورود و مشاهدهٔ شرایط"}
         isLoggedIn={isLoggedIn}
-        onBack={goBack}
+        onBack={() => { clearTerms(); goBack(); }}
         onContinue={goNext}
         onConfirm={handleConfirm}
       />

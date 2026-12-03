@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AppointmentStatus } from "@/services/common/enums/domain-enums";
 import { AppointmentDetailsSheet } from "./AppointmentDetailsSheet";
+
+const { reportException } = vi.hoisted(() => ({ reportException: vi.fn() }));
+vi.mock("@/services/domains/appointments/hooks/useAppointmentCoordination", () => ({
+  useAppointmentCoordination: () => ({ delay: {}, proposal: {}, change: {} }),
+}));
+
+vi.mock("./ConsultationBlock", () => ({ ConsultationBlock: () => null }));
 
 let details: Record<string, unknown> | null = null;
 
@@ -22,6 +29,7 @@ vi.mock("@/services/domains/appointments/hooks", () => {
     useQueryAppointmentDeposit: () => ({ data: undefined }),
     useMutateSalonAppointment: () => ({
       checkIn: idle,
+      automaticClosureException: { ...idle, mutateAsync: reportException },
       complete: idle,
       noShow: idle,
       undoNoShow: idle,
@@ -93,4 +101,24 @@ describe("AppointmentDetailsSheet — undoNoShow follows allowedActions", () => 
     renderSheet([], AppointmentStatus.NoShow);
     expect(undoButton()).toBeNull();
   });
+});
+
+
+it("allows reporting an exception on an auto-closed appointment with no check-in", async () => {
+  reportException.mockResolvedValueOnce(undefined);
+  details = {
+    publicId: item.publicId, status: AppointmentStatus.Completed, source: 1,
+    startTime: item.startTime, endTime: item.endTime, allowedActions: [], services: [],
+    statusHistory: [{ status: AppointmentStatus.Completed, at: item.endTime, reason: "AutomaticClosure" }],
+  };
+  render(<AppointmentDetailsSheet item={{ ...item, status: AppointmentStatus.Completed }} showBranch={false}
+    onClose={vi.fn()} onToast={vi.fn()} />);
+
+  expect(screen.queryByRole("button", { name: /مشتری رسید/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "کارهای بیشتر" }));
+  expect(screen.getByRole("button", { name: "وجه حضوری دریافت نشد" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "مبلغ حضوری فرق داشت" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "خدمت هنوز ادامه دارد" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "مشتری نیامد" }));
+  await waitFor(() => expect(reportException).toHaveBeenCalledWith({ publicId: item.publicId, reason: "did_not_attend" }));
 });
