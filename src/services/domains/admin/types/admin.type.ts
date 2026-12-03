@@ -4,6 +4,21 @@ import {
 } from "@/services/common/data-types/SharedDataTypes";
 import { SalonApprovalStatus, TrustStatus } from "@/services/common/enums/domain-enums";
 
+export type SeoCacheStatus = "pending" | "processing" | "exhausted";
+export type TAdminSeoCacheEntity = TResponse<{
+  page: number;
+  hasNext: boolean;
+  items: {
+    id: string;
+    salonPublicId: string;
+    username: string;
+    previousUsername: string | null;
+    dueAt: string | null;
+    leaseUntil: string | null;
+    failedAttempts: number;
+  }[];
+}>;
+
 export interface IAdminDashboardSummary {
   pendingSalons: number;
   pendingReviews: number;
@@ -220,3 +235,12 @@ export interface IRevertNoShowRequest {
 }
 
 export type TAdminNoShowReviewEntity = TResponse<IAdminNoShowReview>;
+export type TAdminConversionsEntity = TResponse<{
+  from: string;
+  to: string;
+  timeZone: string;
+  activatedAccounts: number;
+  onlineBookings: number;
+  verifiedOnlineDeposits: number;
+  paidSubscriptions: number;
+}>;

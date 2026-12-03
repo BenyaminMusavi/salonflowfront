@@ -8,6 +8,9 @@ const origin = "https://saffa.ir";
 const provinceId = "00000000-0000-4000-8000-000000000001";
 const cityId = "00000000-0000-4000-8000-000000000002";
 const districtId = "00000000-0000-4000-8000-000000000003";
+const firstSalonId = "00000000-0000-4000-8000-000000000004";
+const revalidationSecret = "fixture-seo-revalidation-secret-not-for-production";
+let firstSalonWithdrawn = false;
 const localPages = [
   {
     slug: "fixture-city", provinceId, cityId,
@@ -19,7 +22,7 @@ const localPages = [
   },
 ];
 const salons = Array.from({ length: 25 }, (_, index) => ({
-  id: `fixture-${index + 1}`,
+  id: index === 0 ? firstSalonId : `fixture-${index + 1}`,
   username: `seo-fixture-${index + 1}`,
   name: `سالن آزمایشی ${index + 1}`,
   branchPublicId: `branch-${index + 1}`,
@@ -28,6 +31,24 @@ const salons = Array.from({ length: 25 }, (_, index) => ({
 
 const api = createServer((request, response) => {
   const url = new URL(request.url, "http://localhost");
+  if (url.pathname === "/api/seo/guides" || url.pathname.startsWith("/api/seo/guides/")) {
+    const guide = {
+      slug: "fixture-guide", title: "راهنمای آزمایشی", description: "توضیح آزمایشی راهنما برای کنترل رندر سمت سرور",
+      body: "متن آزمایشی <script>alert('fixture')</script>", author: "نویسندهٔ آزمایشی",
+      category: "راهنما", indexable: true, publishedAt: "2026-11-01T00:00:00Z", changedAt: "2026-11-02T00:00:00Z",
+    };
+    let data;
+    if (url.pathname === "/api/seo/guides") data = [guide];
+    else if (url.pathname.endsWith("/fixture-guide")) data = guide;
+    else if (url.pathname.endsWith("/fixture-noindex")) data = { ...guide, slug: "fixture-noindex", indexable: false };
+    if (!data) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ data }));
+    return;
+  }
   if (url.pathname.startsWith("/api/locations/")) {
     const data = url.pathname.endsWith("/provinces")
       ? [{ publicId: provinceId, name: "استان آزمایشی" }]
@@ -43,7 +64,9 @@ const api = createServer((request, response) => {
     response.end(JSON.stringify({ data: [{ id: 1, name: "اشتراک آزمایشی", durationMonths: 1, price: 1230000 }] }));
     return;
   }
-  const salon = salons.find(({ username }) => url.pathname === `/api/salons/by-username/${username}`);
+  const published = firstSalonWithdrawn ? salons.slice(1) : salons;
+  const salon = published.find(({ username, id }) =>
+    url.pathname === `/api/salons/by-username/${username}` || url.pathname === `/api/salons/${id}`);
   if (salon) {
     response.writeHead(200, { "Content-Type": "application/json" });
     response.end(JSON.stringify({ data: { ...salon, branches: [], services: [], rating: null, reviewCount: 0 } }));
@@ -56,7 +79,7 @@ const api = createServer((request, response) => {
   const page = Number(url.searchParams.get("page") ?? 1);
   const pageSize = Number(url.searchParams.get("pageSize") ?? 20);
   const offset = (page - 1) * pageSize;
-  const matching = url.searchParams.has("districtPublicId") ? salons.slice(0, 1) : salons;
+  const matching = url.searchParams.has("districtPublicId") ? published.slice(0, 1) : published;
   response.writeHead(200, { "Content-Type": "application/json" });
   response.end(JSON.stringify({
     data: {
@@ -84,6 +107,7 @@ const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start"
     ...process.env,
     API_SERVER_URL: `http://127.0.0.1:${api.address().port}`,
     LOCAL_SEO_PAGES_JSON: JSON.stringify(localPages),
+    SAFFA_SEO_REVALIDATION_SECRET: revalidationSecret,
   },
   stdio: "inherit",
 });
@@ -121,6 +145,14 @@ try {
   const pricing = await html("/business/pricing");
   assert.equal(pricing.querySelector('link[rel="canonical"]')?.href, origin + "/business/pricing");
   assert.match(pricing.body.textContent, /123,000 تومان/);
+  const guides = await html("/guides");
+  assert.ok(guides.querySelector('a[href="/guides/fixture-guide"]'));
+  const guide = await html("/guides/fixture-guide");
+  assert.equal(guide.querySelector('link[rel="canonical"]')?.href, origin + "/guides/fixture-guide");
+  assert.match(guide.body.textContent, /متن آزمایشی <script>/);
+  assert.equal([...guide.querySelectorAll("script")].some((script) => script.textContent === "alert('fixture')"), false);
+  assert.match((await html("/guides/fixture-noindex")).querySelector('meta[name="robots"]')?.content ?? "", /noindex/);
+  await read("/guides/fixture-missing", 404);
   const directory = await html("/locations");
   assert.ok(directory.querySelector('a[href="/locations/fixture-city"]'));
   assert.equal(directory.querySelector('a[href="/locations/fixture-district"]'), null);
@@ -144,6 +176,7 @@ try {
   await read("/search?page=3", 404);
   await read("/salons/invalid-guid", 404);
   const salon = await html("/s/seo-fixture-1");
+  await read(`/salons/${firstSalonId}`, 200);
   assert.equal(salon.querySelector('link[rel="canonical"]')?.href, origin + "/s/seo-fixture-1");
   assert.ok(salon.querySelector('nav[aria-label="مسیر صفحه"] a[href="/search"]'));
   const structured = [...salon.querySelectorAll('script[type="application/ld+json"]')].map((script) => JSON.parse(script.textContent));
@@ -154,6 +187,8 @@ try {
   assert.match(filtered.querySelector('meta[name="robots"]')?.content ?? "", /noindex/);
   const profile = await html("/profile");
   assert.match(profile.querySelector('meta[name="robots"]')?.content ?? "", /noindex/);
+  const cacheAdmin = await html("/admin/seo/cache");
+  assert.match(cacheAdmin.querySelector('meta[name="robots"]')?.content ?? "", /noindex/);
 
   const alias = await new Promise((resolve, reject) => {
     get(base + "/search?utm_source=fixture", { headers: { Host: "www.saffa.ir" }, signal: AbortSignal.timeout(12_000) }, (response) => {
@@ -171,7 +206,27 @@ try {
     origin + "/", origin + "/search", origin + "/business", origin + "/business/features",
     origin + "/business/pricing", ...salons.map(({ username }) => `${origin}/s/${username}`),
     origin + "/locations", origin + "/locations/fixture-city",
+    origin + "/guides", origin + "/guides/fixture-guide",
   ]);
+
+  firstSalonWithdrawn = true;
+  const invalidate = (token, username = "seo-fixture-1") => fetch(base + "/api/seo/revalidate", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ salonPublicId: firstSalonId, username }),
+    signal: AbortSignal.timeout(12_000),
+  });
+  assert.equal((await invalidate("invalid")).status, 401);
+  assert.equal((await invalidate(revalidationSecret, "../profile")).status, 400);
+  const invalidation = await invalidate(revalidationSecret);
+  assert.equal(invalidation.status, 200);
+  assert.ok((await invalidation.json()).paths.includes("/s/seo-fixture-1"));
+  await read("/s/seo-fixture-1", 404);
+  await read(`/salons/${firstSalonId}`, 404);
+  assert.equal((await html("/search")).querySelector('a[href="/s/seo-fixture-1"]'), null);
+  assert.equal((await html("/locations/fixture-city")).querySelector('a[href="/s/seo-fixture-1"]'), null);
+  const rebuiltSitemap = await read("/sitemap.xml", 200);
+  assert.doesNotMatch(await rebuiltSitemap.text(), /\/s\/seo-fixture-1<\/loc>/);
   console.log("SEO HTTP checks passed");
 } finally {
   next.kill();

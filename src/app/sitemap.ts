@@ -8,6 +8,7 @@ import { searchIndexingEnabled } from "@/shared/seo/siteConfig";
 import { serverApiBase } from "@/shared/seo/serverApi";
 import { businessPages } from "@/shared/seo/businessSeo";
 import { getIndexableLocalPages, LOCAL_DISCOVERY_PATH } from "@/shared/seo/localDiscovery";
+import { listPublicGuides } from "@/shared/seo/guides";
 
 // Cache the complete snapshot as a unit. On regeneration failure this leaves the previous snapshot intact.
 const getSitemapSalons = unstable_cache(async (apiBase: string | null) => {
@@ -43,6 +44,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (localPages.length) {
     entries.push({ url: absoluteUrl(LOCAL_DISCOVERY_PATH) });
     entries.push(...localPages.map(({ path }) => ({ url: absoluteUrl(path) })));
+  }
+  const guides = await listPublicGuides();
+  if (guides.length) {
+    entries.push({ url: absoluteUrl(RouteAddress.GUIDES.BASE) });
+    entries.push(...guides.map(({ slug, changedAt }) => ({
+      url: absoluteUrl(RouteAddress.GUIDES.DETAILS(slug)),
+      lastModified: changedAt,
+    })));
   }
 
   return entries;

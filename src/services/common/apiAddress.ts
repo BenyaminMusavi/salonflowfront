@@ -380,7 +380,17 @@ export const API_ADDRESS = {
     SETTINGS: "/api/salon/cancellation-policies/settings",
     OFFERING: (id: string) => `/api/salon/cancellation-policies/settings/offerings/${id}`,
   },
+  SEO_GUIDES: {
+    PUBLIC: "/api/seo/guides",
+    PUBLIC_GUIDE: (slug: string) => `/api/seo/guides/${encodeURIComponent(slug)}`,
+    ADMIN: "/api/admin/seo/guides",
+    HISTORY: (slug: string) => `/api/admin/seo/guides/${encodeURIComponent(slug)}`,
+    DRAFT: (slug: string) => `/api/admin/seo/guides/${encodeURIComponent(slug)}/draft`,
+    PUBLICATION: (slug: string) => `/api/admin/seo/guides/${encodeURIComponent(slug)}/publication`,
+  },
   ADMIN: {
+    SEO_CACHE: "/api/admin/seo/cache",
+    SEO_CACHE_RETRY: (id: string) => `/api/admin/seo/cache/${encodeURIComponent(id)}/retry`,
     DASHBOARD_SUMMARY: "/api/admin/dashboard/summary",
     SALONS: "/api/admin/salons",
     SALON_BY_ID: (publicId: string) => `/api/admin/salons/${publicId}`,
@@ -417,6 +427,7 @@ export const API_ADDRESS = {
       `/api/admin/subscription-plans/${planPublicId}/discount`,
     PLATFORM_REPORTS_PROMO: "/api/admin/platform-reports/promo-performance",
     PLATFORM_REPORTS_REFERRAL: "/api/admin/platform-reports/referral-performance",
+    PLATFORM_REPORTS_CONVERSIONS: "/api/admin/platform-reports/conversions",
     PLATFORM_REPORTS_EXPORT: "/api/admin/platform-reports/export",
   },
 };

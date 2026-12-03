@@ -5,10 +5,12 @@ import { cn } from "@/shared/utils/className";
 import { AdminDateField } from "../_components/AdminDateField";
 import { PromoPerformanceTab } from "./components/PromoPerformanceTab";
 import { ReferralPerformanceTab } from "./components/ReferralPerformanceTab";
+import { ConversionsTab } from "./components/ConversionsTab";
 
 const TABS = [
   { id: "promo", label: "کدهای تخفیف" },
   { id: "referral", label: "معرفی (رفرال)" },
+  { id: "conversions", label: "نتایج ثبت‌شده" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -23,7 +25,7 @@ export default function PlatformReportsView() {
       <div>
         <h1 className="text-lg font-bold text-foreground">گزارش‌های عملکرد پلتفرم</h1>
         <p className="mt-1 text-xs text-foreground-muted">
-          عملکرد کدهای تخفیف و برنامهٔ معرفی در کل پلتفرم.
+          عملکرد کدهای تخفیف و معرفی، و نتایج ثبت‌شده در سامانه.
         </p>
       </div>
 
@@ -64,11 +66,9 @@ export default function PlatformReportsView() {
         </div>
       </div>
 
-      {tab === "promo" ? (
-        <PromoPerformanceTab from={from} to={to} />
-      ) : (
-        <ReferralPerformanceTab from={from} to={to} />
-      )}
+      {tab === "promo" && <PromoPerformanceTab from={from} to={to} />}
+      {tab === "referral" && <ReferralPerformanceTab from={from} to={to} />}
+      {tab === "conversions" && <ConversionsTab from={from} to={to} />}
     </div>
   );
 }

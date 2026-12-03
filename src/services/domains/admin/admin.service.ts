@@ -10,6 +10,9 @@ import {
   IRevertNoShowRequest,
   ISalonReasonRequest,
   TAdminDashboardSummaryEntity,
+  TAdminSeoCacheEntity,
+  SeoCacheStatus,
+  TAdminConversionsEntity,
   TAdminMediaActionEntity,
   TAdminNoShowReviewEntity,
   TAdminPlatformReportName,
@@ -29,6 +32,23 @@ import {
 } from "@/services/domains/subscriptions/types/subscriptions.type";
 
 class AdminService {
+  async getSeoCacheWork(status: SeoCacheStatus, page: number) {
+    return await axiosInstance.get<unknown, TAdminSeoCacheEntity>(API_ADDRESS.ADMIN.SEO_CACHE, {
+      params: { status, page, pageSize: 25 },
+    });
+  }
+
+  async retrySeoCacheWork(id: string) {
+    await axiosInstance.post<unknown, void>(API_ADDRESS.ADMIN.SEO_CACHE_RETRY(id));
+  }
+
+  async getConversions(params: IAdminPlatformReportDateParams) {
+    return await axiosInstance.get<unknown, TAdminConversionsEntity>(
+      API_ADDRESS.ADMIN.PLATFORM_REPORTS_CONVERSIONS,
+      { params }
+    );
+  }
+
   async dashboardSummary() {
     return await axiosInstance.get<unknown, TAdminDashboardSummaryEntity>(
       API_ADDRESS.ADMIN.DASHBOARD_SUMMARY

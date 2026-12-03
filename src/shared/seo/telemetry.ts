@@ -1,18 +1,11 @@
+import type { acquisitionSources, funnelEvents, vitals } from "./telemetryContract";
+
 const endpoint = process.env.NEXT_PUBLIC_SAFFA_TELEMETRY_PATH;
 export const telemetryEnabled = Boolean(endpoint && /^\/api\/telemetry(?:\/[a-z0-9-]+)*$/.test(endpoint));
 
-type FunnelEvent =
-  | "salon_view"
-  | "salon_services_view"
-  | "booking_start"
-  | "booking_service_selected"
-  | "booking_time_selected"
-  | "booking_confirmed"
-  | "salon_onboarding_start"
-  | "salon_submitted"
-  | "pricing_view";
-type Vital = "LCP" | "INP" | "CLS" | "TTFB";
-type Source = "organic_search" | "campaign" | "referral" | "direct";
+type FunnelEvent = typeof funnelEvents[number];
+type Vital = typeof vitals[number];
+type Source = typeof acquisitionSources[number];
 type Record = { event: FunnelEvent } | { event: "web_vital"; metric: Vital; value: number };
 const reported = new Set<string>();
 let source: Source | undefined;

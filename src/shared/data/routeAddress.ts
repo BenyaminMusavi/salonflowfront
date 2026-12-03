@@ -98,7 +98,13 @@ export const RouteAddress = {
     /** One person's page: appointments, schedule, services. */
     STAFF_DETAILS: (staffPublicId: string) => `/dashboard/staff/${staffPublicId}`,
   },
+  GUIDES: {
+    BASE: "/guides",
+    DETAILS: (slug: string) => `/guides/${encodeURIComponent(slug)}`,
+  },
   ADMIN: {
+    SEO_GUIDES: "/admin/seo/guides",
+    SEO_CACHE: "/admin/seo/cache",
     CANCELLATION_POLICIES: "/admin/cancellation-policies",
     BASE: "/admin",
     SALONS_PENDING: "/admin/salons-pending",

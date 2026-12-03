@@ -21,6 +21,8 @@ export type AdminNavItem = {
 };
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
+  { id: "seo-guides", label: "محتوا و سئوی راهنماها", href: RouteAddress.ADMIN.SEO_GUIDES, icon: ChartBarIcon },
+  { id: "seo-cache", label: "صف پاک‌سازی کش سئو", href: RouteAddress.ADMIN.SEO_CACHE, icon: GaugeIcon },
   { id: "customer-money", label: "عملیات مالی مشتریان", href: RouteAddress.ADMIN.CUSTOMER_MONEY, icon: CreditCardIcon },
   { id: "cancellation-policies", label: "سیاست‌های لغو", href: RouteAddress.ADMIN.CANCELLATION_POLICIES, icon: CalendarCheckIcon },
   { id: "dashboard", label: "داشبورد", href: RouteAddress.ADMIN.BASE, icon: GaugeIcon },

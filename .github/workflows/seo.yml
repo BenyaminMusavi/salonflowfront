@@ -21,5 +21,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: node --test scripts/search-console-report.test.mjs scripts/audit-seo.test.mjs
       - run: npm run build
       - run: node scripts/check-seo.mjs

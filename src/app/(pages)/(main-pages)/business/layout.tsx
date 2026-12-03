@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { businessPages } from "@/shared/seo/businessSeo";
+import { RouteAddress } from "@/shared/data/routeAddress";
 
 export default function BusinessLayout({ children }: { children: ReactNode }) {
   return (
@@ -9,6 +10,7 @@ export default function BusinessLayout({ children }: { children: ReactNode }) {
         <Link href={businessPages.overview.path}>معرفی صفا</Link>
         <Link href={businessPages.features.path}>امکانات</Link>
         <Link href={businessPages.pricing.path}>تعرفهٔ اشتراک</Link>
+        <Link href={RouteAddress.GUIDES.BASE}>راهنماها</Link>
       </nav>
       {children}
     </div>

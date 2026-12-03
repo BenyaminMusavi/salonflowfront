@@ -6,6 +6,13 @@ export const ADMIN_PROMO_PERFORMANCE_QUERY_KEY = "ADMIN_PROMO_PERFORMANCE_QUERY_
 export const ADMIN_REFERRAL_PERFORMANCE_QUERY_KEY =
   "ADMIN_REFERRAL_PERFORMANCE_QUERY_KEY";
 
+export function useQueryAdminConversions(params: IAdminPlatformReportDateParams) {
+  return useQuery({
+    queryKey: ["ADMIN_CONVERSIONS", params],
+    queryFn: () => adminService.getConversions(params),
+  });
+}
+
 export const useQueryAdminPromoPerformance = (
   params: IAdminPlatformReportDateParams
 ) => {

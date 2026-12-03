@@ -6,6 +6,7 @@ import type { ServerApiResult } from "@/shared/seo/serverApi";
 vi.mock("next/cache", () => ({ unstable_cache: (read: () => unknown) => read }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/shared/seo/serverApi", () => ({ serverApiBase: () => "https://api.example.test" }));
+vi.mock("@/shared/seo/guides", () => ({ listPublicGuides: async () => [] }));
 const getAll = vi.fn<() => Promise<ISalonCard[] | null>>();
 const getPage = vi.fn<(page: number, size: number) => Promise<ServerApiResult<TPagedResult<ISalonCard>>>>();
 vi.mock("@/services/domains/salons/server/publicSalonData", () => ({
