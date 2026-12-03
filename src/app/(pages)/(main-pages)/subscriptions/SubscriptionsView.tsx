@@ -250,6 +250,10 @@ export default function SubscriptionsView() {
 
   const handlePurchase = async () => {
     setError("");
+    if (navigator.onLine === false) {
+      setError("اتصال اینترنت قطع است. پس از اتصال دوباره تلاش کنید.");
+      return;
+    }
     if (!isLoggedIn) {
       router.push(getLoginHref(RouteAddress.SUBSCRIPTIONS.BASE));
       return;

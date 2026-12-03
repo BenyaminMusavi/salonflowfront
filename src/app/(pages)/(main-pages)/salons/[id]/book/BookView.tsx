@@ -1,6 +1,7 @@
 "use client";
 
 import { reportFunnelEvent } from "@/shared/seo/telemetry";
+import { usePwaState } from "@/shared/pwa/installState";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -48,6 +49,7 @@ import { RouteAddress } from "@/shared/data/routeAddress";
  * back to every staff member's free times and the staff is taken from the picked slot.
  */
 export default function BookView() {
+  const { offline } = usePwaState();
   const params = useParams<{ id: string }>();
   const salonPublicId = params?.id;
   // ?service=&branch= from the salon page's service rows (or «رزرو دوباره», which sends several
@@ -216,7 +218,7 @@ export default function BookView() {
     offeringPublicIds,
     scheduleStaffPublicId,
     // Only while on the date step: with no cache, every visit to it re-asks (backend contract).
-    { enabled: selectionValid && step === 3, selection }
+    { enabled: !offline && selectionValid && step === 3, selection }
   );
 
   const {
@@ -231,7 +233,7 @@ export default function BookView() {
     offeringPublicIds,
     staffProfilePublicId: scheduleStaffPublicId,
     ...selection,
-    enabled: selectionValid && step === 3 && !!date,
+    enabled: !offline && selectionValid && step === 3 && !!date,
   });
 
   const dates = useMemo(() => datesRes?.data ?? [], [datesRes?.data]);
@@ -541,7 +543,10 @@ export default function BookView() {
           />
         )}
 
-        {step === 3 && (
+        {step === 3 && offline && (
+          <p role="status" className="text-sm text-foreground-muted">برای دیدن زمان‌های قابل رزرو به اینترنت وصل شوید.</p>
+        )}
+        {step === 3 && !offline && (
           <>
             <BookDateStep
               dates={dates}
@@ -586,7 +591,7 @@ export default function BookView() {
 
       <BookStickyCta
         step={step}
-        canContinue={step === 4 ? canConfirm : canGoNext()}
+        canContinue={!offline && (step === 4 ? canConfirm : canGoNext())}
         isCreating={isCreating || isPreviewing}
         confirmLabel={isCreating ? "در حال ثبت…" : isPreviewing ? "در حال دریافت شرایط…" : terms ? "پذیرش شرایط و ثبت نوبت" : isLoggedIn ? "مشاهدهٔ شرایط رزرو" : "ورود و مشاهدهٔ شرایط"}
         isLoggedIn={isLoggedIn}

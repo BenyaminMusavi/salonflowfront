@@ -46,7 +46,7 @@ test.describe("Login with password (/auth/password)", () => {
     await expect(
       page.getByText("شماره موبایل معتبر نیست (مثال: 09123456789)")
     ).toBeVisible();
-    await expect(page.getByText("لطفا رمز عبور را وارد نمایید")).toBeVisible();
+    await expect(page.getByText("لطفاً رمز عبور را وارد کنید")).toBeVisible();
     expect(calls).toBe(0);
   });
 

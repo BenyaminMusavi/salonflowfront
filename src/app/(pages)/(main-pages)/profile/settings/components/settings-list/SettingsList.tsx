@@ -1,4 +1,5 @@
 "use client";
+import { InstallEntry } from "@/shared/pwa/InstallEntry";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -108,6 +109,7 @@ export default function SettingsList() {
       ) : null}
 
       <Group title="ظاهر">
+        <InstallEntry className={rowClassName} />
         <div className={rowClassName}>
           <RowIcon icon={isLight ? SunIcon : MoonIcon} />
           <span className="flex-1 text-[14px] font-bold text-foreground">حالت روشن</span>

@@ -5,6 +5,7 @@ import { useSalonContextStore } from "@/services/salon-context-store/useSalonCon
 import { useMyReviewsStore } from "@/services/domains/reviews/store/useMyReviewsStore";
 import { useFavoriteIdsStore } from "@/services/domains/favorites/store/useFavoriteIdsStore";
 import { useOnboardingDraftStore } from "@/services/domains/salons/store/useOnboardingDraftStore";
+import { clearBookDrafts } from "@/services/domains/booking/utils/bookDraft";
 
 export const useMutateLogout = () => {
   const queryClient = useQueryClient();
@@ -30,6 +31,7 @@ export const useMutateLogout = () => {
       // this, logging in as a different phone number on the same browser could still see and
       // resume/submit the PREVIOUS account's half-filled salon.
       resetOnboardingDraft();
+      clearBookDrafts();
       // Drop every cached query (auth/me included) so the next login never
       // renders stale data left over from the previous account.
       queryClient.clear();

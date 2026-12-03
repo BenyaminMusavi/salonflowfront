@@ -46,6 +46,9 @@ export const useTokenStore = create<ITokenState>()(
     {
       name: TOKEN_STORE_NAME,
       storage: createJSONStorage(() => localStorage),
+      // JSON omits undefined fields on logout, so rehydration must clear the
+      // previously held in-memory token before applying the stored state.
+      merge: (persisted, current) => ({ ...current, ...initial, ...persisted as Partial<ITokenState> }),
     }
   )
 );
@@ -62,6 +65,10 @@ export const useTokenStore = create<ITokenState>()(
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
     if (event.key !== null && event.key !== TOKEN_STORE_NAME) return;
+    if (event.newValue === null && localStorage.getItem(TOKEN_STORE_NAME) === null) {
+      useTokenStore.setState(initial);
+      return;
+    }
     void useTokenStore.persist.rehydrate();
   });
 }

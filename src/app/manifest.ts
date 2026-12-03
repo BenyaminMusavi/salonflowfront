@@ -1,12 +1,18 @@
 import type { MetadataRoute } from "next";
+import { SITE_NAME, SITE_TAGLINE } from "@/shared/seo/site";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Saffa | بدون صف، با صفا",
-    short_name: "Saffa",
-    description: "رزرو آنلاین نوبت در سالن‌های زیبایی و پیرایش، بدون صف و بدون تماس تلفنی.",
+    id: "/",
+    name: SITE_NAME,
+    short_name: SITE_NAME,
+    description: SITE_TAGLINE,
     start_url: "/",
+    scope: "/",
     display: "standalone",
+    categories: ["lifestyle", "business"],
+    prefer_related_applications: false,
+    shortcuts: [{ name: "جستجوی سالن‌ها", url: "/search" }],
     dir: "rtl",
     lang: "fa",
     background_color: "#ffffff",

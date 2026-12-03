@@ -71,3 +71,13 @@ export function clearBookDraft(salonPublicId: string | undefined): void {
     // ignore
   }
 }
+
+export function clearBookDrafts(): void {
+  if (typeof window === "undefined") return;
+  try {
+    for (let index = sessionStorage.length - 1; index >= 0; index--) {
+      const key = sessionStorage.key(index);
+      if (key?.startsWith("salonflow:book-draft:")) sessionStorage.removeItem(key);
+    }
+  } catch {}
+}

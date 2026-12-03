@@ -6,6 +6,9 @@ import {ReactQueryDevtools} from '@tanstack/react-query-devtools';
 import { useSyncMembershipsFromAuthMe } from "@/services/domains/auth/hooks/useSyncMembershipsFromAuthMe";
 import StaffInvitationPrompt from "@/shared/components/composites/staff-invitation-prompt/StaffInvitationPrompt";
 import { useThemeStore } from "@/services/theme-store/useThemeStore";
+import { useTokenStore } from "@/services/authentication-store/useTokenStore";
+import { useSalonContextStore } from "@/services/salon-context-store/useSalonContextStore";
+import { clearBookDrafts } from "@/services/domains/booking/utils/bookDraft";
 
 type Props = {
     children: ReactNode
@@ -42,6 +45,9 @@ export const RtlDirectionProvider = ({ children }: Props) => (
 export const DEFAULT_STALE_TIME = 60 * 1000; // 60 seconds
 export const globalQueryClient = new QueryClient({
     defaultOptions: {
+        // A user action must get an immediate network result instead of being
+        // resumed later by React Query when connectivity returns.
+        mutations: { networkMode: "always", retry: false },
         queries: {
             staleTime: DEFAULT_STALE_TIME,
             gcTime: 10 * DEFAULT_STALE_TIME,
@@ -51,6 +57,13 @@ export const globalQueryClient = new QueryClient({
 });
 
 export const QueryProvider = ({ children }: Props) => {
+    useEffect(() => useTokenStore.subscribe((session, previous) => {
+        if (session.isLoggedIn || !previous.isLoggedIn) return;
+        globalQueryClient.clear();
+        useSalonContextStore.getState().clearContext();
+        clearBookDrafts();
+    }), []);
+
     return (
         <QueryClientProvider client={globalQueryClient}>
             <ReactQueryDevtools initialIsOpen={false} />

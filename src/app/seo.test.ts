@@ -117,7 +117,7 @@ describe("site metadata", () => {
     const { default: config } = await import("../../next.config");
     const { default: stagingRobots } = await import("./robots");
     const { default: stagingSitemap } = await import("./sitemap");
-    expect(await config.headers?.()).toEqual([{
+    expect((await config.headers?.())?.filter((rule) => rule.source === "/:path*")).toEqual([{
       source: "/:path*",
       headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
     }]);

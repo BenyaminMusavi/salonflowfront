@@ -3,7 +3,7 @@ import {
   IBranchService,
   IStaffAvailability,
 } from "@/services/domains/salons/types/booking-browse.type";
-import { IBookWizardDraft, loadBookDraft, saveBookDraft } from "../utils/bookDraft";
+import { IBookWizardDraft, loadBookDraft, saveBookDraft } from "@/services/domains/booking/utils/bookDraft";
 
 type TDraftFields = Omit<IBookWizardDraft, "version">;
 
@@ -38,7 +38,7 @@ interface UseBookDraftPersistenceParams {
   setNotes: (v: string) => void;
 }
 
-/** Rehydrates and persists the book wizard's sessionStorage draft (see utils/bookDraft.ts). */
+/** Rehydrates and persists the book wizard's sessionStorage draft. */
 export function useBookDraftPersistence(params: UseBookDraftPersistenceParams) {
   const { salonPublicId, createdId } = params;
   const draftReadyRef = useRef(false);

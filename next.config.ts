@@ -26,10 +26,27 @@ const apiHostname = resolveApiHostname();
 
 const nextConfig: NextConfig = {
   async headers() {
-    return searchIndexingEnabled ? [] : [{
-      source: "/:path*",
-      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
-    }];
+    return [
+      ...(!searchIndexingEnabled ? [{
+        source: "/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      }] : []),
+      {
+        source: "/saffa-sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, max-age=0, must-revalidate" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Content-Security-Policy", value: "default-src 'none'; connect-src 'self'" },
+        ],
+      },
+      {
+        source: "/saffa-offline.html",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Content-Security-Policy", value: "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" },
+        ],
+      },
+    ];
   },
   async redirects() {
     return searchIndexingEnabled ? [{

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { SeoWebVitals } from "./common/SeoTelemetry";
+import { PwaRuntime } from "@/shared/pwa/PwaRuntime";
+import { INSTALL_CAPTURE_SCRIPT } from "@/shared/pwa/installCapture";
 import { telemetryEnabled } from "@/shared/seo/telemetry";
 import { searchIndexingEnabled } from "@/shared/seo/siteConfig";
 
@@ -42,7 +44,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false, email: false, address: false },
   appleWebApp: {
     capable: true,
-    title: "Saffa",
+    title: SITE_NAME,
     statusBarStyle: "default",
   },
   other: {
@@ -179,12 +181,14 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: DEBUG_PANEL_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-background">
         {searchIndexingEnabled && telemetryEnabled && <SeoWebVitals />}
         {children}
+        <PwaRuntime />
       </body>
     </html>
   );

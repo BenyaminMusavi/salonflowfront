@@ -1,4 +1,5 @@
 import React from "react";
+import { InstallEntry, InstallOffer } from "@/shared/pwa/InstallEntry";
 import Link from "next/link";
 import { businessPages } from "@/shared/seo/businessSeo";
 import { getLocalRegistry, LOCAL_DISCOVERY_PATH } from "@/shared/seo/localDiscovery";
@@ -28,9 +29,11 @@ function HomeView({ initialSalons, initialServiceTypes }: HomeViewProps) {
       <HomeNearbySalons />
       <HomeSalons initialSalons={initialSalons} />
       <HomeExplore initialSalons={initialSalons} initialServiceTypes={initialServiceTypes} />
+      <InstallOffer />
       <div className="mt-auto flex items-center justify-between gap-4 px-safe-area pt-2">
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-bold text-primary">
           <Link href={businessPages.overview.path}>نرم‌افزار مدیریت سالن صفا</Link>
+          <InstallEntry />
           {getLocalRegistry().length > 0 && <Link href={LOCAL_DISCOVERY_PATH}>سالن‌ها بر اساس موقعیت</Link>}
         </div>
         <a

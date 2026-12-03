@@ -11,10 +11,11 @@ import {
 } from "@/services/domains/booking/utils/booking-mappers";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePwaState } from "@/shared/pwa/installState";
 import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
 import { getLoginHref } from "@/shared/utils/authRedirect";
-import { clearBookDraft } from "../utils/bookDraft";
+import { clearBookDraft } from "@/services/domains/booking/utils/bookDraft";
 import { BOOK_TOTAL_STEPS } from "../components/BookProgressHeader";
 import { reportFunnelEvent } from "@/shared/seo/telemetry";
 
@@ -67,6 +68,10 @@ export function useBookConfirm(params: UseBookConfirmParams) {
   const submitting = useRef(false);
 
   const [preview, setPreview] = useState<{ key: string; terms: BookingTermsPreview } | null>(null);
+  const { offline } = usePwaState();
+  useEffect(() => {
+    if (offline) setPreview(null);
+  }, [offline]);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const request: CreateBookingRequest | null = salonPublicId && branchPublicId && date && slotTime &&
     resolvedStaffPublicId && offeringPublicIds.length > 0 && offeringPublicIds.length === selectedServices.length
@@ -109,6 +114,11 @@ export function useBookConfirm(params: UseBookConfirmParams) {
     setError("");
 
     if (!tokenReady || !request || !salonPublicId) return;
+    if (navigator.onLine === false) {
+      setPreview(null);
+      setError("اتصال اینترنت قطع است. پس از اتصال، شرایط و زمان نوبت را دوباره بررسی کنید.");
+      return;
+    }
     if (!isLoggedIn) {
       persistDraftNow();
       const callback = RouteAddress.SALONS.BOOK(salonPublicId);

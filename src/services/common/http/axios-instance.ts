@@ -8,6 +8,9 @@ import { IAuth } from "@/services/domains/auth/types/auth.type";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { setAuthLogoutReason } from "@/shared/utils/authRedirect";
 import { useFavoriteIdsStore } from "@/services/domains/favorites/store/useFavoriteIdsStore";
+import { useMyReviewsStore } from "@/services/domains/reviews/store/useMyReviewsStore";
+import { useOnboardingDraftStore } from "@/services/domains/salons/store/useOnboardingDraftStore";
+import { clearBookDrafts } from "@/services/domains/booking/utils/bookDraft";
 import { TAuthMeEntity } from "@/services/domains/auth/types/auth.type";
 import { mapAuthMeMembershipsToSalon } from "@/services/salon-context-store/mapAuthMeMembership";
 import { isSalonPanelPath } from "@/shared/utils/salonPanelRoute";
@@ -61,6 +64,9 @@ const forceLogout = (reason: "membership" | "expired" = "expired") => {
   useTokenStore.getState().clear();
   useSalonContextStore.getState().clearAll();
   useFavoriteIdsStore.getState().clear();
+  useMyReviewsStore.getState().clear();
+  useOnboardingDraftStore.getState().reset();
+  clearBookDrafts();
   if (typeof window !== "undefined") {
     setAuthLogoutReason(reason);
     window.location.href = RouteAddress.AUTH.LOGIN.BASE;
@@ -165,6 +171,7 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    original._retry = true;
     if (isRefreshing) {
       return new Promise((resolve, reject) => {
         queue.push({
@@ -178,7 +185,6 @@ axiosInstance.interceptors.response.use(
       });
     }
 
-    original._retry = true;
     isRefreshing = true;
 
     try {
@@ -190,7 +196,11 @@ axiosInstance.interceptors.response.use(
       return axiosInstance(original);
     } catch (e) {
       rejectQueue(e);
-      forceLogout(logoutReasonFromRefreshError(e));
+      const status = (e as { response?: { status?: number } })?.response?.status;
+      if ((status === 400 || status === 401 || status === 403) &&
+          useTokenStore.getState().token?.refreshToken === refreshToken) {
+        forceLogout(logoutReasonFromRefreshError(e));
+      }
       return Promise.reject(e);
     } finally {
       isRefreshing = false;
@@ -209,7 +219,8 @@ axiosInstance.interceptors.response.use(
 async function refreshTokenAcrossTabs(staleRefreshToken: string): Promise<IAuth> {
   const doRefresh = async (): Promise<IAuth> => {
     const latest = useTokenStore.getState().token;
-    if (latest && latest.refreshToken !== staleRefreshToken) {
+    if (!latest) throw new Error("Session ended before refresh");
+    if (latest.refreshToken !== staleRefreshToken) {
       // Another tab already rotated it while we were waiting for the lock/queue.
       return latest;
     }
@@ -221,11 +232,15 @@ async function refreshTokenAcrossTabs(staleRefreshToken: string): Promise<IAuth>
       { refreshToken: staleRefreshToken },
       {
         baseURL: API_BASE_URL ?? process.env.NEXT_PUBLIC_API_DOMAIN,
+        timeout: 15000,
         headers: { Accept: "application/json" },
       }
     );
 
     const auth = refreshRes.data.data;
+    if (useTokenStore.getState().token?.refreshToken !== staleRefreshToken) {
+      throw new Error("Session changed during refresh");
+    }
     useTokenStore.getState().setToken(auth, true);
     return auth;
   };

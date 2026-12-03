@@ -1,4 +1,5 @@
 "use client";
+import { InstallEntry, InstallOffer } from "@/shared/pwa/InstallEntry";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -208,6 +209,8 @@ export function PanelHeader() {
         </div>
 
         <div className="flex flex-col gap-1">
+          <InstallOffer updatesOnly />
+          <InstallEntry onClick={() => setAccountOpen(false)} className={rowClass} />
           <Link
             href={RouteAddress.PROFILE.SETTINGS}
             onClick={() => setAccountOpen(false)}

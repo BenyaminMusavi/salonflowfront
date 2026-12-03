@@ -60,7 +60,11 @@ export default function AppointmentMoney({ id, payment, showDispute = true }: {
   }, [hold, terms]);
   const canDispute = paid && disputeStatus === null && !dispute.isError && !policy.isError && terms
     && now >= Date.parse(terms.opensAt) && now < Date.parse(terms.closesAt);
-  if (payment.isPending) return <p className="text-sm text-foreground-muted">در حال بررسی وضعیت پرداخت…</p>;
+  if (payment.isPending) return <p role="status" className="text-sm text-foreground-muted">
+    {payment.fetchStatus === "paused"
+      ? "برای بررسی وضعیت پرداخت به اینترنت وصل شوید."
+      : "در حال بررسی وضعیت پرداخت…"}
+  </p>;
   if (!payment.isError && !dispute.isError && !hold && !paid && !disputeStatus && status?.status === "none") return null;
 
   return (

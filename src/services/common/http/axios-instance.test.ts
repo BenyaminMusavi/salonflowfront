@@ -137,7 +137,7 @@ describe("axiosInstance — 401 refresh-and-retry flow", () => {
       .getState()
       .setToken({ accessToken: "expired", refreshToken: "bad-refresh" }, true);
     vi.mocked(axios.post).mockRejectedValueOnce({
-      response: { data: { message: "Refresh token expired" } },
+      response: { status: 401, data: { message: "Refresh token expired" } },
     });
 
     await expect(
@@ -149,6 +149,17 @@ describe("axiosInstance — 401 refresh-and-retry flow", () => {
     expect(useTokenStore.getState().isLoggedIn).toBe(false);
     expect(useTokenStore.getState().token).toBeUndefined();
     expect(window.location.href).toBe("/auth/login");
+  });
+
+  it("preserves the session when the refresh request loses connectivity", async () => {
+    useTokenStore.getState().setToken({ accessToken: "expired", refreshToken: "r1" }, true);
+    vi.mocked(axios.post).mockRejectedValueOnce(new Error("Network Error"));
+
+    await expect(axiosInstance.get("/api/protected", {
+      adapter: fakeAdapter(async () => ({ status: 401, data: {} })),
+    })).rejects.toThrow("Network Error");
+
+    expect(useTokenStore.getState().token?.refreshToken).toBe("r1");
   });
 
   it("skips the refresh round-trip entirely when there is no refresh token to use", async () => {
