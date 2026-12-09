@@ -34,7 +34,8 @@ const PhoneStartFormProvider = ({ children }: { children: ReactNode }) => {
     setPhone(data.phone);
     try {
       await mutateAsync({ phone: data.phone });
-      router.push(`${RouteAddress.AUTH.OTP.BASE}?phone=${encodeURIComponent(data.phone)}`);
+      useAuthPhoneStore.getState().setChallengePhone(data.phone);
+      router.push(RouteAddress.AUTH.OTP.BASE);
     } catch (e) {
       handleFormError(setError, setGeneralError)(e);
     }

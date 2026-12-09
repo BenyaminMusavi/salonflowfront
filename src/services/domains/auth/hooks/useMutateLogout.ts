@@ -6,6 +6,9 @@ import { useMyReviewsStore } from "@/services/domains/reviews/store/useMyReviews
 import { useFavoriteIdsStore } from "@/services/domains/favorites/store/useFavoriteIdsStore";
 import { useOnboardingDraftStore } from "@/services/domains/salons/store/useOnboardingDraftStore";
 import { clearBookDrafts } from "@/services/domains/booking/utils/bookDraft";
+import { clearAuthCallback } from "@/shared/utils/authRedirect";
+import { useAuthPhoneStore } from "@/services/authentication-store/useAuthPhoneStore";
+import { useResetPasswordStore } from "@/services/authentication-store/useResetPasswordStore";
 
 export const useMutateLogout = () => {
   const queryClient = useQueryClient();
@@ -17,13 +20,11 @@ export const useMutateLogout = () => {
 
   return useMutation({
     mutationFn: async () => {
-      const refreshToken = useTokenStore.getState().token?.refreshToken;
-      if (refreshToken) {
-        await authService.logout({ refreshToken });
-      }
-    },
-    onSettled: () => {
+      const token = useTokenStore.getState().token;
       clearToken();
+      clearAuthCallback();
+      useAuthPhoneStore.setState({ phone: "", challengePhone: "" });
+      useResetPasswordStore.getState().clear();
       clearSalon();
       clearReviews();
       clearFavorites();
@@ -35,6 +36,10 @@ export const useMutateLogout = () => {
       // Drop every cached query (auth/me included) so the next login never
       // renders stale data left over from the previous account.
       queryClient.clear();
+
+      if (token?.accessToken && token.refreshToken) {
+        await authService.logout({ refreshToken: token.refreshToken }, token.accessToken);
+      }
     },
   });
 };

@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import {
   CaretDownIcon,
   CaretUpIcon,
@@ -19,7 +21,6 @@ import {
 } from "@/services/domains/subscriptions/hooks/useMutateSubscriptions";
 import {
   ICheckoutPreviewResult,
-  IPlatformInvoice,
   ISubscriptionPlan,
 } from "@/services/domains/subscriptions/types/subscriptions.type";
 import { useQuerySubscriptionMe } from "@/services/domains/subscriptions/hooks/useQuerySubscriptionMe";
@@ -29,6 +30,7 @@ import {
   canPurchaseSubscription,
   effectivePlanPrice,
   formatRialAsToman,
+  platformInvoiceStatusLabel,
 } from "@/services/domains/subscriptions/utils/subscription-display";
 import { formatPercent } from "@/shared/utils/percent";
 import MySubscriptionCard from "./MySubscriptionCard";
@@ -37,6 +39,9 @@ import { useTokenStore } from "@/services/authentication-store/useTokenStore";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { cn } from "@/shared/utils/className";
 import { getLoginHref } from "@/shared/utils/authRedirect";
+import { useHydrated } from "@/shared/hooks/useHydrated";
+import subscriptionsService from "@/services/domains/subscriptions/subscriptions.service";
+import { PlatformInvoiceStatus } from "@/services/common/enums/domain-enums";
 
 const FAQ_ITEMS: { question: string; answer: string }[] = [
   {
@@ -143,8 +148,12 @@ function PriceBreakdown({ preview }: { preview: ICheckoutPreviewResult }) {
   );
 }
 
-export default function SubscriptionsView() {
+export default function SubscriptionsView({ fromOnboarding = false, invoiceKey }: {
+  fromOnboarding?: boolean;
+  invoiceKey?: string;
+}) {
   const router = useRouter();
+  const hydrated = useHydrated();
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
 
   const { data: plansRes, isLoading: plansLoading, isError: plansError } =
@@ -162,7 +171,24 @@ export default function SubscriptionsView() {
   const [promoCode, setPromoCode] = useState("");
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const [invoice, setInvoice] = useState<IPlatformInvoice | null>(null);
+  const [openingResult, openResult] = useTransition();
+  const checkoutStarted = useRef(false);
+  const purchaseHref = RouteAddress.SUBSCRIPTIONS.BASE + (fromOnboarding ? "?from=onboarding" : "");
+  const invoiceHref = (id: string | number) =>
+    `${purchaseHref}${fromOnboarding ? "&" : "?"}invoice=${encodeURIComponent(id)}`;
+  const invoices = useQuery({
+    queryKey: ["my-subscription-invoices"],
+    queryFn: () => subscriptionsService.getMyInvoices(),
+    enabled: hydrated && isLoggedIn,
+    staleTime: 0,
+  });
+  const invoice = hydrated && isLoggedIn && invoiceKey !== undefined
+    ? invoices.data?.data.find((item) => String(item.id) === invoiceKey || item.publicId?.toLowerCase() === invoiceKey)
+    : undefined;
+  const showingResult = invoiceKey !== undefined;
+  const pendingInvoice = hydrated && isLoggedIn
+    ? invoices.data?.data.find((item) => item.status === PlatformInvoiceStatus.Pending)
+    : undefined;
 
   const { data: meRes } = useQuerySubscriptionMe();
   const subscription = meRes?.data ?? null;
@@ -186,7 +212,7 @@ export default function SubscriptionsView() {
   const selectedPlanKey = selectedPlan?.id ?? null;
 
   useEffect(() => {
-    if (!isLoggedIn || selectedPlanKey == null) return;
+    if (!isLoggedIn || showingResult || selectedPlanKey == null) return;
     let stale = false;
     const failed = (message: string) => {
       if (appliedCode) {
@@ -209,7 +235,7 @@ export default function SubscriptionsView() {
       stale = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoggedIn, selectedPlanKey, appliedCode]);
+  }, [isLoggedIn, showingResult, selectedPlanKey, appliedCode]);
 
   const trimmedPromoCode = promoCode.trim();
   const currentPreview =
@@ -249,41 +275,50 @@ export default function SubscriptionsView() {
   };
 
   const handlePurchase = async () => {
+    if (checkoutStarted.current || openingResult || showingResult || pendingInvoice || (isLoggedIn && invoices.isPending)) return;
     setError("");
     if (navigator.onLine === false) {
       setError("اتصال اینترنت قطع است. پس از اتصال دوباره تلاش کنید.");
       return;
     }
     if (!isLoggedIn) {
-      router.push(getLoginHref(RouteAddress.SUBSCRIPTIONS.BASE));
+      router.push(getLoginHref(purchaseHref));
       return;
     }
     if (!selectedPlan) {
       setError("لطفاً یکی از طرح‌های اشتراک را انتخاب کنید.");
       return;
     }
+    checkoutStarted.current = true;
     try {
       const res = await checkout({
         planId: selectedPlan.id,
         promoCode: promoCode.trim() || null,
       });
-      setInvoice(res.data ?? null);
+      if (res.data) {
+        const invoice = res.data;
+        openResult(() => router.replace(invoiceHref(invoice.publicId || invoice.id)));
+      }
     } catch (e) {
       setError(getApiErrorMessage(e, "ثبت سفارش اشتراک ناموفق بود."));
+      void invoices.refetch();
+    } finally {
+      checkoutStarted.current = false;
     }
   };
 
   return (
     <div className="flex flex-col gap-6 px-safe-area pb-40 pt-5">
-      <BackHeader title="خرید اشتراک" fallbackHref={RouteAddress.PROFILE.BASE} />
+      <BackHeader
+        title="خرید اشتراک"
+        fallbackHref={fromOnboarding && isLoggedIn ? RouteAddress.ONBOARDING.BASE : RouteAddress.PROFILE.BASE}
+      />
 
       {invoice != null ? (
         <>
           <section className="rounded-[24px] bg-primary/10 p-5 text-center">
             <p className="text-sm font-bold text-foreground">
-              {subscription && !canPurchaseSubscription(Number(subscription.status))
-                ? "خرید اشتراک انجام شد."
-                : "اشتراک شما فعال شد."}
+              {invoice.status === PlatformInvoiceStatus.Paid ? "خرید اشتراک انجام شد." : platformInvoiceStatusLabel(invoice.status)}
             </p>
             <p className="mt-2 text-xs text-foreground-muted">
               شماره فاکتور: {invoice.id}
@@ -293,6 +328,16 @@ export default function SubscriptionsView() {
                   }`
                 : ""}
             </p>
+            {invoice.status === PlatformInvoiceStatus.Pending && (
+              <button
+                type="button"
+                disabled={invoices.isFetching}
+                onClick={() => void invoices.refetch()}
+                className="mx-auto mt-3 block min-h-11 text-sm text-primary underline"
+              >
+                بررسی دوباره وضعیت فاکتور
+              </button>
+            )}
             {ownedSalonCount > 0 ? (
               <button
                 type="button"
@@ -313,6 +358,20 @@ export default function SubscriptionsView() {
           </section>
           {subscription ? <MySubscriptionCard subscription={subscription} /> : null}
         </>
+      ) : invoiceKey !== undefined ? (
+        <section className="grid gap-3 rounded-[24px] bg-surface-secondary p-5" aria-live="polite">
+          {!hydrated ? <p>در حال بررسی حساب…</p> : !isLoggedIn ? (
+            <Link className="text-primary underline" href={getLoginHref(invoiceHref(invoiceKey))}>ورود برای مشاهده فاکتور</Link>
+          ) : invoices.isPending ? <p>در حال دریافت فاکتور…</p> : invoices.isError ? (
+            <>
+              <p>دریافت فاکتور ناموفق بود.</p>
+              <button type="button" className="justify-self-start text-primary underline" onClick={() => void invoices.refetch()}>
+                تلاش دوباره
+              </button>
+            </>
+          ) : <p>این فاکتور در حساب شما پیدا نشد.</p>}
+          <Link className="text-primary underline" href={purchaseHref}>بازگشت به اشتراک‌ها</Link>
+        </section>
       ) : (
         <>
           {subscription ? <MySubscriptionCard subscription={subscription} /> : null}
@@ -540,7 +599,7 @@ export default function SubscriptionsView() {
         </>
       )}
 
-      {invoice == null && (
+      {!showingResult && (
         <div className="fixed bottom-0 left-0 right-0 z-20 flex justify-center bg-background/95 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
           <div className="flex w-full max-w-[600px] flex-col gap-2">
             {error && (
@@ -568,7 +627,8 @@ export default function SubscriptionsView() {
             </p>
             <button
               type="button"
-              disabled={checkoutPending || !selectedPlan || purchaseBlocked}
+              disabled={checkoutPending || openingResult || !selectedPlan || purchaseBlocked ||
+                !!pendingInvoice || (isLoggedIn && invoices.isPending)}
               onClick={handlePurchase}
               className="rounded-full bg-primary py-4 text-sm font-bold text-primary-foreground disabled:opacity-40"
             >
@@ -578,6 +638,11 @@ export default function SubscriptionsView() {
                   ? "خرید اشتراک"
                   : "ورود و خرید اشتراک"}
             </button>
+            {pendingInvoice && (
+              <Link href={invoiceHref(pendingInvoice.publicId || pendingInvoice.id)} className="text-center text-sm text-primary underline">
+                مشاهده فاکتور در انتظار پرداخت
+              </Link>
+            )}
           </div>
         </div>
       )}

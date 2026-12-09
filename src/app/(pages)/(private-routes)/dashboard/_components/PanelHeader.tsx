@@ -1,4 +1,6 @@
 "use client";
+
+import { confirmNavigation } from "@/shared/hooks/useUnsavedChanges";
 import { InstallEntry, InstallOffer } from "@/shared/pwa/InstallEntry";
 
 import Image from "next/image";
@@ -108,6 +110,7 @@ export function PanelHeader() {
   const activeRole = memberships.find((m) => m.salonPublicId === salonPublicId)?.roleName;
 
   const onSelectSalon = (m: ISalonMembership) => {
+    if (m.salonPublicId !== salonPublicId && !confirmNavigation()) return;
     setSwitchOpen(false);
     setAccountOpen(false);
     if (m.salonPublicId === salonPublicId) return;
@@ -120,7 +123,7 @@ export function PanelHeader() {
       await logout();
     } finally {
       setLogoutOpen(false);
-      router.push(RouteAddress.AUTH.LOGIN.BASE);
+      router.replace(RouteAddress.AUTH.LOGIN.BASE);
     }
   };
 

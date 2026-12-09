@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { useEffect, useState } from "react";
 import { CaretDownIcon, TrashIcon } from "@phosphor-icons/react";
 import {
@@ -357,6 +359,16 @@ export function ServiceEditor({
   const [moreOpen, setMoreOpen] = useState(false);
   const [error, setError] = useState("");
   const [restorePublicId, setRestorePublicId] = useState("");
+  const dirty = serviceTypePublicId !== "" || restorePublicId !== "" ||
+    basePrice !== (offering?.basePrice ?? null) || duration !== (offering?.durationMinutes ?? 45) ||
+    estimateFrom !== (offering?.priceEstimate?.from ?? null) || estimateTo !== (offering?.priceEstimate?.to ?? null) ||
+    consultation !== (offering?.consultationMode === 1) || online !== (offering?.isOnlineBookable ?? true) ||
+    active !== (offering?.isActive ?? true) || branchId !== (offering?.branchId ?? "") || color !== (offering?.color ?? "") ||
+    JSON.stringify(options) !== JSON.stringify(offering?.options ?? []) ||
+    JSON.stringify(required) !== JSON.stringify(offering?.requiredMainServiceTypePublicIds ?? []) ||
+    JSON.stringify(components) !== JSON.stringify(offering?.packageComponentOfferingPublicIds ?? []) ||
+    JSON.stringify(policy) !== JSON.stringify(policyFromOffering(offering));
+  useUnsavedChanges(open && dirty);
 
   useEffect(() => {
     if (!open) return;
@@ -441,7 +453,9 @@ export function ServiceEditor({
   const busy = mutations.create.isPending || mutations.update.isPending || mutations.patchActive.isPending;
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} direction={isDesktop ? "left" : "bottom"}>
+    <Drawer open={open} onOpenChange={(next) => {
+      if (next || (!busy && confirmNavigation(dirty))) onOpenChange(next);
+    }} direction={isDesktop ? "left" : "bottom"}>
       <DrawerContent className={cn("border-border bg-background", panelSheetClass(isDesktop, 460))}>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-safe-area pb-6 pt-2 lg:px-6 lg:pt-6">
           <div className="mb-4">

@@ -71,7 +71,7 @@ export default function SalonsDetailView({ source, initialSalon, initialBranchSe
   if (isLoading && !salon) {
     return (
       <div className="-mt-20 flex flex-col pb-32">
-        <TopNavigation fallbackHref={RouteAddress.HOME.BASE} variant="overlay" />
+        <TopNavigation fallbackHref={RouteAddress.SEARCH.BASE} variant="overlay" />
         <div className="flex h-[40vh] items-center justify-center text-sm text-foreground-muted">
           در حال بارگذاری…
         </div>
@@ -84,7 +84,7 @@ export default function SalonsDetailView({ source, initialSalon, initialBranchSe
       !isError || (error as { response?: { status?: number } })?.response?.status === 404;
     return (
       <div className="-mt-20 flex flex-col pb-32">
-        <TopNavigation fallbackHref={RouteAddress.HOME.BASE} variant="overlay" />
+        <TopNavigation fallbackHref={RouteAddress.SEARCH.BASE} variant="overlay" />
         <div className="flex h-[40vh] flex-col items-center justify-center gap-3 px-safe-area text-center">
           <p className="text-sm text-error">
             {notFound
@@ -119,7 +119,7 @@ export default function SalonsDetailView({ source, initialSalon, initialBranchSe
 
   return (
     <div className="-mt-20 flex flex-col pb-32">
-      <TopNavigation fallbackHref={RouteAddress.HOME.BASE} variant="overlay" />
+      <TopNavigation fallbackHref={RouteAddress.SEARCH.BASE} variant="overlay" />
       <SalonsDetailHero salon={salon} />
       <div className="mt-5 flex flex-col">
         {initialSalon && (

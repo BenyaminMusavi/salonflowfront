@@ -6,7 +6,9 @@ import { API_ADDRESS, API_BASE_URL } from "@/services/common/apiAddress";
 import { TResponse } from "@/services/common/data-types/SharedDataTypes";
 import { IAuth } from "@/services/domains/auth/types/auth.type";
 import { RouteAddress } from "@/shared/data/routeAddress";
-import { setAuthLogoutReason } from "@/shared/utils/authRedirect";
+import { clearAuthCallback, setAuthLogoutReason } from "@/shared/utils/authRedirect";
+import { useAuthPhoneStore } from "@/services/authentication-store/useAuthPhoneStore";
+import { useResetPasswordStore } from "@/services/authentication-store/useResetPasswordStore";
 import { useFavoriteIdsStore } from "@/services/domains/favorites/store/useFavoriteIdsStore";
 import { useMyReviewsStore } from "@/services/domains/reviews/store/useMyReviewsStore";
 import { useOnboardingDraftStore } from "@/services/domains/salons/store/useOnboardingDraftStore";
@@ -68,8 +70,11 @@ const forceLogout = (reason: "membership" | "expired" = "expired") => {
   useOnboardingDraftStore.getState().reset();
   clearBookDrafts();
   if (typeof window !== "undefined") {
+    clearAuthCallback();
+    useAuthPhoneStore.setState({ phone: "", challengePhone: "" });
+    useResetPasswordStore.getState().clear();
     setAuthLogoutReason(reason);
-    window.location.href = RouteAddress.AUTH.LOGIN.BASE;
+    window.location.replace(RouteAddress.AUTH.LOGIN.BASE);
   }
 };
 
@@ -86,7 +91,7 @@ function logoutReasonFromRefreshError(error: unknown): "membership" | "expired" 
 axiosInstance.interceptors.request.use((config) => {
   const token = useTokenStore.getState().token?.accessToken;
 
-  if (token) {
+  if (token && !config.headers.has("Authorization")) {
     config.headers.Authorization = `Bearer ${token}`;
   }
 

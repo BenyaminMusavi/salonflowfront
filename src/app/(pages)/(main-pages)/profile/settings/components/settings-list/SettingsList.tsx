@@ -72,7 +72,7 @@ export default function SettingsList() {
       await logout();
     } finally {
       setLogoutOpen(false);
-      router.push(RouteAddress.AUTH.LOGIN.BASE);
+      router.replace(RouteAddress.AUTH.LOGIN.BASE);
     }
   };
 

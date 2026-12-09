@@ -48,7 +48,7 @@ export default function BusinessSwitcher() {
     } finally {
       setLogoutOpen(false);
       setOpen(false);
-      router.push(RouteAddress.AUTH.LOGIN.BASE);
+      router.replace(RouteAddress.AUTH.LOGIN.BASE);
     }
   };
 

@@ -491,7 +491,11 @@ export default function BookView() {
 
   return (
     <div className="flex flex-col pb-28">
-      <TopNavigation fallbackHref={RouteAddress.SALONS.DETAILS(salonPublicId!)}>
+      <TopNavigation
+        fallbackHref={RouteAddress.SALONS.DETAILS(salonPublicId!)}
+        onBack={() => { clearTerms(); goBack(); }}
+        backLabel={step > 1 ? "مرحله قبل" : "بازگشت به صفحه سالن"}
+      >
         {salon.name ? `رزرو نوبت · ${salon.name}` : "رزرو نوبت"}
       </TopNavigation>
 

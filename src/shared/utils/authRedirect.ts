@@ -4,7 +4,7 @@ import { useTokenStore } from "@/services/authentication-store/useTokenStore";
 export const AUTH_CALLBACK_KEY = "auth_callback";
 
 export const saveAuthCallback = (callback: string) => {
-  sessionStorage.setItem(AUTH_CALLBACK_KEY, callback);
+  if (isSafeInternalPath(callback)) sessionStorage.setItem(AUTH_CALLBACK_KEY, callback);
 };
 
 export const getAuthCallback = () => {
@@ -15,13 +15,28 @@ export const clearAuthCallback = () => {
   sessionStorage.removeItem(AUTH_CALLBACK_KEY);
 };
 
-/** Only same-origin relative paths; blocks open redirects. */
+const staticDestinations = new Set<string>([
+  RouteAddress.HOME.BASE,
+  ...Object.entries(RouteAddress).filter(([group]) => group !== "AUTH")
+    .flatMap(([, routes]) => Object.values(routes))
+    .filter((route): route is string => typeof route === "string"),
+  "/install", "/business", "/business/features", "/business/pricing", "/locations",
+]);
+
+const detailDestination = /^\/(?:reservation\/[\w-]+|s\/[\w-]+|salons\/[\w-]+(?:\/book)?|(?:guides|locations)\/[^/]+|dashboard\/(?:customers|staff|schedules\/appointment)\/[\w-]+)$/;
+
 export function isSafeInternalPath(path: string): boolean {
-  if (!path.startsWith("/")) return false;
-  if (path.startsWith("//")) return false;
-  if (path.includes("://")) return false;
-  if (path.startsWith("/auth")) return false;
-  return true;
+  if (!path.startsWith("/") || path.startsWith("//") || /[\\\x00-\x20\x7f]/.test(path)) return false;
+  const base = "https://navigation.invalid";
+  try {
+    const url = new URL(path, base);
+    if (url.origin !== base || url.pathname !== path.split(/[?#]/, 1)[0]) return false;
+    if (/%(?:2f|5c|25|0[0-9a-f]|1[0-9a-f]|7f)/i.test(url.pathname)) return false;
+    const pathname = url.pathname.replace(/\/$/, "") || "/";
+    return staticDestinations.has(pathname) || detailDestination.test(pathname);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -38,7 +53,7 @@ export function buildAuthHref(
 }
 
 /**
- * Prefer Zustand `redirectUrl`, then session `auth_callback`, then home.
+ * Prefer the current tab's callback, then the stored return path, then home.
  * Clears both so a later login does not reuse a stale destination.
  */
 export function resolvePostLoginRedirect(
@@ -53,28 +68,13 @@ export function resolvePostLoginRedirect(
     clearAuthCallback();
   }
 
-  const candidate = fromStore || fromSession || fallback;
-  if (!isSafeInternalPath(candidate)) return fallback;
-  return candidate;
-}
-
-/**
- * Remember return path (Zustand + session) and open login with `?callback=`.
- */
-export function rememberAuthReturnPath(path: string) {
-  if (!isSafeInternalPath(path)) return;
-  useTokenStore.getState().setRedirectUrl(path);
-  if (typeof window !== "undefined") {
-    saveAuthCallback(path);
-  }
+  return [fromSession, fromStore, fallback].find(
+    (path): path is string => !!path && isSafeInternalPath(path)
+  ) ?? RouteAddress.HOME.BASE;
 }
 
 export function getLoginHref(returnPath?: string | null): string {
-  if (returnPath && isSafeInternalPath(returnPath)) {
-    rememberAuthReturnPath(returnPath);
-    return buildAuthHref(RouteAddress.AUTH.LOGIN.BASE, returnPath);
-  }
-  return RouteAddress.AUTH.LOGIN.BASE;
+  return buildAuthHref(RouteAddress.AUTH.LOGIN.BASE, returnPath);
 }
 
 export const AUTH_LOGOUT_REASON_KEY = "auth_logout_reason";

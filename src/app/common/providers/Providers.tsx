@@ -60,7 +60,7 @@ export const QueryProvider = ({ children }: Props) => {
     useEffect(() => useTokenStore.subscribe((session, previous) => {
         if (session.isLoggedIn || !previous.isLoggedIn) return;
         globalQueryClient.clear();
-        useSalonContextStore.getState().clearContext();
+        useSalonContextStore.getState().clearAll();
         clearBookDrafts();
     }), []);
 

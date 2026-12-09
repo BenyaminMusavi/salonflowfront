@@ -13,6 +13,7 @@ import { useSelectPanelSalon } from "@/services/salon-context-store/useSelectPan
 import { useQuerySalonById } from "@/services/domains/salons/hooks/useQuerySalonById";
 import { mapAuthMeMembershipsToSalon } from "@/services/salon-context-store/mapAuthMeMembership";
 import { getLoginHref } from "@/shared/utils/authRedirect";
+import { resolveSalonPanelAlias } from "@/shared/utils/salonPanelRoute";
 import { useSubscriptionEntitlement } from "@/services/domains/subscriptions/hooks/useSubscriptionEntitlement";
 import { SalonRoleName, SalonApprovalStatus } from "@/services/common/enums/domain-enums";
 import SubscriptionLockBanner from "@/shared/components/composites/subscription-lock-banner/SubscriptionLockBanner";
@@ -111,34 +112,47 @@ export default function DashboardLayoutClient({
   const hasHydrated = useSalonContextStore((s) => s._hasHydrated);
   const salonId = useSalonContextStore((s) => s.salonId);
   const salonPublicId = useSalonContextStore((s) => s.salonPublicId);
+  const branchPublicId = useSalonContextStore((s) => s.branchPublicId);
   const memberships = useSalonContextStore((s) => s.memberships);
   const lastSalonPublicId = useSalonContextStore((s) => s.lastSalonPublicId);
   const clearContext = useSalonContextStore((s) => s.clearContext);
 
-  const { data, isSuccess, isError } = useQueryAuthMe({
+  const { data, isSuccess, isError, refetch } = useQueryAuthMe({
     enabled: tokenReady && isLoggedIn,
   });
   const selectSalon = useSelectPanelSalon();
   const { isEntitled, isLoading: entitlementLoading } =
     useSubscriptionEntitlement();
 
+  const membershipList = useMemo(() =>
+    mapAuthMeMembershipsToSalon(data?.data?.memberships), [data]);
+  const activeMembership = membershipList.find((m) => m.salonPublicId === salonPublicId);
+  const matchesContext = !!activeMembership && activeMembership.salonId === salonId &&
+    (activeMembership.branchPublicId ?? null) === branchPublicId;
+  const cachedRole = memberships.find((m) => m.salonPublicId === salonPublicId)?.roleName;
+
   // Owner-facing dashboard must stay locked until the active salon is Approved —
   // Draft/Pending/Rejected salons still belong in the onboarding wizard.
-  const { data: activeSalonRes, isSuccess: activeSalonFetched } =
-    useQuerySalonById(salonId != null ? salonPublicId ?? undefined : undefined);
+  const activeSalonQuery = useQuerySalonById(isSuccess && matchesContext ? salonPublicId ?? undefined : undefined);
+  const { data: activeSalonRes, isSuccess: activeSalonFetched } = activeSalonQuery;
   const activeApprovalStatus = activeSalonRes?.data?.approvalStatus;
 
   useEffect(() => {
-    if (salonId == null || !activeSalonFetched) return;
+    if (!isSuccess || !matchesContext || !activeSalonFetched) return;
     if (
       activeApprovalStatus != null &&
       activeApprovalStatus !== SalonApprovalStatus.Approved
     ) {
       router.replace(RouteAddress.ONBOARDING.BASE);
     }
-  }, [salonId, activeSalonFetched, activeApprovalStatus, router]);
+  }, [isSuccess, matchesContext, activeSalonFetched, activeApprovalStatus, router]);
 
   const [needsSalonPick, setNeedsSalonPick] = useState(false);
+  const [redirectingFrom, setRedirectingFrom] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (redirectingFrom !== null && pathname !== redirectingFrom) setRedirectingFrom(null);
+  }, [pathname, redirectingFrom]);
 
   useEffect(() => {
     const persist = useTokenStore.persist;
@@ -153,27 +167,30 @@ export default function DashboardLayoutClient({
     return unsub;
   }, []);
 
-  const membershipList = useMemo(() => {
-    const fromMe = mapAuthMeMembershipsToSalon(data?.data?.memberships);
-    return fromMe.length > 0 ? fromMe : memberships;
-  }, [data, memberships]);
-
   // ADR-0012: picking a salon is local to this tab (no API call, no token swap).
   useEffect(() => {
     if (!hasHydrated || !tokenReady) return;
 
     if (!isLoggedIn) {
       // Return to the exact dashboard page (e.g. /dashboard/my-appointments from an SMS link).
-      router.replace(getLoginHref(pathname || RouteAddress.DASHBOARD.BASE));
+      router.replace(getLoginHref(resolveSalonPanelAlias(window.location.pathname + window.location.search)));
       return;
     }
 
-    if (!isSuccess && !isError) return;
+    if (!isSuccess) return;
 
     if (salonPublicId != null) {
       // Membership revoked since this tab picked the salon → pick again.
-      if (isSuccess && !membershipList.some((m) => m.salonPublicId === salonPublicId)) {
+      if (!activeMembership) {
+        if (pathname !== RouteAddress.DASHBOARD.BASE) setRedirectingFrom(pathname);
         clearContext();
+        router.replace(membershipList.length ? RouteAddress.DASHBOARD.BASE : RouteAddress.HOME.BASE);
+        return;
+      }
+      if (!matchesContext) {
+        if (pathname !== RouteAddress.DASHBOARD.BASE) setRedirectingFrom(pathname);
+        selectSalon(activeMembership);
+        router.replace(RouteAddress.DASHBOARD.BASE);
         return;
       }
       setNeedsSalonPick(false);
@@ -203,7 +220,8 @@ export default function DashboardLayoutClient({
     tokenReady,
     isLoggedIn,
     isSuccess,
-    isError,
+    activeMembership,
+    matchesContext,
     salonPublicId,
     lastSalonPublicId,
     membershipList,
@@ -213,13 +231,22 @@ export default function DashboardLayoutClient({
     router,
   ]);
 
-  const meSettled = isSuccess || isError;
+  const salonReadFailed = matchesContext && activeSalonQuery.isError;
+  if (tokenReady && isLoggedIn && (isError || salonReadFailed)) {
+    return <div className="p-6 text-center">
+      <p>بررسی دسترسی به پنل ممکن نشد.</p>
+      <button type="button" className="mt-3 min-h-11 text-primary underline"
+        onClick={() => void (isError ? refetch() : activeSalonQuery.refetch())}>
+        تلاش دوباره
+      </button>
+    </div>;
+  }
 
   if (
     hasHydrated &&
     tokenReady &&
     isLoggedIn &&
-    meSettled &&
+    isSuccess &&
     salonId == null &&
     needsSalonPick
   ) {
@@ -236,7 +263,8 @@ export default function DashboardLayoutClient({
   }
 
   const readyToRender =
-    hasHydrated && tokenReady && isLoggedIn && meSettled && salonId != null;
+    hasHydrated && tokenReady && isLoggedIn && isSuccess && matchesContext &&
+    cachedRole === activeMembership?.roleName && redirectingFrom !== pathname;
 
   if (!readyToRender || !activeSalonFetched) {
     return <Transferring />;
@@ -250,7 +278,7 @@ export default function DashboardLayoutClient({
     return <Transferring />;
   }
 
-  const activeRoleName = memberships.find((m) => m.salonId === salonId)?.roleName;
+  const activeRoleName = activeMembership?.roleName;
   const isStaff = activeRoleName === SalonRoleName.Staff;
   const activeItem = getActivePanelNavItem(getPanelNav(isStaff), pathname);
 

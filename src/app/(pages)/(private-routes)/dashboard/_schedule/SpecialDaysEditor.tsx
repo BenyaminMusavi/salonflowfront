@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { useState } from "react";
 import { CaretLeftIcon, PlusIcon } from "@phosphor-icons/react";
 import BottomSheet from "@/shared/components/composites/bottom-sheet/BottomSheet";
@@ -88,8 +90,16 @@ export function SpecialDaysEditor({
     .sort((a, b) => a.date.localeCompare(b.date));
 
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [initialDraft, setInitialDraft] = useState<Draft | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(initialDraft);
+  useUnsavedChanges(dirty);
+
+  const openDraft = (next: Draft) => {
+    setInitialDraft(next);
+    setDraft(next);
+  };
 
   const draftError =
     (draft && validateWorkRanges({ working: !draft.isOffDay, ranges: draft.ranges })) ||
@@ -100,7 +110,7 @@ export function SpecialDaysEditor({
           : null);
 
   const openItem = (item: ISpecialSchedule) =>
-    setDraft({
+    openDraft({
       id: item.id,
       from: item.date.slice(0, 10),
       to: "",
@@ -186,7 +196,7 @@ export function SpecialDaysEditor({
         <h2 className="text-xs font-semibold text-foreground-muted">روزهای خاص و مرخصی</h2>
         <button
           type="button"
-          onClick={() => setDraft(emptyDraft())}
+          onClick={() => openDraft(emptyDraft())}
           className="flex items-center gap-1 text-xs font-semibold text-primary"
         >
           <PlusIcon size={14} weight="bold" />
@@ -223,7 +233,11 @@ export function SpecialDaysEditor({
         </div>
       )}
 
-      <BottomSheet open={!!draft} onClose={() => { setDraft(null); setConflicts([]); }}>
+      <BottomSheet open={!!draft} onClose={() => {
+        if (saving || (dirty && !confirmNavigation())) return;
+        setDraft(null);
+        setConflicts([]);
+      }}>
         {draft ? (
           <div className="flex flex-col gap-4">
             <h3 className="text-base font-bold text-foreground">

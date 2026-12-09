@@ -26,6 +26,7 @@ import { IPromoCode } from "@/services/domains/subscriptions/types/subscriptions
 import { PromoDiscountType } from "@/services/common/enums/domain-enums";
 import { AdminDateField } from "../../_components/AdminDateField";
 import { AdminSelectFilter } from "../../_components/AdminSelectFilter";
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
 
 const ANY_PLAN_VALUE = "";
 
@@ -53,6 +54,9 @@ export function PromoCodeFormDrawer({
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
   const [error, setError] = useState("");
+  const targetDiscountValue = target
+    ? String(target.discountType === PromoDiscountType.FixedAmount ? rialToToman(target.discountValue) : target.discountValue)
+    : "";
 
   useEffect(() => {
     if (!open) return;
@@ -61,23 +65,26 @@ export function PromoCodeFormDrawer({
     setPlanId(target?.planId != null ? String(target.planId) : ANY_PLAN_VALUE);
     setDiscountType(target?.discountType ?? PromoDiscountType.Percentage);
     // Fixed amounts are stored in RIALS; the form works in Toman.
-    setDiscountValue(
-      target
-        ? String(
-            target.discountType === PromoDiscountType.FixedAmount
-              ? rialToToman(target.discountValue)
-              : target.discountValue
-          )
-        : ""
-    );
+    setDiscountValue(targetDiscountValue);
     setMaxRedemptions(target?.maxRedemptions != null ? String(target.maxRedemptions) : "");
     setStartsAt(target?.startsAt ? utcToSalonYmd(target.startsAt) : "");
     setEndsAt(target?.endsAt ? utcToSalonYmd(target.endsAt) : "");
-  }, [open, target]);
+  }, [open, target, targetDiscountValue]);
 
   const { mutateAsync: create, isPending: isCreating } = useMutateCreatePromoCode();
   const { mutateAsync: update, isPending: isUpdating } = useMutateUpdatePromoCode();
   const isPending = isCreating || isUpdating;
+  const dirty = code !== (target?.code ?? "") ||
+    planId !== (target?.planId != null ? String(target.planId) : ANY_PLAN_VALUE) ||
+    discountType !== (target?.discountType ?? PromoDiscountType.Percentage) ||
+    discountValue !== targetDiscountValue ||
+    maxRedemptions !== (target?.maxRedemptions != null ? String(target.maxRedemptions) : "") ||
+    startsAt !== (target?.startsAt ? utcToSalonYmd(target.startsAt) : "") ||
+    endsAt !== (target?.endsAt ? utcToSalonYmd(target.endsAt) : "");
+  useUnsavedChanges(open && dirty);
+  const dismiss = () => {
+    if (!isPending && (!dirty || confirmNavigation())) onClose();
+  };
 
   const handleConfirm = async () => {
     setError("");
@@ -122,7 +129,7 @@ export function PromoCodeFormDrawer({
   };
 
   return (
-    <Drawer open={open} onOpenChange={(next) => !next && onClose()} direction="right">
+    <Drawer open={open} onOpenChange={(next) => !next && dismiss()} direction="right">
       <DrawerContent showHandle={false} className="w-full sm:max-w-sm">
         <DrawerHeader className="border-b border-border text-right">
           <DrawerTitle className="text-base">
@@ -233,7 +240,7 @@ export function PromoCodeFormDrawer({
             <Button className="flex-1" isLoading={isPending} onClick={handleConfirm}>
               {isEdit ? "ذخیره تغییرات" : "ایجاد کد تخفیف"}
             </Button>
-            <Button variant="secondary" onClick={onClose} disabled={isPending}>
+            <Button variant="secondary" onClick={dismiss} disabled={isPending}>
               انصراف
             </Button>
           </div>

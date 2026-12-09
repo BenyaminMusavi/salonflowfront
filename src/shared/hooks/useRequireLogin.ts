@@ -25,5 +25,15 @@ export function useRequireLogin(returnPath?: string) {
     if (hydrated && !isLoggedIn) router.replace(getLoginHref(target));
   }, [hydrated, isLoggedIn, target, router]);
 
+  useEffect(() => {
+    function redirectAfterRestore(event: PageTransitionEvent) {
+      if (!event.persisted || useTokenStore.getState().isLoggedIn) return;
+      // Next restores its cached router state on pageshow, which can supersede a client redirect.
+      window.location.replace(getLoginHref(target));
+    }
+    window.addEventListener("pageshow", redirectAfterRestore);
+    return () => window.removeEventListener("pageshow", redirectAfterRestore);
+  }, [target]);
+
   return { ready: hydrated && isLoggedIn };
 }

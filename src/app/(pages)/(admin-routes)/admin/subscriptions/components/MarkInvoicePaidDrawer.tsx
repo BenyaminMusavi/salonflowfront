@@ -14,6 +14,8 @@ import { Input } from "@/shared/components/primitives/input/Input";
 import { useMutateMarkInvoicePaid } from "@/services/domains/subscriptions/hooks/useMutateMarkInvoicePaid";
 import { IAdminPlatformInvoiceListItem } from "@/services/domains/subscriptions/types/subscriptions.type";
 import { formatRialAsToman } from "@/services/domains/subscriptions/utils/subscription-display";
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+import { getApiErrorMessage } from "@/services/domains/booking/utils/booking-mappers";
 
 export function MarkInvoicePaidDrawer({
   invoice,
@@ -24,16 +26,24 @@ export function MarkInvoicePaidDrawer({
 }) {
   const [paymentMethodNote, setPaymentMethodNote] = useState("");
   const [externalPaymentRef, setExternalPaymentRef] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     setPaymentMethodNote("");
     setExternalPaymentRef("");
+    setError("");
   }, [invoice]);
 
   const { mutateAsync, isPending } = useMutateMarkInvoicePaid();
+  const dirty = !!invoice && !!(paymentMethodNote.trim() || externalPaymentRef.trim());
+  useUnsavedChanges(dirty);
+  const dismiss = () => {
+    if (!isPending && confirmNavigation(dirty)) onClose();
+  };
 
   const handleConfirm = async () => {
-    if (!invoice) return;
+    if (!invoice || isPending) return;
+    setError("");
     try {
       await mutateAsync({
         invoiceId: invoice.id,
@@ -43,8 +53,8 @@ export function MarkInvoicePaidDrawer({
         },
       });
       onClose();
-    } catch {
-      /* keep drawer open on failure */
+    } catch (cause) {
+      setError(getApiErrorMessage(cause, "ثبت پرداخت فاکتور ناموفق بود."));
     }
   };
 
@@ -52,7 +62,7 @@ export function MarkInvoicePaidDrawer({
     <Drawer
       open={!!invoice}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) dismiss();
       }}
       direction="right"
     >
@@ -109,11 +119,12 @@ export function MarkInvoicePaidDrawer({
         </div>
 
         <DrawerFooter className="border-t border-border">
+          {error && <p role="alert" className="text-sm text-error">{error}</p>}
           <div className="flex gap-2">
             <Button className="flex-1" isLoading={isPending} onClick={handleConfirm}>
               ثبت پرداخت و فعال‌سازی اشتراک
             </Button>
-            <Button variant="secondary" onClick={onClose} disabled={isPending}>
+            <Button variant="secondary" onClick={dismiss} disabled={isPending}>
               انصراف
             </Button>
           </div>

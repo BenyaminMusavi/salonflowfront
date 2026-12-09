@@ -4,6 +4,7 @@ import { useState } from "react";
 import BottomSheet from "@/shared/components/composites/bottom-sheet/BottomSheet";
 import { Button } from "@/shared/components/primitives/button/Button";
 import { Switch } from "@/shared/components/primitives/switch/Switch";
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
 import type { IScheduleDay } from "@/services/domains/salons/types/onboarding.type";
 import { cn } from "@/shared/utils/className";
 import { DashboardSelect } from "../../dashboard/_components/DashboardSelect";
@@ -68,6 +69,12 @@ export function OnboardingWeekEditor({
   const days = WEEK_DAYS.map((d) => toHours(schedule.find((x) => x.dayOfWeek === d.value)));
   const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState<IDayHours>(days[0]);
+  const editedDay = editing === null ? null : days[editing];
+  const dirty = editedDay !== null && (
+    draft.start !== editedDay.start || draft.end !== editedDay.end ||
+    draft.breakStart !== editedDay.breakStart || draft.breakEnd !== editedDay.breakEnd
+  );
+  useUnsavedChanges(dirty);
   const draftError = validateDayHours(draft);
 
   const commit = (next: IDayHours[]) => onChange(WEEK_DAYS.map((d, i) => toDay(d.value, next[i])));
@@ -106,7 +113,9 @@ export function OnboardingWeekEditor({
       </div>
       <p className="px-1 text-xs text-foreground-muted">روی هر روز بزنید تا ساعتش را عوض کنید.</p>
 
-      <BottomSheet open={editing != null} onClose={() => setEditing(null)}>
+      <BottomSheet open={editing != null} onClose={() => {
+        if (confirmNavigation(dirty)) setEditing(null);
+      }}>
         {editing != null ? (
           <div className="flex flex-col gap-4">
             <h3 className="text-base font-bold text-foreground">{WEEK_DAYS[editing].label}</h3>

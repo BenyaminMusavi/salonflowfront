@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("booking refreshes changed terms before allowing a second acceptance", async ({ page }) => {
+test("booking refreshes changed terms and retries a lost response with the same key", async ({ page }) => {
   const salon = "842bc9b1-5279-4cb6-8710-10f40b61a819";
   const branch = "34748b0b-624a-4080-ae83-a8a2fcb28fd2";
   const service = { offeringPublicId: "offering", servicePublicId: "service", name: "کوتاهی", durationMinutes: 30 };
   const tokensSent: string[] = [];
+  const keysSent: string[] = [];
   let previews = 0;
 
   await page.addInitScript(({ salon, branch, service }) => {
@@ -32,9 +33,12 @@ test("booking refreshes changed terms before allowing a second acceptance", asyn
     }
     if (pathname === "/api/booking/create") {
       tokensSent.push(route.request().postDataJSON().acceptedTermsToken);
-      return tokensSent.length === 1
-        ? route.fulfill({ status: 400, json: { errors: [{ field: "acceptedTermsToken", message: "changed" }] } })
-        : respond(salon);
+      keysSent.push(route.request().headers()["idempotency-key"]);
+      if (tokensSent.length === 1) {
+        return route.fulfill({ status: 400, json: { errors: [{ field: "acceptedTermsToken", message: "changed" }] } });
+      }
+      if (tokensSent.length === 2) return route.abort();
+      return respond(salon);
     }
     if (pathname.endsWith("/online-deposit")) return respond({ status: "not_required", depositPaid: false });
     if (pathname.endsWith("/unread-count")) return respond({ count: 0 });
@@ -53,6 +57,13 @@ test("booking refreshes changed terms before allowing a second acceptance", asyn
   expect(tokensSent).toEqual(["terms-1"]);
 
   await accept.click();
-  await expect(page.getByText("درخواست رزرو ثبت شد")).toBeVisible();
-  expect(tokensSent).toEqual(["terms-1", "terms-2"]);
+  await expect(page.getByText(/نتیجه ثبت نوبت مشخص نیست/)).toBeVisible();
+  await expect(accept).toBeEnabled();
+  await accept.click();
+  await expect(page).toHaveURL(`/reservation/${salon}`);
+  await page.reload();
+  await expect(page).toHaveURL(`/reservation/${salon}`);
+  expect(tokensSent).toEqual(["terms-1", "terms-2", "terms-2"]);
+  expect(keysSent[1]).toMatch(/^[0-9a-f-]{36}$/i);
+  expect(keysSent[2]).toBe(keysSent[1]);
 });

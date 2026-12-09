@@ -1,5 +1,7 @@
 "use client";
 
+import { useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { useEffect, useRef, useState } from "react";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { useSalonContextStore } from "@/services/salon-context-store/useSalonContextStore";
@@ -66,15 +68,7 @@ export default function SalonProfileView() {
 
   const dirty = !!form && !sameForm(form, baseline.current);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [dirty]);
+  useUnsavedChanges(dirty);
 
   const onSave = async () => {
     if (!form || !salonPublicId) return;

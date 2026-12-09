@@ -15,8 +15,9 @@ import { useEffect, useRef, useState } from "react";
 import { usePwaState } from "@/shared/pwa/installState";
 import { useTokenHydrated } from "@/shared/hooks/useTokenHydrated";
 import { getLoginHref } from "@/shared/utils/authRedirect";
-import { clearBookDraft } from "@/services/domains/booking/utils/bookDraft";
-import { BOOK_TOTAL_STEPS } from "../components/BookProgressHeader";
+import { clearBookDraft, getBookSubmission, type BookSubmission } from "@/services/domains/booking/utils/bookDraft";
+import { isAxiosError } from "axios";
+
 import { reportFunnelEvent } from "@/shared/seo/telemetry";
 
 interface UseBookConfirmParams {
@@ -66,6 +67,7 @@ export function useBookConfirm(params: UseBookConfirmParams) {
   const { mutateAsync: createBooking, isPending: isCreating } =
     useCreateBooking();
   const submitting = useRef(false);
+  const submission = useRef<BookSubmission | null>(null);
 
   const [preview, setPreview] = useState<{ key: string; terms: BookingTermsPreview } | null>(null);
   const { offline } = usePwaState();
@@ -143,12 +145,20 @@ export function useBookConfirm(params: UseBookConfirmParams) {
         await loadTerms(request);
         return;
       }
-      const res = await createBooking({ ...request, acceptedTermsToken: terms.termsToken });
+      const attempt = getBookSubmission(salonPublicId, JSON.stringify(request), submission.current);
+      submission.current = attempt;
+      const res = await createBooking({
+        ...request, acceptedTermsToken: terms.termsToken, idempotencyKey: attempt.idempotencyKey,
+      });
       if (res.data) reportFunnelEvent("booking_confirmed", res.data);
       clearBookDraft(salonPublicId);
       setCreatedId(res.data);
-      setStep(BOOK_TOTAL_STEPS);
+      router.replace(RouteAddress.RESERVATION.DETAILS(res.data));
     } catch (e) {
+      if (isAxiosError(e) && (!e.response || e.response.status >= 500 || e.response.status === 408)) {
+        setError("نتیجه ثبت نوبت مشخص نیست. دوباره تأیید کنید تا نتیجه همین درخواست بررسی شود.");
+        return;
+      }
       if (getApiFieldErrorMessage(e, "acceptedTermsToken")) {
         setError("شرایط رزرو تغییر کرده است. شرایط تازه را بررسی و دوباره تأیید کنید.");
         await loadTerms(request);

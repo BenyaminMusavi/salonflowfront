@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import BottomSheet from "@/shared/components/composites/bottom-sheet/BottomSheet";
@@ -68,6 +70,28 @@ export function CommissionPlans({
   const [tips, setTips] = useState(false);
 
   const open = plans.find((p) => p.id === openId) ?? null;
+  const planDirty = creating && newName.trim() !== "";
+  const ruleDirty = !!open && (scope !== CommissionScope.SalonDefault || targetId !== "" ||
+    calc !== CommissionCalculationType.Percentage || value !== null || tips);
+  useUnsavedChanges(planDirty || ruleDirty);
+
+  const resetRule = () => {
+    setScope(CommissionScope.SalonDefault);
+    setTargetId("");
+    setCalc(CommissionCalculationType.Percentage);
+    setValue(null);
+    setTips(false);
+  };
+  const dismissPlan = () => {
+    if (mutate.createPlan.isPending || !confirmNavigation(planDirty)) return;
+    setNewName("");
+    setCreating(false);
+  };
+  const dismissRules = () => {
+    if (mutate.createRule.isPending || !confirmNavigation(ruleDirty)) return;
+    resetRule();
+    setOpenId(null);
+  };
 
   const ruleLabel = (r: ICommissionRule) => {
     const who =
@@ -120,8 +144,7 @@ export function CommissionPlans({
           serviceTypeId: scope === CommissionScope.ServiceType ? Number(targetId) : null,
         },
       });
-      setValue(null);
-      setTargetId("");
+      resetRule();
       onToast({ type: "success", message: "سهم ثبت شد." });
     } catch (err) {
       onToast({ type: "error", message: getApiErrorMessage(err, "ثبت سهم ناموفق بود.") });
@@ -133,6 +156,7 @@ export function CommissionPlans({
     try {
       if (confirm.kind === "plan") {
         await mutate.deletePlan.mutateAsync(confirm.plan.id);
+        resetRule();
         setOpenId(null);
       } else {
         await mutate.deleteRule.mutateAsync({ planId: confirm.planId, ruleId: confirm.rule.id });
@@ -179,7 +203,7 @@ export function CommissionPlans({
         </div>
       )}
 
-      <BottomSheet open={creating} onClose={() => setCreating(false)}>
+      <BottomSheet open={creating} onClose={dismissPlan}>
         <div className="flex flex-col gap-4">
           <h3 className="text-base font-bold text-foreground">طرح جدید</h3>
           <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="مثلاً طرح پایه" className="rounded-[12px]" autoFocus />
@@ -189,7 +213,7 @@ export function CommissionPlans({
         </div>
       </BottomSheet>
 
-      <BottomSheet open={!!open} onClose={() => setOpenId(null)}>
+      <BottomSheet open={!!open} onClose={dismissRules}>
         {open ? (
           <div className="flex max-h-[75vh] flex-col gap-4 overflow-y-auto pb-2">
             <div className="flex items-center justify-between gap-3">

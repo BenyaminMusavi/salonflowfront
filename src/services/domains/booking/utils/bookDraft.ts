@@ -2,6 +2,7 @@ import {
   IBranchService,
   IStaffAvailability,
 } from "@/services/domains/salons/types/booking-browse.type";
+import { v4 as uuid } from "uuid";
 
 // v4: 4-step flow (services → staff → date+time → confirm with the invoice). Older drafts
 // used other step orders, so their step numbers would land on the wrong screen — discarded.
@@ -30,6 +31,28 @@ export interface IBookWizardDraft {
 
 function storageKey(salonPublicId: string) {
   return `salonflow:book-draft:v${DRAFT_VERSION}:${salonPublicId}`;
+}
+
+export type BookSubmission = { selection: string; idempotencyKey: string };
+
+function submissionKey(salonPublicId: string) {
+  return `salonflow:book-draft:attempt:${salonPublicId}`;
+}
+
+export function getBookSubmission(
+  salonPublicId: string, selection: string, previous: BookSubmission | null,
+): BookSubmission {
+  if (previous?.selection === selection) return previous;
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(submissionKey(salonPublicId)) ?? "null") as BookSubmission | null;
+    if (stored?.selection === selection && typeof stored.idempotencyKey === "string") return stored;
+  } catch {}
+
+  const next = { selection, idempotencyKey: uuid() };
+  try {
+    sessionStorage.setItem(submissionKey(salonPublicId), JSON.stringify(next));
+  } catch {}
+  return next;
 }
 
 export function loadBookDraft(
@@ -67,6 +90,7 @@ export function clearBookDraft(salonPublicId: string | undefined): void {
   if (!salonPublicId || typeof window === "undefined") return;
   try {
     sessionStorage.removeItem(storageKey(salonPublicId));
+    sessionStorage.removeItem(submissionKey(salonPublicId));
   } catch {
     // ignore
   }

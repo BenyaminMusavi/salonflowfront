@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { useSearchParams } from "next/navigation";
+import { useAuthPhoneStore } from "@/services/authentication-store/useAuthPhoneStore";
 import { Button } from "@/shared/components/primitives/button/Button";
 import { useMutateSendOtp } from "@/services/domains/auth/hooks/useMutateSendOtp";
 import { useMutateForgetPassword } from "@/services/domains/auth/hooks/useMutateForgetPassword";
@@ -9,7 +9,7 @@ const RESEND_TIME = 120; // seconds
 
 /**
  * `purpose="reset-password"` resends through forget-password instead of send-otp.
- * `phone` overrides the `?phone=` query (reset-password keeps the phone out of the URL).
+ * Reset-password uses the phone from its own in-memory flow.
  */
 export default function OtpResendButton({
   purpose = "login",
@@ -20,8 +20,8 @@ export default function OtpResendButton({
 }) {
   const [timeLeft, setTimeLeft] = React.useState(RESEND_TIME);
   const [error, setError] = React.useState("");
-  const searchParams = useSearchParams();
-  const phone = phoneProp ?? searchParams.get("phone");
+  const loginPhone = useAuthPhoneStore((state) => state.challengePhone);
+  const phone = purpose === "reset-password" ? phoneProp : loginPhone;
   const sendOtp = useMutateSendOtp();
   const forgetPassword = useMutateForgetPassword();
   const { mutateAsync, isPending } =

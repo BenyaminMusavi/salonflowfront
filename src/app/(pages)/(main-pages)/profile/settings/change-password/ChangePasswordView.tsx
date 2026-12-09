@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmNavigation } from "@/shared/hooks/useUnsavedChanges";
+
 import React from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "@phosphor-icons/react";
@@ -44,7 +46,7 @@ const ChangePasswordView = () => {
       <div className="flex items-center gap-x-3">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => { if (confirmNavigation()) router.replace(RouteAddress.PROFILE.SETTINGS); }}
           className="flex h-10 w-10 items-center justify-center rounded-full bg-surface"
           aria-label="بازگشت"
         >

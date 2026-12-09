@@ -47,7 +47,8 @@ class BookingService {
         notes: request.notes ?? undefined,
         services: request.services,
         acceptedTermsToken: request.acceptedTermsToken,
-      }
+      },
+      { headers: { "Idempotency-Key": request.idempotencyKey } }
     );
   }
 }

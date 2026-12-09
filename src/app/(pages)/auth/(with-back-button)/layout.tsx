@@ -1,12 +1,22 @@
 "use client";
 import React from "react";
-import { ArrowRight } from "@phosphor-icons/react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
+import { usePathname } from "next/navigation";
 import Hydration from "@/shared/components/Hydration";
 import { useSmartBack } from "@/shared/hooks";
 import { RouteAddress } from "@/shared/data/routeAddress";
 
 const AuthLayout = ({ children }: { children: React.ReactNode }) => {
-  const goBack = useSmartBack(RouteAddress.HOME.BASE);
+  const pathname = usePathname();
+  const auth = RouteAddress.AUTH;
+  const parent = pathname === auth.OTP.BASE || pathname === auth.PASSWORD.BASE
+    ? auth.LOGIN.BASE
+    : pathname === auth.RESET_PASSWORD.BASE
+      ? auth.PASSWORD.BASE
+      : pathname === auth.RESET_PASSWORD.VERIFY || pathname === auth.RESET_PASSWORD.NEW_PASSWORD
+        ? auth.RESET_PASSWORD.BASE
+        : RouteAddress.HOME.BASE;
+  const goBack = useSmartBack(parent);
 
   return (
     <Hydration>
@@ -25,9 +35,9 @@ const AuthLayout = ({ children }: { children: React.ReactNode }) => {
               type="button"
               onClick={goBack}
               aria-label="بازگشت"
-              className="rounded-full p-2 text-foreground hover:bg-surface-tertiary transition-colors"
+              className="grid size-11 place-items-center rounded-full text-foreground hover:bg-surface-tertiary transition-colors"
             >
-              <ArrowRight size={20} />
+              <ArrowRightIcon size={20} />
             </button>
             <div />
           </div>

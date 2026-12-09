@@ -37,7 +37,7 @@ export default function SalonNotFoundFallback() {
 
   return (
     <div className="-mt-20 flex flex-col pb-32">
-      <TopNavigation fallbackHref={RouteAddress.HOME.BASE} variant="overlay" />
+      <TopNavigation fallbackHref={RouteAddress.SEARCH.BASE} variant="overlay" />
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center">
         <MagnifyingGlassIcon size={48} weight="bold" className="text-foreground-muted" />
         <h1 className="text-lg font-bold text-foreground">سالن پیدا نشد</h1>

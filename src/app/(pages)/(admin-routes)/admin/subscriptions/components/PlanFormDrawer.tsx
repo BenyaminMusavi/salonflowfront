@@ -20,6 +20,7 @@ import {
   tomanToRial,
 } from "@/services/domains/subscriptions/utils/subscription-display";
 import { getApiErrorMessage } from "@/services/domains/booking/utils/booking-mappers";
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
 
 /** null target = create mode; a plan = edit mode. The admin types Toman; the API stores RIALS. */
 export function PlanFormDrawer({
@@ -49,6 +50,14 @@ export function PlanFormDrawer({
   }, [open, target]);
 
   const { mutateAsync: save, isPending } = useMutateSaveAdminPlan();
+  const dirty = name !== (target?.name ?? "") ||
+    description !== (target?.description ?? "") ||
+    durationMonths !== (target ? String(target.durationMonths) : "") ||
+    priceToman !== (target ? rialToToman(target.price) : null);
+  useUnsavedChanges(open && dirty);
+  const dismiss = () => {
+    if (!isPending && (!dirty || confirmNavigation())) onClose();
+  };
 
   const handleConfirm = async () => {
     setError("");
@@ -83,7 +92,7 @@ export function PlanFormDrawer({
   };
 
   return (
-    <Drawer open={open} onOpenChange={(next) => !next && onClose()} direction="right">
+    <Drawer open={open} onOpenChange={(next) => !next && dismiss()} direction="right">
       <DrawerContent showHandle={false} className="w-full sm:max-w-sm">
         <DrawerHeader className="border-b border-border text-right">
           <DrawerTitle className="text-base">{isEdit ? "ویرایش طرح" : "طرح جدید"}</DrawerTitle>
@@ -142,7 +151,7 @@ export function PlanFormDrawer({
             <Button className="flex-1" isLoading={isPending} onClick={handleConfirm}>
               {isEdit ? "ذخیره تغییرات" : "ایجاد طرح"}
             </Button>
-            <Button variant="secondary" onClick={onClose} disabled={isPending}>
+            <Button variant="secondary" onClick={dismiss} disabled={isPending}>
               انصراف
             </Button>
           </div>

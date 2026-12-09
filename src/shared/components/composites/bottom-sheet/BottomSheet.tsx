@@ -29,7 +29,7 @@ export default function BottomSheet({ open, onClose, children }: IProps) {
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !mounted) return;
     const id = Symbol("sheet");
     openSheets.push(id);
     const panel = panelRef.current;
@@ -44,7 +44,10 @@ export default function BottomSheet({ open, onClose, children }: IProps) {
 
     const handler = (e: KeyboardEvent) => {
       if (openSheets[openSheets.length - 1] !== id) return;
+      if (e.defaultPrevented) return;
+      if (e.target instanceof Element && !panel?.contains(e.target) && e.target.closest('[role="dialog"]')) return;
       if (e.key === "Escape") {
+        if (e.target instanceof Node && e.target !== document.body && !panel?.contains(e.target)) return;
         e.preventDefault();
         onCloseRef.current();
         return;
@@ -74,7 +77,7 @@ export default function BottomSheet({ open, onClose, children }: IProps) {
       openSheets.splice(openSheets.indexOf(id), 1);
       if (previous && document.contains(previous)) previous.focus();
     };
-  }, [open]);
+  }, [open, mounted]);
 
   if (!mounted) return null;
 

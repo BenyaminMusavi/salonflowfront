@@ -76,7 +76,7 @@ const SetPasswordFormProvider = ({ children }: { children: ReactNode }) => {
       }
       // The header / profile read the name from /api/auth/me.
       await queryClient.invalidateQueries({ queryKey: [AUTH_QUERY_KEY] });
-      router.push(resolvePostLoginRedirect());
+      router.replace(resolvePostLoginRedirect());
     } catch (e) {
       handleFormError(setError, setGeneralError)(e);
     }

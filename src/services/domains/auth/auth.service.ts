@@ -87,10 +87,15 @@ class AuthService {
     );
   }
 
-  async logout(data: ILogoutRequest) {
+  async logout(data: ILogoutRequest, accessToken: string) {
     return await axiosInstance.post<unknown, void>(
       API_ADDRESS.AUTH.LOGOUT,
-      data
+      data,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        skipAuthRetry: true,
+        skipSalonContext: true,
+      }
     );
   }
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import staffService from "@/services/domains/staff/staff.service";
@@ -45,16 +47,19 @@ export function HourlyLeaveEditor({ staffPublicId, onToast }: {
   const policy = useQuery({ queryKey: policyKey, queryFn: () => staffService.getHourlyLeavePolicy(), enabled: !!salonId && !!staffPublicId });
   const canManage = policy.data?.data?.canManage === true;
   const [draft, setDraft] = useState<ReturnType<typeof blank> | null>(null);
+  const [initialDraft, setInitialDraft] = useState<ReturnType<typeof blank> | null>(null);
   const [saving, setSaving] = useState(false);
   const [conflicts, setConflicts] = useState<IScheduleConflict[]>([]);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(initialDraft);
+  useUnsavedChanges(dirty);
 
   const open = (block?: IStaffTimeBlock) => {
     setConflicts([]);
     setConfirmCancel(false);
     const allDay = !!block && isAllDayBlock(block);
     const lastDate = block ? (allDay ? addDaysYmd(utcToSalonYmd(block.end), -1) : utcToSalonYmd(block.end)) : "";
-    setDraft(block ? {
+    const next = block ? {
       id: block.publicId,
       date: utcToSalonYmd(block.start),
       endDate: lastDate === utcToSalonYmd(block.start) ? "" : lastDate,
@@ -62,7 +67,9 @@ export function HourlyLeaveEditor({ staffPublicId, onToast }: {
       start: utcToSalonTime(block.start).slice(0, 5),
       end: utcToSalonTime(block.end).slice(0, 5),
       note: block.note ?? "",
-    } : blank());
+    } : blank();
+    setInitialDraft(next);
+    setDraft(next);
   };
 
   const valid = !!draft?.date && (draft.allDay
@@ -180,7 +187,9 @@ export function HourlyLeaveEditor({ staffPublicId, onToast }: {
           )}
         </div>
       ))}
-      <BottomSheet open={!!draft} onClose={() => { if (!saving) setDraft(null); }}>
+      <BottomSheet open={!!draft} onClose={() => {
+        if (!saving && (!dirty || confirmNavigation())) setDraft(null);
+      }}>
         {draft && (
           <div className="flex flex-col gap-3">
             <h3 className="text-base font-bold">{title}</h3>

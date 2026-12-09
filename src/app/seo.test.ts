@@ -121,13 +121,15 @@ describe("site metadata", () => {
       source: "/:path*",
       headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
     }]);
-    expect(await config.redirects?.()).toEqual([]);
+    const redirects = await config.redirects?.();
+    expect(redirects?.filter(({ destination }) => !/^\/(?!\/)/.test(destination))).toEqual([]);
     expect(stagingRobots()).toEqual({ rules: { userAgent: "*", disallow: "/" } });
     await expect(stagingSitemap()).resolves.toEqual([]);
   });
 
   it("redirects only the known www alias to the configured canonical origin", async () => {
-    expect(await nextConfig.redirects?.()).toEqual([{
+    const redirects = await nextConfig.redirects?.();
+    expect(redirects?.filter(({ destination }) => !/^\/(?!\/)/.test(destination))).toEqual([{
       source: "/:path*",
       has: [{ type: "host", value: "www\\.saffa\\.ir" }],
       destination: `${SITE_URL}/:path*`,

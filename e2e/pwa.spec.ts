@@ -70,6 +70,35 @@ test("Chromium reports a valid installable app in a regular profile", async ({ b
   }
 });
 
+test("the installed desktop app opens a deep link in standalone mode and can return", async ({ baseURL }, testInfo) => {
+  test.skip(testInfo.project.name !== "msedge" || process.env.SAFFA_E2E_INSTALLED_PWA !== "1", "Requires Chromium app installation support");
+  const context = await chromium.launchPersistentContext("", { channel: "chrome" });
+  try {
+    const page = context.pages()[0] ?? await context.newPage();
+    const installUrl = new URL("/install", baseURL).href;
+    const manifestId = new URL("/", baseURL).href;
+    const deepLink = new URL("/auth/login", baseURL).href;
+    await page.goto(installUrl);
+    const session = await context.newCDPSession(page);
+    await session.send("PWA.install", { manifestId, installUrlOrBundleUrl: installUrl });
+    try {
+      await session.send("PWA.changeAppUserSettings", { manifestId, displayMode: "standalone" });
+      const [app] = await Promise.all([
+        context.waitForEvent("page"),
+        session.send("PWA.launch", { manifestId, url: deepLink }),
+      ]);
+      await expect(app).toHaveURL(deepLink);
+      await expect.poll(() => app.evaluate(() => matchMedia("(display-mode: standalone)").matches)).toBe(true);
+      await app.getByRole("button", { name: "بازگشت", exact: true }).click();
+      await expect(app).toHaveURL(manifestId);
+    } finally {
+      await session.send("PWA.uninstall", { manifestId });
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 for (const outcome of ["accepted", "dismissed"] as const) {
   test(`a deferred prompt is consumed once when ${outcome}`, async ({ page }) => {
     await page.goto("/install");

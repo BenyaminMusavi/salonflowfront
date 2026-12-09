@@ -1,0 +1,13 @@
+{
+  "id": "e166d7ea-f11a-4566-b38f-7545518cb985",
+  "salonId": 701,
+  "username": "public-salon-fixture",
+  "name": "سالن نمونه آزمون",
+  "description": "اطلاعات نمونه برای آزمون صفحه عمومی سالن.",
+  "rating": null,
+  "reviewCount": 0,
+  "branches": [],
+  "services": [],
+  "workingHours": [],
+  "gallery": []
+}

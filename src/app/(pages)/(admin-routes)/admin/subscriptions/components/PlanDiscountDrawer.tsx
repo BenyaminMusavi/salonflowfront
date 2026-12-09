@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { useEffect, useState } from "react";
 import {
   Drawer,
@@ -41,6 +43,10 @@ export function PlanDiscountDrawer({
   const [durationDays, setDurationDays] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [error, setError] = useState("");
+  const initialDuration = current?.endsAt
+    ? String(Math.round((Date.parse(current.endsAt) - Date.parse(current.startsAt)) / DAY_MS))
+    : "";
+  const initialStart = current && !current.isEffectiveNow ? utcToSalonYmd(current.startsAt) : "";
 
   useEffect(() => {
     if (!plan) return;
@@ -48,19 +54,21 @@ export function PlanDiscountDrawer({
     const d = plan.discount;
     setName(d?.name ?? "");
     setPercent(d ? String(d.percent) : "");
-    setDurationDays(
-      d?.endsAt
-        ? String(Math.round((Date.parse(d.endsAt) - Date.parse(d.startsAt)) / DAY_MS))
-        : ""
-    );
+    setDurationDays(initialDuration);
     // A running discount restarts "now" when re-saved; only a scheduled one keeps its start day.
-    setStartsAt(d && !d.isEffectiveNow ? utcToSalonYmd(d.startsAt) : "");
-  }, [plan]);
+    setStartsAt(initialStart);
+  }, [plan, initialDuration, initialStart]);
 
   const { mutateAsync: setDiscount, isPending: isSaving } = useMutateSetAdminPlanDiscount();
   const { mutateAsync: removeDiscount, isPending: isRemoving } =
     useMutateRemoveAdminPlanDiscount();
   const isPending = isSaving || isRemoving;
+  const dirty = name !== (current?.name ?? "") || percent !== (current ? String(current.percent) : "") ||
+    durationDays !== initialDuration || startsAt !== initialStart;
+  useUnsavedChanges(open && dirty);
+  const dismiss = () => {
+    if (!isPending && confirmNavigation(dirty)) onClose();
+  };
 
   const handleSave = async () => {
     if (!plan) return;
@@ -109,7 +117,7 @@ export function PlanDiscountDrawer({
   };
 
   return (
-    <Drawer open={open} onOpenChange={(next) => !next && onClose()} direction="right">
+    <Drawer open={open} onOpenChange={(next) => !next && dismiss()} direction="right">
       <DrawerContent showHandle={false} className="w-full sm:max-w-sm">
         <DrawerHeader className="border-b border-border text-right">
           <DrawerTitle className="text-base">تخفیف طرح «{plan?.name}»</DrawerTitle>
@@ -185,7 +193,7 @@ export function PlanDiscountDrawer({
               <Button className="flex-1" isLoading={isSaving} disabled={isPending} onClick={handleSave}>
                 {current ? "جایگزینی تخفیف" : "ثبت تخفیف"}
               </Button>
-              <Button variant="secondary" onClick={onClose} disabled={isPending}>
+              <Button variant="secondary" onClick={dismiss} disabled={isPending}>
                 انصراف
               </Button>
             </div>

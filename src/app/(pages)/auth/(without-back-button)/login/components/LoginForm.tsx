@@ -35,7 +35,8 @@ function LoginForm() {
     setPhone(phone);
     try {
       await sendOtp.mutateAsync({ phone });
-      router.push(`${RouteAddress.AUTH.OTP.BASE}?phone=${encodeURIComponent(phone)}`);
+      useAuthPhoneStore.getState().setChallengePhone(phone);
+      router.push(RouteAddress.AUTH.OTP.BASE);
     } catch (err) {
       setGeneralError(getApiErrorMessage(err, "ارسال کد ناموفق بود."));
     }

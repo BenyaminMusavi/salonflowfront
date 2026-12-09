@@ -57,7 +57,7 @@ export interface BookingTermsPreview {
   }[] | null;
 }
 
-export type AcceptedBookingRequest = CreateBookingRequest & { acceptedTermsToken: string };
+export type AcceptedBookingRequest = CreateBookingRequest & { acceptedTermsToken: string; idempotencyKey?: string };
 
 export type AvailableSlotsResponse = TimeSlotDto[];
 /** Appointment.PublicId (Guid) */

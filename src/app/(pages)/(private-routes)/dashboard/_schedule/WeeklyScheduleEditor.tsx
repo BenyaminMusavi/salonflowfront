@@ -1,5 +1,7 @@
 "use client";
 
+import { useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { RouteAddress } from "@/shared/data/routeAddress";
@@ -119,6 +121,7 @@ export function WeeklyScheduleEditor({
   }, [serverDays]);
 
   const dirty = days.some((d, i) => !same(d, serverDays[i]));
+  useUnsavedChanges(dirty);
   const draftError = validateWorkRanges(draft);
 
   const openDay = (i: number) => {

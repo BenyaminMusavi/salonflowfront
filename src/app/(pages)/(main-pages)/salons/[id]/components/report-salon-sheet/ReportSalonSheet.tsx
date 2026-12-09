@@ -9,6 +9,7 @@ import { getApiErrorMessage } from "@/services/domains/booking/utils/booking-map
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
 import { getLoginHref } from "@/shared/utils/authRedirect";
 import { cn } from "@/shared/utils/className";
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
 
 const REASONS: { value: SalonReportReason; label: string }[] = [
   { value: SalonReportReason.Misconduct, label: "سوءرفتار" },
@@ -40,6 +41,9 @@ export default function ReportSalonSheet({
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const dirty = open && !done &&
+    (reason !== SalonReportReason.Misconduct || description.trim() !== "");
+  useUnsavedChanges(dirty);
 
   const reset = () => {
     setReason(SalonReportReason.Misconduct);
@@ -49,6 +53,7 @@ export default function ReportSalonSheet({
   };
 
   const handleClose = () => {
+    if (isPending || !confirmNavigation(dirty)) return;
     reset();
     onClose();
   };
@@ -56,7 +61,7 @@ export default function ReportSalonSheet({
   const handleSubmit = async () => {
     setError("");
     if (!isLoggedIn) {
-      router.push(getLoginHref(window.location.pathname));
+      if (confirmNavigation(dirty)) router.push(getLoginHref(window.location.pathname + window.location.search));
       return;
     }
     try {

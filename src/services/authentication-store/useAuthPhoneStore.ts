@@ -4,6 +4,8 @@ import { create } from "zustand";
 
 interface IAuthPhoneState {
   phone: string;
+  challengePhone: string;
+  setChallengePhone: (phone: string) => void;
   setPhone: (phone: string) => void;
 }
 
@@ -13,5 +15,7 @@ interface IAuthPhoneState {
  */
 export const useAuthPhoneStore = create<IAuthPhoneState>((set) => ({
   phone: "",
+  challengePhone: "",
+  setChallengePhone: (challengePhone) => set({ challengePhone }),
   setPhone: (phone) => set({ phone }),
 }));

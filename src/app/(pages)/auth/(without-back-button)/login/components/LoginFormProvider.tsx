@@ -49,7 +49,7 @@ const LoginFormProvider = ({ children }: IProps) => {
       clearSalon();
       setAccessToken(res.data, true);
       // Login JWT is always customer/global; memberships hydrate via GET /api/auth/me.
-      router.push(resolvePostLoginRedirect());
+      router.replace(resolvePostLoginRedirect());
     } catch (e) {
       // The backend never says whether a phone has an account (no enumeration), so a 401 is
       // worded for both cases; LoginForm then offers the SMS code for this phone.

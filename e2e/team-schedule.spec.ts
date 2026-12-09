@@ -29,7 +29,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await page.route("**/api/**", async (route) => {
       const { pathname, searchParams } = new URL(route.request().url());
       const respond = (data: unknown) => route.fulfill({ json: { data } });
-      if (pathname === "/api/auth/me") return respond({ firstName: "مریم", memberships: [membership] });
+      if (pathname === "/api/auth/me") return respond({ userId: 1, firstName: "مریم", memberships: [membership] });
       if (pathname.endsWith(`/salons/${salonPublicId}`)) return respond({ id: salonPublicId, name: membership.salonName });
       if (pathname.endsWith("/schedules/team")) {
         const date = searchParams.get("from");
@@ -60,6 +60,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       }
       if (pathname.endsWith("/schedules/salon-weekly")) return respond({ isConfigured: false, days: [] });
       if (pathname.endsWith("/schedules/history")) return respond({ entries: [], nextBeforeId: null });
+      if (pathname.endsWith("/salon-details")) return route.fulfill({ status: 404, json: { message: "Not found" } });
       if (pathname.endsWith("/unread-count")) return respond({ count: 0 });
       return respond([]);
     });
@@ -69,11 +70,45 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(calendar.getByRole("button", { name: "هفتگی", exact: true })).toHaveAttribute("aria-pressed", "true");
     await calendar.getByRole("button", { name: "روزانه", exact: true }).click();
     await calendar.getByRole("combobox", { name: "فیلتر پرسنل" }).selectOption(staffPublicId);
-    await expect(calendar.getByRole("link", { name: /مشتری نمونه/ })).toBeVisible();
+    await calendar.getByRole("button", { name: "بازه بعد" }).click();
+    const selectedPeriod = await calendar.locator("[aria-live='polite']").innerText();
+    await calendar.getByRole("link", { name: /مشتری نمونه/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/dashboard/schedules/appointment/${appointmentId}`));
+    await page.getByRole("button", { name: "بستن", exact: true }).click();
+    await expect(page).toHaveURL("/dashboard/schedules");
+    await expect(calendar.getByRole("button", { name: "روزانه", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(calendar.getByRole("combobox", { name: "فیلتر پرسنل" })).toHaveValue(staffPublicId);
+    await expect(calendar.locator("[aria-live='polite']")).toHaveText(selectedPeriod);
+    await page.reload();
+    await expect(calendar.getByRole("button", { name: "روزانه", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(calendar.getByRole("combobox", { name: "فیلتر پرسنل" })).toHaveValue(staffPublicId);
+    await expect(calendar.locator("[aria-live='polite']")).toHaveText(selectedPeriod);
     await calendar.getByRole("button", { name: "ماهانه", exact: true }).click();
     await expect(calendar.getByRole("button", { name: "ماهانه", exact: true })).toHaveAttribute("aria-pressed", "true");
 
-    await page.getByRole("button", { name: "افزودن ساعات موقت" }).click();
+    const addTemporaryHours = page.getByRole("button", { name: "افزودن ساعات موقت" });
+    const cancelTemporaryHours = page.getByRole("button", { name: "انصراف", exact: true });
+    const saveTemporaryHours = page.getByRole("button", { name: "ذخیره ساعات موقت" });
+    await addTemporaryHours.click();
+    let cleanPrompts = 0;
+    const rejectCleanPrompt = async (dialog: import("@playwright/test").Dialog) => {
+      cleanPrompts += 1;
+      await dialog.dismiss();
+    };
+    page.on("dialog", rejectCleanPrompt);
+    await cancelTemporaryHours.click();
+    page.off("dialog", rejectCleanPrompt);
+    await expect(saveTemporaryHours).toHaveCount(0);
+    expect(cleanPrompts).toBe(0);
+
+    await addTemporaryHours.click();
+    await page.getByLabel("شروع", { exact: true }).last().fill("11:00");
+    const discardPrompt = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.message()).toContain("تغییرات شما ذخیره نشده‌اند");
+      await dialog.dismiss();
+    });
+    await Promise.all([discardPrompt, cancelTemporaryHours.click()]);
+    await expect(page.getByLabel("شروع", { exact: true }).last()).toHaveValue("11:00");
     await page.getByRole("button", { name: "ذخیره ساعات موقت" }).click();
     await expect(page.getByText(/مشتری متداخل/)).toBeVisible();
     expect(writes).toBe(0);

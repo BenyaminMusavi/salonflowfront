@@ -1,5 +1,7 @@
 "use client";
 
+import { useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { useEffect, useMemo, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { Button } from "@/shared/components/primitives/button/Button";
@@ -75,6 +77,7 @@ export function StaffServicesTab({
   const [rows, setRows] = useState<Row[]>([]);
   useEffect(() => setRows(serverRows), [serverRows]);
   const dirty = rows.some((r, i) => serverRows[i] && !sameRow(r, serverRows[i]));
+  useUnsavedChanges(dirty);
   const update = (i: number, patch: Partial<Row>) =>
     setRows((prev) => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 

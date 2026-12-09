@@ -1,5 +1,19 @@
 import { expect, test } from "@playwright/test";
 
+test("the internal login back button returns to Saffa after an external entry", async ({ page, baseURL }) => {
+  const external = "https://external.example/";
+  const login = new URL("/auth/login", baseURL).href;
+  await page.route(external, (route) => route.fulfill({
+    contentType: "text/html",
+    body: `<a href="${login}">Open Saffa</a>`,
+  }));
+  await page.goto(external);
+  await page.getByRole("link", { name: "Open Saffa" }).click();
+  await expect(page).toHaveURL("/auth/login");
+  await page.getByRole("button", { name: "بازگشت", exact: true }).click();
+  await expect(page).toHaveURL("/");
+});
+
 const PHONE_LABEL = "شماره موبایل";
 const PASSWORD_LABEL = "رمز عبور";
 const SUBMIT_NAME = /ورود به حساب کاربری/;
@@ -18,7 +32,10 @@ test.describe("Login or sign-up with an SMS code", () => {
     await page.getByRole("button", { name: /دریافت کد تأیید/ }).click();
 
     await page.waitForURL((url) => url.pathname === "/auth/otp");
+    expect(new URL(page.url()).searchParams.has("phone")).toBe(false);
     expect(sent).toBe("09123456789");
+    await page.reload();
+    await expect(page).toHaveURL("/auth/login");
   });
 
   test("old /auth/register links land on the same page, keeping the callback", async ({ page }) => {
@@ -50,7 +67,7 @@ test.describe("Login with password (/auth/password)", () => {
     expect(calls).toBe(0);
   });
 
-  test("logs in successfully and leaves the login page", async ({ page }) => {
+  test("logs in successfully and returns to a valid callback", async ({ page }) => {
     await page.route(LOGIN_ENDPOINT, (route) =>
       route.fulfill({
         status: 200,
@@ -58,12 +75,12 @@ test.describe("Login with password (/auth/password)", () => {
       })
     );
 
-    await page.goto("/auth/password");
+    await page.goto("/auth/password?callback=%2Finstall");
     await page.getByLabel(PHONE_LABEL).fill("09123456789");
     await page.getByLabel(PASSWORD_LABEL).fill("CorrectHorseBattery1");
     await page.getByRole("button", { name: SUBMIT_NAME }).click();
 
-    await page.waitForURL((url) => !url.pathname.startsWith("/auth/password"));
+    await expect(page).toHaveURL("/install");
 
     const stored = await page.evaluate(() =>
       window.localStorage.getItem("salon_flow_token_state")

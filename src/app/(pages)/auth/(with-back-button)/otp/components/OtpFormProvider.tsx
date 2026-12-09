@@ -1,7 +1,7 @@
 "use client";
 
-import { ReactNode, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { ReactNode, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -15,6 +15,7 @@ import { handleFormError } from "@/shared/utils/handleFormError";
 import { FormLoadingProvider } from "@/shared/contexts/FormLoadingContext";
 import { resolvePostLoginRedirect } from "@/shared/utils/authRedirect";
 import { RouteAddress } from "@/shared/data/routeAddress";
+import { useAuthPhoneStore } from "@/services/authentication-store/useAuthPhoneStore";
 import authService from "@/services/domains/auth/auth.service";
 
 // ---------- PROVIDER ----------
@@ -35,11 +36,15 @@ const OtpFormProvider = ({ children }: IProps) => {
   const { setError, handleSubmit } = methods;
   const [generalError, setGeneralError] = useState("");
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const phone = searchParams.get("phone");
+  const phone = useAuthPhoneStore((state) => state.challengePhone);
+  const [verified, setVerified] = useState(false);
   const { mutateAsync, isPending } = useMutateVerifyOtp();
   const setToken = useTokenStore((s) => s.setToken);
   const clearSalon = useSalonContextStore((s) => s.clearAll);
+
+  useEffect(() => {
+    if (!phone && !verified) router.replace(RouteAddress.AUTH.LOGIN.BASE);
+  }, [phone, verified, router]);
 
   const onSubmit = async (data: TOtpFormSchema) => {
     if (!phone) {
@@ -53,6 +58,8 @@ const OtpFormProvider = ({ children }: IProps) => {
         code: data.otp,
         acceptedTerms: data.acceptedTerms,
       });
+      setVerified(true);
+      useAuthPhoneStore.getState().setChallengePhone("");
       clearSalon();
       setToken(res.data, true);
       // The SMS code is the normal way in now, so a password is optional. The only thing asked
@@ -64,13 +71,15 @@ const OtpFormProvider = ({ children }: IProps) => {
       } catch {
         // Logged in either way; don't block on a failed profile read.
       }
-      router.push(needsName ? RouteAddress.AUTH.SET_PASSWORD.BASE : resolvePostLoginRedirect());
+      router.replace(needsName ? RouteAddress.AUTH.SET_PASSWORD.BASE : resolvePostLoginRedirect());
     } catch (e) {
       handleFormError(setError, setGeneralError, {
         acceptedterms: "acceptedTerms",
       })(e);
     }
   };
+
+  if (!phone || verified) return null;
 
   return (
     <FormLoadingProvider isLoading={isPending}>

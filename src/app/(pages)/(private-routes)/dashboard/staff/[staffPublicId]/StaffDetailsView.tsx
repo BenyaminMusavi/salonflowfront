@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmNavigation } from "@/shared/hooks/useUnsavedChanges";
+
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { DotsThreeIcon } from "@phosphor-icons/react";
@@ -237,7 +239,7 @@ export default function StaffDetailsView() {
 
       <div className="flex gap-1 rounded-full bg-background-secondary p-1">
         {TABS.map((t) => (
-          <button key={t.id} type="button" className={segment(tab === t.id)} onClick={() => setTab(t.id)}>
+          <button key={t.id} type="button" className={segment(tab === t.id)} onClick={() => { if (tab !== t.id && confirmNavigation()) setTab(t.id); }}>
             {t.label}
           </button>
         ))}

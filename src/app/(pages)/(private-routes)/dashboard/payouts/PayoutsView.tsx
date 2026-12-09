@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import BottomSheet from "@/shared/components/composites/bottom-sheet/BottomSheet";
@@ -82,6 +84,7 @@ export default function PayoutsView() {
   const [toast, setToast] = useState<DashboardToastState>(null);
   const [payoutFor, setPayoutFor] = useState<IPayoutOverviewRow | null>(null);
   const [range, setRange] = useState(() => periodRange("month"));
+  const [initialRange, setInitialRange] = useState(range);
   const preview = useQueryPayoutPreview(
     payoutFor ? { staffPublicId: payoutFor.staff.publicId, from: range.from, to: range.to } : null
   );
@@ -90,7 +93,25 @@ export default function PayoutsView() {
   const [voiding, setVoiding] = useState<IPayout | null>(null);
   const [voidReason, setVoidReason] = useState("");
   const [method, setMethod] = useState<number>(PaymentMethod.Transfer);
+  const [initialMethod, setInitialMethod] = useState(method);
   const [approving, setApproving] = useState<number | null>(null);
+  const payoutDirty = !!payoutFor && (range.from !== initialRange.from || range.to !== initialRange.to);
+  const voidDirty = !!voiding && voidReason.trim() !== "";
+  const paymentDirty = !!markPaid && method !== initialMethod;
+  useUnsavedChanges(payoutDirty || voidDirty || paymentDirty);
+
+  const dismissPayout = () => {
+    if (!mutate.createPayout.isPending && confirmNavigation(payoutDirty)) setPayoutFor(null);
+  };
+  const dismissVoid = () => {
+    if (!mutate.voidPayout.isPending && confirmNavigation(voidDirty)) setVoiding(null);
+  };
+  const dismissPayment = () => {
+    if (!mutate.markPaid.isPending && confirmNavigation(paymentDirty)) {
+      setMethod(initialMethod);
+      setMarkPaid(null);
+    }
+  };
 
   const payoutQueries = useQueries({
     queries: rowsAll.map((r) => r.staff).map((m) => ({
@@ -224,6 +245,7 @@ export default function PayoutsView() {
                     disabled={!row.readyAmount}
                     onClick={() => {
                       setRange(periodDates);
+                      setInitialRange(periodDates);
                       setPayoutFor(row);
                     }}
                   >
@@ -271,7 +293,10 @@ export default function PayoutsView() {
                 </Button>
                 )}
                 {p.voidedAt || p.status === PAYOUT.Paid ? null : p.status === PAYOUT.Approved ? (
-                  <Button type="button" size="sm" className="shrink-0 rounded-[12px]" onClick={() => setMarkPaid(p)}>
+                  <Button type="button" size="sm" className="shrink-0 rounded-[12px]" onClick={() => {
+                    setInitialMethod(method);
+                    setMarkPaid(p);
+                  }}>
                     پرداخت شد
                   </Button>
                 ) : (
@@ -298,7 +323,7 @@ export default function PayoutsView() {
 
       <CommissionPlans staff={members} onToast={setToast} />
 
-      <BottomSheet open={!!payoutFor} onClose={() => setPayoutFor(null)}>
+      <BottomSheet open={!!payoutFor} onClose={dismissPayout}>
         {payoutFor ? (
           <div className="flex flex-col gap-4">
             <h3 className="text-base font-bold text-foreground">تسویه با {payoutFor.staff.fullName?.trim() || "پرسنل"}</h3>
@@ -336,7 +361,7 @@ export default function PayoutsView() {
         ) : null}
       </BottomSheet>
 
-      <Dialog open={!!voiding} onOpenChange={(o) => !o && setVoiding(null)}>
+      <Dialog open={!!voiding} onOpenChange={(o) => !o && dismissVoid()}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>ابطال تسویه</DialogTitle>
@@ -353,7 +378,7 @@ export default function PayoutsView() {
             />
           </label>
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" className={dashboardQuietButtonClass} onClick={() => setVoiding(null)}>انصراف</Button>
+            <Button type="button" variant="outline" className={dashboardQuietButtonClass} onClick={dismissVoid} disabled={mutate.voidPayout.isPending}>انصراف</Button>
             <Button type="button" disabled={voidReason.trim().length === 0} isLoading={mutate.voidPayout.isPending} onClick={() => void confirmVoid()}>
               ابطال
             </Button>
@@ -361,7 +386,7 @@ export default function PayoutsView() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!markPaid} onOpenChange={(o) => !o && setMarkPaid(null)}>
+      <Dialog open={!!markPaid} onOpenChange={(o) => !o && dismissPayment()}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -377,7 +402,7 @@ export default function PayoutsView() {
             ))}
           </div>
           <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" className={dashboardQuietButtonClass} onClick={() => setMarkPaid(null)}>انصراف</Button>
+            <Button type="button" variant="outline" className={dashboardQuietButtonClass} onClick={dismissPayment} disabled={mutate.markPaid.isPending}>انصراف</Button>
             <Button type="button" isLoading={mutate.markPaid.isPending} onClick={() => void confirmPaid()}>ثبت پرداخت</Button>
           </DialogFooter>
         </DialogContent>

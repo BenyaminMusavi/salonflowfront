@@ -1,5 +1,7 @@
 "use client";
 
+import { useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { ReactNode, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -48,7 +50,8 @@ const ChangePasswordFormProvider = ({ children }: IProps) => {
     },
   });
 
-  const { setError, handleSubmit, reset } = methods;
+  const { setError, handleSubmit, reset, formState: { isDirty } } = methods;
+  useUnsavedChanges(isDirty);
   const [generalError, setGeneralError] = useState("");
   const [isLocked, setIsLocked] = useState(false);
   const [success, setSuccess] = useState(false);

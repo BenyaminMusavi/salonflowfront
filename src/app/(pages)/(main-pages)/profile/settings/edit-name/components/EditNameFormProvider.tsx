@@ -1,5 +1,7 @@
 "use client";
 
+import { useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { ReactNode, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,7 +31,8 @@ const EditNameFormProvider = ({ children }: IProps) => {
     },
   });
 
-  const { setError, handleSubmit } = methods;
+  const { setError, handleSubmit, reset, formState: { isDirty } } = methods;
+  useUnsavedChanges(isDirty);
   const [generalError, setGeneralError] = useState("");
   const [success, setSuccess] = useState(false);
   const { mutateAsync, isPending } = useUpdateProfile();
@@ -42,6 +45,7 @@ const EditNameFormProvider = ({ children }: IProps) => {
         firstName: formData.firstName,
         lastName: formData.lastName,
       });
+      reset(formData);
       setSuccess(true);
     } catch (e) {
       handleFormError(setError, setGeneralError)(e);

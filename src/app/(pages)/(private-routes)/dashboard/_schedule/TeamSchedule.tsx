@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQueryTeamSchedule } from "@/services/domains/staff/hooks";
+import { useQueryAuthMe } from "@/services/domains/auth/hooks/useQueryAuthMe";
 import type { ITeamScheduleEvent, ITeamScheduleRow } from "@/services/domains/staff/types/staff.type";
 import { useSalonContextStore } from "@/services/salon-context-store/useSalonContextStore";
 import { RouteAddress } from "@/shared/data/routeAddress";
@@ -13,6 +14,25 @@ import { cn } from "@/shared/utils/className";
 import { DashboardSelect } from "../_components/DashboardSelect";
 
 type View = "day" | "week" | "month";
+type CalendarPosition = { anchor: string; view: View; staffPublicId: string };
+
+function readPosition(key: string, today: string): CalendarPosition {
+  const fallback: CalendarPosition = { anchor: today, view: "week", staffPublicId: "" };
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? "null") as Partial<CalendarPosition> | null;
+    if (!saved?.anchor || !/^\d{4}-\d{2}-\d{2}$/.test(saved.anchor)) return fallback;
+    const date = ymdToDate(saved.anchor);
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== saved.anchor) return fallback;
+    if (saved.view !== "day" && saved.view !== "week" && saved.view !== "month") return fallback;
+    return {
+      anchor: saved.anchor,
+      view: saved.view,
+      staffPublicId: typeof saved.staffPublicId === "string" ? saved.staffPublicId : "",
+    };
+  } catch {
+    return fallback;
+  }
+}
 
 const views: { id: View; label: string }[] = [
   { id: "day", label: "روزانه" },
@@ -101,11 +121,32 @@ function DayAgenda({ date, team, salonPublicId }: {
 }
 
 export function TeamSchedule() {
-  const today = salonTodayYmd();
-  const [anchor, setAnchor] = useState(today);
-  const [view, setView] = useState<View>("week");
-  const [staffPublicId, setStaffPublicId] = useState("");
   const salonPublicId = useSalonContextStore((state) => state.salonPublicId);
+  const branchPublicId = useSalonContextStore((state) => state.branchPublicId);
+  const userId = useQueryAuthMe().data?.data?.userId;
+  const storageKey = userId && salonPublicId
+    ? `saffa:team-calendar:${userId}:${salonPublicId}:${branchPublicId ?? "all"}`
+    : "";
+  return <TeamCalendar key={storageKey} storageKey={storageKey} salonPublicId={salonPublicId} />;
+}
+
+function TeamCalendar({ salonPublicId, storageKey }: { salonPublicId: string | null; storageKey: string }) {
+  const today = salonTodayYmd();
+  const [position, setPosition] = useState<CalendarPosition>(() =>
+    readPosition(storageKey, today),
+  );
+  const { anchor, view, staffPublicId } = position;
+  const updatePosition = (change: Partial<CalendarPosition>) => {
+    const next = { ...position, ...change };
+    if (storageKey) {
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // The current page can still change position when storage is unavailable.
+      }
+    }
+    setPosition(next);
+  };
 
   const days = useMemo(() => calendarDays(view, anchor), [view, anchor]);
   const query = useQueryTeamSchedule(days[0], days[days.length - 1]);
@@ -126,9 +167,9 @@ export function TeamSchedule() {
   const move = (direction: -1 | 1) => {
     if (view === "month") {
       const month = jalaliMonthStart(anchor);
-      setAnchor(direction < 0 ? prevMonthStart(month) : nextMonthStart(month));
+      updatePosition({ anchor: direction < 0 ? prevMonthStart(month) : nextMonthStart(month) });
     } else {
-      setAnchor(addDaysYmd(anchor, direction * (view === "week" ? 7 : 1)));
+      updatePosition({ anchor: addDaysYmd(anchor, direction * (view === "week" ? 7 : 1)) });
     }
   };
 
@@ -141,7 +182,7 @@ export function TeamSchedule() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1" aria-label="نمای تقویم">
           {views.map((option) => (
-            <button key={option.id} type="button" aria-pressed={view === option.id} onClick={() => setView(option.id)}
+            <button key={option.id} type="button" aria-pressed={view === option.id} onClick={() => updatePosition({ view: option.id })}
               className={cn("rounded-lg px-3 py-2 text-xs font-semibold",
                 view === option.id ? "bg-primary text-primary-foreground" : "bg-surface-hover text-foreground-muted")}>
               {option.label}
@@ -149,7 +190,7 @@ export function TeamSchedule() {
           ))}
         </div>
         <DashboardSelect aria-label="فیلتر پرسنل" value={staffPublicId}
-          onChange={(event) => setStaffPublicId(event.target.value)}>
+          onChange={(event) => updatePosition({ staffPublicId: event.target.value })}>
           <option value="">همه پرسنل</option>
           {team.map(({ staff }) => (
             <option key={staff.publicId} value={staff.publicId}>{staff.fullName?.trim() || "پرسنل"}</option>
@@ -164,7 +205,7 @@ export function TeamSchedule() {
         <button type="button" onClick={() => move(1)} aria-label="بازه بعد" className="grid h-9 w-9 place-items-center rounded-lg bg-surface-hover">
           <CaretLeftIcon size={16} />
         </button>
-        <button type="button" onClick={() => setAnchor(today)} className="rounded-lg bg-surface-hover px-2 py-2 text-xs">امروز</button>
+        <button type="button" onClick={() => updatePosition({ anchor: today })} className="rounded-lg bg-surface-hover px-2 py-2 text-xs">امروز</button>
       </div>
       <ul aria-label="راهنمای رنگ‌ها" className="flex flex-wrap gap-2 text-xs">
         {Object.values(eventStyles).map(({ label, dot }) => (
@@ -184,7 +225,7 @@ export function TeamSchedule() {
             {Array.from({ length: weekColumn(days[0]) }, (_, i) => <span key={`pad-${i}`} />)}
             {days.map((day) => (
               <button key={day} type="button" aria-label={dateLabel(day)} aria-pressed={day === anchor}
-                onClick={() => setAnchor(day)}
+                onClick={() => updatePosition({ anchor: day })}
                 className={cn("flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg text-xs",
                   day === anchor ? "bg-primary text-primary-foreground" : "hover:bg-surface-hover",
                   day === today && day !== anchor && "ring-1 ring-primary")}>

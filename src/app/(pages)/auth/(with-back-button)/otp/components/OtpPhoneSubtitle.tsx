@@ -1,10 +1,9 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useAuthPhoneStore } from "@/services/authentication-store/useAuthPhoneStore";
 
 export default function OtpPhoneSubtitle() {
-  const searchParams = useSearchParams();
-  const phone = searchParams.get("phone") || "شماره موبایل";
+  const phone = useAuthPhoneStore((state) => state.challengePhone) || "شماره موبایل";
 
   return (
     <span className="text-foreground/60 text-[14px]">

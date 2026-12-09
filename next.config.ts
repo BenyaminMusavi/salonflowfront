@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { searchIndexingEnabled, siteOrigin } from "./src/shared/seo/siteConfig";
+import { SALON_PANEL_ALIASES } from "./src/shared/utils/salonPanelRoute";
 
 /**
  * Derived from NEXT_PUBLIC_API_DOMAIN rather than hardcoded: no production API host is
@@ -49,12 +50,15 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return searchIndexingEnabled ? [{
-      source: "/:path*",
-      has: [{ type: "host", value: "www\\.saffa\\.ir" }],
-      destination: `${siteOrigin}/:path*`,
-      statusCode: 301,
-    }] : [];
+    return [
+      ...(searchIndexingEnabled ? [{
+        source: "/:path*",
+        has: [{ type: "host" as const, value: "www\\.saffa\\.ir" }],
+        destination: `${siteOrigin}/:path*`,
+        statusCode: 301,
+      }] : []),
+      ...Array.from(SALON_PANEL_ALIASES, ([source, destination]) => ({ source, destination, permanent: false })),
+    ];
   },
   /**
    * Cached (ISR) pages are sent with `s-maxage={revalidate}, stale-while-revalidate={expireTime - revalidate}`.

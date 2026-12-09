@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import { useMemo, useState } from "react";
 import { CaretLeftIcon, PlusIcon } from "@phosphor-icons/react";
 import BranchLocationField from "@/shared/components/composites/location-picker/BranchLocationField";
@@ -121,6 +123,9 @@ export default function SalonBranchesView() {
   const saving = panel.createBranch.isPending || panel.patchBranch.isPending || panel.removeBranch.isPending;
 
   const [draft, setDraft] = useState<BranchEditorValues | null>(null);
+  const [initialDraft, setInitialDraft] = useState<BranchEditorValues | null>(null);
+  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(initialDraft);
+  useUnsavedChanges(dirty);
   const [submitted, setSubmitted] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [toast, setToast] = useState<DashboardToastState>(null);
@@ -178,6 +183,8 @@ export default function SalonBranchesView() {
   };
 
   const open = (b: BranchEditorValues) => {
+    if (!confirmNavigation(dirty)) return;
+    setInitialDraft(b);
     setDraft(b);
     setSubmitted(false);
   };
@@ -221,7 +228,9 @@ export default function SalonBranchesView() {
         </div>
       )}
 
-      <BottomSheet open={!!draft} onClose={() => setDraft(null)}>
+      <BottomSheet open={!!draft} onClose={() => {
+        if (!saving && confirmNavigation(dirty)) setDraft(null);
+      }}>
         {draft ? (
           <div className="flex max-h-[75vh] flex-col gap-4 overflow-y-auto pb-2">
             <h2 className="text-base font-bold text-foreground">{isNew ? "شعبه‌ی جدید" : draft.name}</h2>

@@ -41,10 +41,9 @@ beforeEach(() => {
   useSalonContextStore.getState().clearAll();
   useFavoriteIdsStore.getState().clear();
   vi.mocked(axios.post).mockReset();
-  // jsdom throws "Not implemented: navigation" on a real assignment; stub it out
-  // so forceLogout's `window.location.href = ...` is just an inspectable value.
+  // jsdom does not implement document navigation.
   Object.defineProperty(window, "location", {
-    value: { href: "" },
+    value: { href: "", replace: vi.fn() },
     writable: true,
     configurable: true,
   });
@@ -148,7 +147,7 @@ describe("axiosInstance — 401 refresh-and-retry flow", () => {
 
     expect(useTokenStore.getState().isLoggedIn).toBe(false);
     expect(useTokenStore.getState().token).toBeUndefined();
-    expect(window.location.href).toBe("/auth/login");
+    expect(window.location.replace).toHaveBeenCalledWith("/auth/login");
   });
 
   it("preserves the session when the refresh request loses connectivity", async () => {
@@ -172,7 +171,7 @@ describe("axiosInstance — 401 refresh-and-retry flow", () => {
     ).rejects.toBeTruthy();
 
     expect(axios.post).not.toHaveBeenCalled();
-    expect(window.location.href).toBe("/auth/login");
+    expect(window.location.replace).toHaveBeenCalledWith("/auth/login");
   });
 
   it("never retries a request explicitly flagged skipAuthRetry", async () => {

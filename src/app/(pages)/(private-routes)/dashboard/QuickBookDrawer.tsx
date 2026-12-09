@@ -1,7 +1,9 @@
 "use client";
 
+import { confirmNavigation, useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
+
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { MagnifyingGlassIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import {
   Drawer,
@@ -94,6 +96,7 @@ export default function QuickBookDrawer({
   const [notes, setNotes] = useState("");
   const [notesOpen, setNotesOpen] = useState(false);
   const [error, setError] = useState("");
+  const initialTime = useRef({ hour: 10, minute: 0 });
 
   // Every opening starts clean on the day the page shows.
   useEffect(() => {
@@ -106,12 +109,18 @@ export default function QuickBookDrawer({
     setBranchId(null);
     setDay(date);
     const t = defaultTime(date);
+    initialTime.current = t;
     setHour(t.hour);
     setMinute(t.minute);
     setNotes("");
     setNotesOpen(false);
     setError("");
   }, [open, date, initialCustomer]);
+
+  const dirty = customer?.phone !== initialCustomer?.phone || offeringIds.length > 0 ||
+    branchId !== null || day !== date || hour !== initialTime.current.hour || minute !== initialTime.current.minute ||
+    notes.trim().length > 0;
+  useUnsavedChanges(open && dirty);
 
   const selectedOfferings = offerings.filter((o) => offeringIds.includes(o.id));
   const totalMinutes = selectedOfferings.reduce((sum, offering) => {
@@ -208,7 +217,13 @@ export default function QuickBookDrawer({
   const summary = [dayLabel(day), time, selectedStaff?.firstName].filter(Boolean).join(" · ");
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} direction={isDesktop ? "left" : "bottom"}>
+    <Drawer
+      open={open}
+      onOpenChange={(next) => {
+        if (next || (!quickBook.isPending && (!dirty || confirmNavigation()))) onOpenChange(next);
+      }}
+      direction={isDesktop ? "left" : "bottom"}
+    >
       <DrawerContent className={cn("border-border bg-background", panelSheetClass(isDesktop, 440))}>
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-safe-area pb-4 pt-2 lg:px-6 lg:pt-6">

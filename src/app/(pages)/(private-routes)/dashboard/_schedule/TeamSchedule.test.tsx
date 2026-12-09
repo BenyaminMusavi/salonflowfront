@@ -2,6 +2,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { calendarDays, TeamSchedule } from "./TeamSchedule";
 
+vi.mock("@/services/domains/auth/hooks/useQueryAuthMe", () => ({
+  useQueryAuthMe: () => ({ data: { data: { userId: 1 } } }),
+}));
+
 vi.mock("@/shared/utils/salonTime", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/shared/utils/salonTime")>(),
   salonTodayYmd: () => "2026-12-03",

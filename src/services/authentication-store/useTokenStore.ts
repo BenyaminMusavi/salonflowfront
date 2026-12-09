@@ -63,6 +63,9 @@ export const useTokenStore = create<ITokenState>()(
  * picks up the rotated token instead of ever attempting a doomed refresh of its own.
  */
 if (typeof window !== 'undefined') {
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) void useTokenStore.persist.rehydrate();
+  });
   window.addEventListener('storage', (event) => {
     if (event.key !== null && event.key !== TOKEN_STORE_NAME) return;
     if (event.newValue === null && localStorage.getItem(TOKEN_STORE_NAME) === null) {

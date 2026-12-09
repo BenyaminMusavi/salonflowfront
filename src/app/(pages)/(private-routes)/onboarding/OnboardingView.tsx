@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmNavigation } from "@/shared/hooks/useUnsavedChanges";
+
 import { useEffect, useState } from "react";
 import { reportFunnelEvent } from "@/shared/seo/telemetry";
 import { useRouter } from "next/navigation";
@@ -241,6 +243,13 @@ export default function OnboardingView() {
     setShowErrors(false);
     draft.setStep(n);
     if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+  };
+  const requestStep = (n: number) => {
+    if (!saving && n !== step && confirmNavigation()) goTo(n);
+  };
+  const leaveStep = () => {
+    if (step > 1) requestStep(step - 1);
+    else if (!saving && confirmNavigation()) router.replace(RouteAddress.HOME.BASE);
   };
 
   // Step 4 always has exactly one owner row (the backend requires it) with a branch, and nobody
@@ -540,8 +549,15 @@ export default function OnboardingView() {
 
   return (
     <div className="flex flex-col pb-36">
-      <TopNavigation fallbackHref={RouteAddress.HOME.BASE}>ثبت سالن</TopNavigation>
-      <Progress step={step} cap={reachableStep(draft)} onJump={goTo} />
+      <TopNavigation
+        fallbackHref={RouteAddress.HOME.BASE}
+        onBack={leaveStep}
+        backDisabled={saving}
+        backLabel={step > 1 ? "مرحله قبل" : "بازگشت به صفحه اصلی"}
+      >
+        ثبت سالن
+      </TopNavigation>
+      <Progress step={step} cap={reachableStep(draft)} onJump={requestStep} />
 
       <div className="flex flex-col gap-4 px-safe-area">
         {step === 1 && (
@@ -550,7 +566,7 @@ export default function OnboardingView() {
         {step === 2 && <StepBranches showErrors={showErrors} />}
         {step === 3 && <StepServices serviceTypes={serviceTypes} />}
         {step === 4 && <StepTeam serviceTypes={serviceTypes} showErrors={showErrors} />}
-        {step === 5 && <StepPhotosSubmit serviceTypes={serviceTypes} onEdit={goTo} />}
+        {step === 5 && <StepPhotosSubmit serviceTypes={serviceTypes} onEdit={requestStep} />}
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 z-20 flex justify-center border-t border-border bg-background/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
@@ -559,8 +575,9 @@ export default function OnboardingView() {
           <div className="flex gap-3">
             <button
               type="button"
-              onClick={() => (step === 1 ? router.push(RouteAddress.HOME.BASE) : goTo(step - 1))}
-              className="flex-1 rounded-full bg-surface py-4 text-sm font-bold text-foreground"
+              disabled={saving}
+              onClick={leaveStep}
+              className="flex-1 rounded-full bg-surface py-4 text-sm font-bold text-foreground disabled:opacity-50"
             >
               {step === 1 ? "بعداً" : "قبلی"}
             </button>

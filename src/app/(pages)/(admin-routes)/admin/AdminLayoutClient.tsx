@@ -32,7 +32,7 @@ export default function AdminLayoutClient({
   const [tokenReady, setTokenReady] = useState(false);
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
 
-  const { data, isSuccess, isError } = useQueryAuthMe({
+  const { data, isSuccess, isError, refetch } = useQueryAuthMe({
     enabled: tokenReady && isLoggedIn,
   });
 
@@ -53,18 +53,27 @@ export default function AdminLayoutClient({
     if (!tokenReady) return;
 
     if (!isLoggedIn) {
-      router.replace(getLoginHref(RouteAddress.ADMIN.BASE));
+      router.replace(getLoginHref(window.location.pathname + window.location.search));
       return;
     }
 
-    if (!isSuccess && !isError) return;
+    if (!isSuccess) return;
 
     if (!data?.data?.isAdmin) {
       router.replace(RouteAddress.HOME.BASE);
     }
-  }, [tokenReady, isLoggedIn, isSuccess, isError, data, router]);
+  }, [tokenReady, isLoggedIn, isSuccess, data, router, pathname]);
 
   const readyToRender = tokenReady && isLoggedIn && isSuccess && data?.data?.isAdmin;
+
+  if (tokenReady && isLoggedIn && isError) {
+    return <div className="p-6 text-center">
+      <p>بررسی دسترسی به پنل ممکن نشد.</p>
+      <button type="button" className="mt-3 min-h-11 text-primary underline" onClick={() => void refetch()}>
+        تلاش دوباره
+      </button>
+    </div>;
+  }
 
   if (!readyToRender) {
     return <Transferring />;

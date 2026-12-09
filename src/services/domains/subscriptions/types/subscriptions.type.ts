@@ -83,6 +83,7 @@ export interface ICheckoutPreviewResult {
 /** A purchase document. All amounts in RIALS. */
 export interface IPlatformInvoice {
   id: number;
+  publicId?: string | null;
   planId?: number;
   planName?: string;
   /** @deprecated use `grandTotal` */

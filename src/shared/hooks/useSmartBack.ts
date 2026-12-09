@@ -1,22 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useRef } from "react";
+import { RouteAddress } from "@/shared/data/routeAddress";
+import { takeSalonListOrigin } from "@/shared/components/composites/layout/SalonListReturn";
+import { confirmNavigation } from "./useUnsavedChanges";
 
-/**
- * Returns a back handler that uses real browser history when the current tab
- * actually has an in-app previous entry (`window.history.length > 1`), and
- * otherwise falls back to `fallbackHref` — covers deep links, shared links,
- * and pages opened as the first screen in a tab, where `router.back()` would
- * either do nothing or leave the app entirely.
- */
-export function useSmartBack(fallbackHref: string) {
+/** Return to the destination declared by the current page. */
+export function useSmartBack(href: string) {
   const router = useRouter();
+  const lastBack = useRef(-Infinity);
 
   return () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(fallbackHref);
-    }
+    const now = performance.now();
+    if (now - lastBack.current < 500) return;
+    if (!confirmNavigation()) return;
+    lastBack.current = now;
+    const origin = href === RouteAddress.SEARCH.BASE ? takeSalonListOrigin() : undefined;
+    router.replace(origin ?? href, { scroll: !origin });
   };
 }
