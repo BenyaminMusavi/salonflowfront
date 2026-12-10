@@ -21,6 +21,17 @@ function useInvalidateAfterModeration() {
   };
 }
 
+export const useMutateSalonOnlineDepositPayment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ publicId, enabled }: { publicId: string; enabled: boolean }) =>
+      adminService.setSalonOnlineDepositPayment(publicId, enabled),
+    onSuccess: (_data, { publicId }) =>
+      queryClient.invalidateQueries({ queryKey: [ADMIN_SALON_DETAIL_QUERY_KEY, publicId] }),
+  });
+};
+
 export const useMutateApproveSalon = () => {
   const invalidate = useInvalidateAfterModeration();
 

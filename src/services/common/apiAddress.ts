@@ -407,6 +407,8 @@ export const API_ADDRESS = {
     SALON_APPROVE: (publicId: string) => `/api/admin/salons/${publicId}/approve`,
     SALON_REJECT: (publicId: string) => `/api/admin/salons/${publicId}/reject`,
     SALON_SUSPEND: (publicId: string) => `/api/admin/salons/${publicId}/suspend`,
+    SALON_ONLINE_DEPOSIT_PAYMENT: (publicId: string) =>
+      `/api/admin/salons/${publicId}/online-deposit-payment`,
     SALON_RESTORE: (publicId: string) => `/api/admin/salons/${publicId}/restore`,
     /** GET: read-only review before correcting a no-show. */
     APPOINTMENT_NO_SHOW_REVIEW: (appointmentPublicId: string) =>

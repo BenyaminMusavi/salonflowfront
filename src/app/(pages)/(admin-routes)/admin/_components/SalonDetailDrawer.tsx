@@ -19,6 +19,7 @@ import {
   useMutateRejectSalon,
   useMutateSuspendSalon,
   useMutateRestoreSalon,
+  useMutateSalonOnlineDepositPayment,
 } from "@/services/domains/admin/hooks/useMutateAdminSalonActions";
 import {
   useMutateHideMedia,
@@ -79,6 +80,7 @@ export function SalonDetailDrawer({
   const { mutateAsync: restore, isPending: isRestoring } = useMutateRestoreSalon();
   const { mutateAsync: hideMedia, isPending: isHidingMedia } = useMutateHideMedia();
   const { mutateAsync: unhideMedia, isPending: isUnhidingMedia } = useMutateUnhideMedia();
+  const onlineDepositPayment = useMutateSalonOnlineDepositPayment();
   const isMediaActionPending = isHidingMedia || isUnhidingMedia;
 
   const handleApprove = async () => {
@@ -196,6 +198,36 @@ export function SalonDetailDrawer({
                 <InfoRow label="واتس‌اپ" value={salon.whatsappNumber} />
                 <InfoRow label="وب‌سایت" value={salon.websiteUrl} />
                 <InfoRow label="تاریخ ثبت" value={formatAdminDate(salon.createdAt)} />
+                {typeof salon.onlineDepositPaymentEnabled === "boolean" && (
+                  <div className="mt-2 border-t border-border pt-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[13px] text-foreground">
+                        پرداخت آنلاین بیعانه
+                        <span className="block text-foreground-muted">
+                          {salon.onlineDepositPaymentEnabled ? "فعال برای سالن" : "غیرفعال برای سالن"}
+                        </span>
+                      </span>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={onlineDepositPayment.isPending}
+                        onClick={() => onlineDepositPayment.mutate({
+                          publicId: salon.publicId,
+                          enabled: !salon.onlineDepositPaymentEnabled,
+                        })}
+                      >
+                        {onlineDepositPayment.isPending
+                          ? "در حال ذخیره"
+                          : salon.onlineDepositPaymentEnabled ? "غیرفعال کردن" : "فعال کردن"}
+                      </Button>
+                    </div>
+                    {onlineDepositPayment.isError && onlineDepositPayment.variables?.publicId === salon.publicId && (
+                      <p role="alert" className="mt-1 text-[13px] text-destructive">
+                        ذخیره وضعیت پرداخت انجام نشد. دوباره تلاش کنید.
+                      </p>
+                    )}
+                  </div>
+                )}
                 {salon.approvalStatus === SalonApprovalStatus.Rejected &&
                 salon.rejectionReason ? (
                   <InfoRow label="دلیل رد قبلی" value={salon.rejectionReason} />

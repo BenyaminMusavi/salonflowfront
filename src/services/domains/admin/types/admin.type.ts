@@ -55,6 +55,7 @@ export interface IAdminSalonPhoto {
 }
 
 export interface IAdminSalonDetail extends IAdminSalonListItem {
+  onlineDepositPaymentEnabled: boolean;
   description: string | null;
   nationalCode: string | null;
   instagramHandle: string | null;

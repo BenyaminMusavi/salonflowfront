@@ -76,6 +76,12 @@ class AdminService {
     );
   }
 
+  async setSalonOnlineDepositPayment(publicId: string, enabled: boolean) {
+    await axiosInstance.put(API_ADDRESS.ADMIN.SALON_ONLINE_DEPOSIT_PAYMENT(publicId), {
+      enabled,
+    });
+  }
+
   async approveSalon(publicId: string) {
     return await axiosInstance.post<unknown, TAdminSalonActionEntity>(
       API_ADDRESS.ADMIN.SALON_APPROVE(publicId)
