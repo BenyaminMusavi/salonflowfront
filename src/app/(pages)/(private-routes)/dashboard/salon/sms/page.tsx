@@ -55,6 +55,7 @@ function SmsSettings({ salonId }: { salonId: string }) {
     <>
       <section className="space-y-3 rounded-2xl bg-background-secondary p-4">
         <p>موجودی پیامک <strong>{number.format(balanceUnits)} واحد</strong></p>
+        {balanceUnits < 10 && bundle.enabled && <p role="status" className="text-sm text-foreground-muted">موجودی کمتر از ۱۰ واحد است. برای ادامه ارسال می‌توانید بسته جدید بخرید.</p>}
         <p>بسته {number.format(bundle.units)} واحدی · {number.format(bundle.priceRial / 10)} تومان</p>
         <button className={button} disabled={!bundle.enabled || topUp.isPending} onClick={() => topUp.mutate(bundle)}>
           {topUp.isPending ? "در حال اتصال به درگاه…" : "خرید بسته"}
