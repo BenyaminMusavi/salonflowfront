@@ -10,6 +10,7 @@ import { RouteAddress } from "@/shared/data/routeAddress";
 import { getServiceTypeIcon } from "@/shared/data/serviceTypeIcons";
 import { formatToman } from "@/shared/utils/salonDisplay";
 import { APP_LOCALE } from "@/shared/utils/locale";
+import EstimatedPriceLabel from "@/shared/components/composites/pricing/EstimatedPriceLabel";
 import ServicePrice from "@/shared/components/composites/service-price/ServicePrice";
 import { groupByCategory } from "@/shared/utils/groupByCategory";
 import { reportFunnelEvent, telemetryEnabled } from "@/shared/seo/telemetry";
@@ -80,7 +81,14 @@ export default function SalonsDetailServices({ salonId, branches, branchPublicId
           <h3 className="mb-2 text-xs font-semibold text-foreground-muted">{group.name}</h3>
           <div className="flex flex-col divide-y divide-border overflow-hidden rounded-[16px] bg-surface">
           {group.rows.map((svc) => {
-            const Icon = getServiceTypeIcon(svc.name);
+            const Icon = getServiceTypeIcon(svc.serviceTypeName ?? svc.name);
+            const bounds = svc.optionRange;
+            const durationLabel = bounds
+              ? bounds.minimumDurationMinutes === bounds.maximumDurationMinutes
+                ? `${bounds.minimumDurationMinutes} دقیقه`
+                : `${bounds.minimumDurationMinutes} تا ${bounds.maximumDurationMinutes} دقیقه`
+              : svc.options?.length ? "مدت وابسته به انتخاب"
+                : `${svc.durationMinutes.toLocaleString(APP_LOCALE)} دقیقه`;
             return (
               <Link
                 key={svc.offeringPublicId}
@@ -92,14 +100,24 @@ export default function SalonsDetailServices({ salonId, branches, branchPublicId
                   <Icon size={18} weight="duotone" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-foreground">{svc.name}</span>
+                  <span className="block break-words text-sm font-bold text-foreground">{svc.name}</span>
+                  {svc.description && <span className="block whitespace-pre-line break-words text-xs text-foreground-muted">{svc.description}</span>}
                   <span className="block text-xs text-foreground-muted">
-                    {svc.durationMinutes.toLocaleString(APP_LOCALE)} دقیقه
+                    {durationLabel}
                   </span>
                 </span>
-                {svc.priceEstimate?.from != null ? <span className="text-xs text-foreground-muted">
-                  {svc.priceEstimate.to != null ? formatToman(svc.priceEstimate.from) + " تا " + formatToman(svc.priceEstimate.to) : "از " + formatToman(svc.priceEstimate.from)} تومان
-                </span> : svc.options?.length ? <span className="text-xs text-foreground-muted">بسته به گزینه</span> : <ServicePrice
+                {svc.priceEstimate?.from != null ? <EstimatedPriceLabel from={svc.priceEstimate.from}
+                  to={svc.priceEstimate.to} deposit={svc.priceEstimate.allowsDirectBooking ? svc.depositAmount : null}
+                  className="max-w-[45%] text-xs text-foreground-muted" /> : bounds ? <span className="text-xs text-foreground-muted">
+                  {bounds.minimumPrice === bounds.maximumPrice ? formatToman(bounds.minimumPrice)
+                    : formatToman(bounds.minimumPrice) + " تا " + formatToman(bounds.maximumPrice)} تومان
+                </span> : svc.requiresConsultationForOnlineBooking ? (
+                  <span className="text-xs text-foreground-muted">قیمت پس از مشاوره</span>
+                ) : svc.options?.length ? (
+                  <span className="text-xs text-foreground-muted">بسته به گزینه</span>
+                ) : svc.price <= 0 ? (
+                  <span className="text-xs text-foreground-muted">قیمت مشخص نشده</span>
+                ) : <ServicePrice
                   className="shrink-0"
                   price={svc.price}
                   basePrice={svc.basePrice}

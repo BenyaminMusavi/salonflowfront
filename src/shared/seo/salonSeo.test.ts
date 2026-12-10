@@ -96,6 +96,36 @@ describe("buildOpeningHours", () => {
 });
 
 describe("buildSalonJsonLd", () => {
+  it("publishes the displayed range from eligible options in rial", () => {
+    const data = buildSalonJsonLd(salon, [{
+      ...services[0],
+      optionRange: { minimumPrice: 200_000, maximumPrice: 800_000, minimumDurationMinutes: 15, maximumDurationMinutes: 120 },
+    }]);
+    expect(data.hasOfferCatalog?.itemListElement).toEqual([
+      { "@type": "AggregateOffer", itemOffered: { "@type": "Service", name: "کراتینه مو" },
+        lowPrice: 2_000_000, highPrice: 8_000_000, priceCurrency: "IRR" },
+    ]);
+  });
+
+  it("excludes estimated bookings even if they also carry an option range or a base price", () => {
+    const data = buildSalonJsonLd(salon, [{
+      ...services[0], isOnlineBookable: true, depositAmount: 50_000,
+      priceEstimate: { from: 100_000, to: 900_000, allowsDirectBooking: true },
+      optionRange: { minimumPrice: 200_000, maximumPrice: 800_000, minimumDurationMinutes: 15, maximumDurationMinutes: 120 },
+    }, { ...services[1], price: 300_000 }]);
+    expect(data.hasOfferCatalog?.itemListElement).toHaveLength(1);
+    expect(JSON.stringify(data)).not.toContain(services[0].name);
+  });
+
+  it("omits offers that require consultation or have online booking disabled", () => {
+    const priced = services[0];
+    const data = buildSalonJsonLd(salon, [
+      { ...priced, requiresConsultationForOnlineBooking: true },
+      { ...priced, isOnlineBookable: false },
+    ]);
+    expect(data).not.toHaveProperty("hasOfferCatalog");
+  });
+
   it("describes what the page shows: address, geo, priced services in IRR", () => {
     const ld = buildSalonJsonLd(salon, services);
     expect(ld["@type"]).toBe("BeautySalon");

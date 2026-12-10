@@ -12,6 +12,7 @@ import {
 import { useSalonContextStore } from "@/services/salon-context-store/useSalonContextStore";
 import { STAFF_FOR_OFFERINGS_QUERY_KEY } from "@/services/domains/staff-profile/hooks/useQueryStaffForOfferings";
 import { STAFF_ROSTER_QUERY_KEY } from "@/services/domains/salons/hooks/useQueryStaffRoster";
+import { SERVICE_MENU_QUERY_KEY } from "@/services/domains/service-type/hooks/useQueryServiceTypes";
 import { STAFF_LIST_QUERY_KEY } from "@/services/domains/staff/hooks";
 
 const CATALOG_OFFERINGS_QUERY_KEY = "CATALOG_OFFERINGS_QUERY_KEY";
@@ -40,8 +41,10 @@ export const useQueryCatalogOfferings = (includeInactive = true) => {
 
 export const useMutateCatalogOfferings = () => {
   const queryClient = useQueryClient();
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: [CATALOG_OFFERINGS_QUERY_KEY] });
+  const invalidate = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: [CATALOG_OFFERINGS_QUERY_KEY] }),
+    queryClient.invalidateQueries({ queryKey: [SERVICE_MENU_QUERY_KEY] }),
+  ]);
 
   return {
     create: useMutation({

@@ -9,6 +9,8 @@ import ServicePrice from "@/shared/components/composites/service-price/ServicePr
 import { cn } from "@/shared/utils/className";
 import { APP_LOCALE } from "@/shared/utils/locale";
 import { groupByCategory } from "@/shared/utils/groupByCategory";
+import { BookPricingMatrix } from "./BookPricingMatrix";
+import { OptionQuantityField, previewOption } from "@/shared/components/composites/pricing/OptionQuantityField";
 
 interface BookServicesStepProps {
   services: IBranchService[];
@@ -83,9 +85,11 @@ export default function BookServicesStep({
 
             const selected = !!picked;
             const option = svc.options?.find((row) => row.id === picked?.selectedOptionPublicId);
+            const quantity = picked?.quantity ?? 1;
+            const optionPreview = option ? previewOption(option, quantity) : null;
             const estimate = svc.priceEstimate;
             const needsConsultation = (svc.requiresConsultationForOnlineBooking && releasedOfferingId !== svc.offeringPublicId) ||
-              (estimate?.from != null && (!svc.options?.length || svc.isOnlineBookable === false));
+              (estimate?.from != null && !estimate.allowsDirectBooking && (!svc.options?.length || svc.isOnlineBookable === false));
             const consultationSelected = !!consultationService && selectedServices.some((row) =>
               row.offeringPublicId === consultationService.offeringPublicId && row.targetOfferingPublicId === svc.offeringPublicId);
             const needsMain = !!svc.requiredMainServiceTypePublicIds?.length &&
@@ -119,11 +123,11 @@ export default function BookServicesStep({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-3">
-                      <p className="text-sm font-bold text-foreground">
+                      <p className="min-w-0 break-words text-sm font-bold text-foreground">
                         {svc.name}
                       </p>
                       {estimate?.from != null ? <span className="text-xs text-foreground-muted">
-                        {estimate.to != null ? formatToman(estimate.from) + " تا " + formatToman(estimate.to) : "از " + formatToman(estimate.from)} تومان
+                        برآورد {estimate.to != null ? formatToman(estimate.from) + " تا " + formatToman(estimate.to) : "از " + formatToman(estimate.from)} تومان
                       </span> : !svc.options?.length ? <ServicePrice
                         className="shrink-0"
                         price={svc.price}
@@ -131,11 +135,12 @@ export default function BookServicesStep({
                         validTo={svc.specialPriceValidTo}
                       /> : null}
                     </div>
+                    {svc.description && <p className="mt-1 whitespace-pre-line break-words text-xs text-foreground-muted">{svc.description}</p>}
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <span className="text-xs text-foreground-muted">
                         {svc.durationMinutes.toLocaleString(APP_LOCALE)} دقیقه
                       </span>
-                      {!estimate && !svc.options?.length && svc.requiresDeposit ? (
+                      {(!estimate || estimate.allowsDirectBooking) && !svc.options?.length && svc.requiresDeposit ? (
                         <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-primary">
                           {(svc.depositAmount ?? 0) > 0
                             ? `بیعانه ${formatToman(svc.depositAmount ?? 0)} تومان`
@@ -165,7 +170,11 @@ export default function BookServicesStep({
                 </p> : null}
                 {picked && !!svc.options?.length ? (
                   <div className="flex flex-col gap-2 px-4 py-2 text-sm">
-                    <label className="flex flex-col gap-1">
+                    {svc.pricingAttributes?.length ? (
+                      <BookPricingMatrix attributes={svc.pricingAttributes} options={svc.options}
+                        selectedOptionId={option?.id ?? undefined}
+                        onSelect={(selectedOptionPublicId) => onConfigure({ ...picked, selectedOptionPublicId, quantity: 1 })} />
+                    ) : <label className="flex flex-col gap-1">
                       گزینه خدمت
                       <select className="rounded-xl border border-input-border bg-input p-2"
                         value={option?.id ?? ""}
@@ -173,18 +182,25 @@ export default function BookServicesStep({
                         <option value="">انتخاب گزینه</option>
                         {svc.options.filter((row) => row.id).map((row) => (
                           <option key={row.id} value={row.id!}>
-                            {row.name} · {formatToman(row.price)} تومان{row.unitName ? " برای هر " + row.unitName : ""} · {row.durationMinutes} دقیقه{row.durationPerUnit ? " برای هر واحد" : ""}
+                            {row.name} · {formatToman(row.price)} تومان
+                            {row.maxQuantity > 1 && !row.fixedPriceForQuantity ? " برای هر " + (row.unitName || "واحد") : ""}
+                            {" · "}{row.durationMinutes} دقیقه
+                            {row.maxQuantity > 1 && row.durationPerUnit ? " برای هر " + (row.unitName || "واحد") : ""}
                           </option>
                         ))}
                       </select>
-                    </label>
-                    {option && option.maxQuantity > 1 ? <label className="flex items-center gap-2">
-                      تعداد {option.unitName}
-                      <input className="w-24 rounded-xl border border-input-border bg-input p-2"
-                        dir="ltr" inputMode="numeric" type="number" min={1} max={option.maxQuantity}
-                        value={picked.quantity ?? 1}
-                        onChange={(event) => onConfigure({ ...picked, quantity: event.target.valueAsNumber || 0 })} />
-                    </label> : null}
+                    </label>}
+                    {option && option.maxQuantity > 1 ? <OptionQuantityField
+                      key={option.id} option={option} quantity={quantity}
+                      axes={svc.pricingAttributes}
+                      label={svc.pricingAttributes?.find((attribute) => attribute.id === option.numericRate?.attributeId)?.title}
+                      onChange={(quantity) => onConfigure({ ...picked, quantity })} /> : null}
+                    {optionPreview && option && (option.maxQuantity > 1 || !!svc.pricingAttributes?.length) ? (
+                      <p role="status" className="text-xs text-foreground-muted">
+                        {svc.pricingAttributes?.length ? "مبلغ ترکیب انتخاب‌شده" : "مبلغ گزینه برای تعداد انتخاب‌شده"}{" "}
+                        {formatToman(optionPreview.price)} تومان · {optionPreview.duration} دقیقه
+                      </p>
+                    ) : null}
                   </div>
                 ) : null}
               </li>

@@ -102,21 +102,24 @@ export default function BookConfirmStep({
         <div className="grid gap-3 rounded-3xl bg-surface p-5">
           {(terms.services ?? []).map((line, index) => (
             <div key={line.startTime + index} className="rounded-2xl bg-surface-hover px-3 py-2 text-sm">
-              <ReviewRow label={line.serviceName || "خدمت"} value={formatToman(line.price) + " تومان"} />
+              <ReviewRow label={line.serviceName || "خدمت"} value={line.isPricePending && line.estimatedMaximum != null
+                ? `برآورد ${formatToman(line.price)} تا ${formatToman(line.estimatedMaximum)} تومان`
+                : formatToman(line.price) + " تومان"} />
               {line.policyTitle && <p className="font-semibold">{line.policyTitle}</p>}
               <ul className="grid gap-1 text-xs text-foreground-muted">
                 {line.deposit > 0 && <li>بیعانهٔ این خدمت {formatToman(line.deposit)} تومان</li>}
-                {!line.cancellationTiers?.length && <li>لغو بدون جریمه</li>}
-                {(line.cancellationTiers ?? []).map((tier) => (
+                {(line.isPricePending || !line.cancellationTiers?.length) && <li>لغو بدون جریمه</li>}
+                {(!line.isPricePending ? line.cancellationTiers ?? [] : []).map((tier) => (
                   <li key={tier.hoursBefore}>لغو کمتر از {tier.hoursBefore} ساعت مانده به نوبت، {formatPercent(tier.penaltyPercent)} از بیعانه</li>
                 ))}
-                {line.lateCancellationPenalty > 0 && <li>جریمهٔ لغو در زمان نوبت {formatToman(line.lateCancellationPenalty)} تومان</li>}
-                <li>جریمهٔ مراجعه‌نکردن {formatToman(line.noShowPenalty)} تومان</li>
+                {!line.isPricePending && line.lateCancellationPenalty > 0 && <li>جریمهٔ لغو در زمان نوبت {formatToman(line.lateCancellationPenalty)} تومان</li>}
+                {line.isPricePending ? <li>سالن مبلغ نهایی را برای تأیید شما می‌فرستد. اگر مبلغ را نپذیرید، می‌توانید بدون جریمه لغو کنید.</li>
+                  : <li>جریمهٔ مراجعه‌نکردن {formatToman(line.noShowPenalty)} تومان</li>}
                 {line.graceMinutes > 0 && <li>مهلت مراجعه پس از شروع نوبت {line.graceMinutes} دقیقه</li>}
               </ul>
             </div>
           ))}
-          <ReviewRow label="جمع کل" value={formatToman(terms.totalPrice) + " تومان"} />
+          <ReviewRow label={terms.services?.some((line) => line.isPricePending) ? "جمع بر پایه کف برآورد" : "جمع کل"} value={formatToman(terms.totalPrice) + " تومان"} />
           <ReviewRow label="بیعانه" value={formatToman(terms.totalDeposit) + " تومان"} />
           {terms.repeatNoShowDepositRequired && (
             <p className="text-sm text-foreground-muted">برای این رزرو به‌دلیل سابقهٔ مراجعه‌نکردن، بیعانه لازم است.</p>

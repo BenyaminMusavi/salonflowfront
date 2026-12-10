@@ -11,6 +11,7 @@ export interface ConsultationQuote {
 /** Salon/specialist view. The server omits this for anyone who may not read the record. */
 export interface IConsultationSalon {
   quote?: ConsultationQuote | null;
+  quoteDeclined?: boolean;
   id: string;
   status: string;
   customerNote?: string | null;
@@ -29,6 +30,7 @@ export interface IConsultationSalon {
 /** Customer view. Outcome and recommendation are not on this contract. */
 export interface IConsultationCustomer {
   quote?: ConsultationQuote | null;
+  quoteDeclined?: boolean;
   targetOfferingPublicId?: string | null;
   status: string;
   customerNote?: string | null;

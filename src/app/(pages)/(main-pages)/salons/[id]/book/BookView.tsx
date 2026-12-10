@@ -154,7 +154,7 @@ export default function BookView() {
     if (picked.selectedOptionPublicId && !option) return false;
     const quantity = picked.quantity ?? 1;
     if (option && (!Number.isInteger(quantity) || quantity < 1 || quantity > option.maxQuantity)) return false;
-    if ((service.options?.length || service.priceEstimate?.from != null) && !option) return false;
+    if ((service.options?.length || (service.priceEstimate?.from != null && !service.priceEstimate.allowsDirectBooking)) && !option) return false;
     return (service.requiredMainServiceTypePublicIds ?? []).length === 0 ||
       selectedServices.some((main) => !branchServices.find((row) => row.offeringPublicId === main.offeringPublicId)?.requiredMainServiceTypePublicIds?.length &&
         service.requiredMainServiceTypePublicIds?.includes(main.servicePublicId));

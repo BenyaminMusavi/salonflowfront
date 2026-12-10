@@ -22,6 +22,7 @@ import {
   useQuerySalonAppointments,
 } from "@/services/domains/appointments/hooks";
 import { findConflictingAppointment } from "@/services/domains/appointments/utils/conflictCheck";
+import { OptionQuantityField, previewOption } from "@/shared/components/composites/pricing/OptionQuantityField";
 import { validateQuickBook } from "@/services/domains/appointments/utils/quickBookValidation";
 import { useSubscriptionEntitlement } from "@/services/domains/subscriptions/hooks/useSubscriptionEntitlement";
 import {
@@ -126,11 +127,11 @@ export default function QuickBookDrawer({
   const totalMinutes = selectedOfferings.reduce((sum, offering) => {
     const choice = optionChoices[offering.id];
     const option = offering.options?.find((row) => row.id === choice?.optionPublicId);
-    return sum + (option ? option.durationMinutes * (option.durationPerUnit ? choice.quantity : 1) : offering.durationMinutes);
+    return sum + (option ? (previewOption(option, choice.quantity)?.duration ?? 0) : offering.durationMinutes);
   }, 0);
   const optionsValid = selectedOfferings.every((offering) => {
     const choice = optionChoices[offering.id];
-    if (!choice?.optionPublicId) return true;
+    if (!choice?.optionPublicId) return !offering.pricingAttributes?.length;
     const option = offering.options?.find((row) => row.id === choice.optionPublicId);
     return !!option && Number.isInteger(choice.quantity) && choice.quantity >= 1 && choice.quantity <= option.maxQuantity;
   });
@@ -301,7 +302,7 @@ export default function QuickBookDrawer({
                       onClick={() => toggleOffering(o.id)}
                       className={cn(pickerChip(offeringIds.includes(o.id)), "px-3")}
                     >
-                      {o.serviceTypeName}
+                      {o.displayName || o.serviceTypeName}
                     </button>
                   ))}
                 </div>
@@ -312,27 +313,23 @@ export default function QuickBookDrawer({
                 return (
                   <div key={offering.id} className="flex flex-col gap-2 text-sm">
                     <label className="flex flex-col gap-1">
-                      گزینه {offering.serviceTypeName}
+                      گزینه {offering.displayName || offering.serviceTypeName}
                       <select className="rounded-xl border border-input-border bg-input p-2"
                         value={choice?.optionPublicId ?? ""}
                         onChange={(event) => setOptionChoices((rows) => ({
                           ...rows, [offering.id]: { optionPublicId: event.target.value, quantity: 1 },
                         }))}>
-                        <option value="">قیمت و مدت پایه</option>
+                        <option value="">{offering.pricingAttributes?.length ? "انتخاب ترکیب تعرفه" : "قیمت و مدت پایه"}</option>
                         {offering.options?.filter((row) => row.id).map((row) => (
                           <option key={row.id} value={row.id!}>{row.name}</option>
                         ))}
                       </select>
                     </label>
-                    {option && option.maxQuantity > 1 ? <label className="flex items-center gap-2">
-                      تعداد {option.unitName}
-                      <input className="w-24 rounded-xl border border-input-border bg-input p-2"
-                        dir="ltr" inputMode="numeric" type="number" min={1} max={option.maxQuantity} value={choice.quantity}
-                        onChange={(event) => {
-                          const quantity = event.target.valueAsNumber || 0;
-                          setOptionChoices((rows) => ({ ...rows, [offering.id]: { ...choice, quantity } }));
-                        }} />
-                    </label> : null}
+                    {option && option.maxQuantity > 1 ? <OptionQuantityField key={option.id}
+                      option={option} quantity={choice.quantity}
+                      axes={offering.pricingAttributes}
+                      label={offering.pricingAttributes?.find((attribute) => attribute.id === option.numericRate?.attributeId)?.title}
+                      onChange={(quantity) => setOptionChoices((rows) => ({ ...rows, [offering.id]: { ...choice, quantity } }))} /> : null}
                   </div>
                 );
               })}

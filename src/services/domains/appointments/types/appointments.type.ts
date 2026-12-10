@@ -44,6 +44,8 @@ export interface IMyAppointmentService {
 }
 
 export interface IMyAppointmentDetail {
+  hasPendingEstimatedPrice?: boolean;
+  canCancelWithoutPenaltyForPriceDisagreement?: boolean;
   /** Appointment.PublicId (Guid) */
   id: string;
   /** Appointment's internal numeric id — required by the cancel/check-in/complete/no-show {id:long} lifecycle routes. */

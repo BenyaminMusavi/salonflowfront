@@ -9,6 +9,9 @@ vi.mock("@/services/domains/appointments/hooks/useAppointmentCoordination", () =
 }));
 
 vi.mock("./ConsultationBlock", () => ({ ConsultationBlock: () => null }));
+vi.mock("@/shared/components/composites/pricing/AppointmentPriceChangePanel", () => ({
+  AppointmentPriceChangePanel: () => null,
+}));
 
 let details: Record<string, unknown> | null = null;
 

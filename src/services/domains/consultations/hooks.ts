@@ -31,3 +31,13 @@ export function useRecordConsultationOutcome(appointmentPublicId: string) {
     },
   });
 }
+
+export function useDeclineConsultationQuote(appointmentPublicId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (quotePublicId: string) => consultationsService.declineQuote(quotePublicId),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: [CONSULTATION_MINE_KEY, appointmentPublicId] });
+    },
+  });
+}

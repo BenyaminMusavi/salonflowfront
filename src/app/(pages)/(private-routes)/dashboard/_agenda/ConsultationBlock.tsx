@@ -111,7 +111,7 @@ export function ConsultationBlock({
         </p>
       ) : null}
       <p className="text-xs text-foreground-muted">
-        {record.releaseExpiresAt
+        {record.quoteDeclined ? "مشتری پیشنهاد قیمت را رد کرده است." : record.releaseExpiresAt
           ? `مجوز رزرو تا ${formatSalonDateTime(record.releaseExpiresAt, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`
           : "مجوز رزرو فعالی نیست."}
       </p>

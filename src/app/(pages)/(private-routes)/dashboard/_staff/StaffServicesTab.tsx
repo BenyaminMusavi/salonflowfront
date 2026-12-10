@@ -2,7 +2,7 @@
 
 import { useUnsavedChanges } from "@/shared/hooks/useUnsavedChanges";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { Button } from "@/shared/components/primitives/button/Button";
 import { Switch } from "@/shared/components/primitives/switch/Switch";
@@ -50,19 +50,21 @@ export function StaffServicesTab({
   isRosterSaving: boolean;
   onToast: (t: DashboardToastState) => void;
 }) {
-  const offerings = useQueryCatalogOfferings(true).data?.data ?? [];
-  const staffServices = useQueryStaffServices(member.staffMemberId ?? undefined).data?.data;
+  const offeringsQuery = useQueryCatalogOfferings(true);
+  const servicesQuery = useQueryStaffServices(member.staffMemberId ?? undefined);
+  const offerings = offeringsQuery.data?.data;
+  const staffServices = servicesQuery.data?.data;
   const mutate = useMutateStaffServices();
   const [open, setOpen] = useState<number | null>(null);
 
   const serverRows = useMemo<Row[]>(() => {
     const byOffering = new Map((staffServices ?? []).map((s) => [s.serviceOfferingId, s]));
-    return offerings.map((o) => {
+    return (offerings ?? []).map((o) => {
       const current = byOffering.get(o.id);
       return {
         offeringId: o.id,
         offeringPublicId: o.publicId,
-        name: o.serviceTypeName || "خدمت",
+        name: o.displayName || o.serviceTypeName || "خدمت",
         basePrice: o.basePrice,
         baseDuration: o.durationMinutes,
         active: member.staffMemberId
@@ -74,14 +76,18 @@ export function StaffServicesTab({
     });
   }, [offerings, staffServices, member.staffMemberId, member.offeringPublicIds]);
 
-  const [rows, setRows] = useState<Row[]>([]);
-  useEffect(() => setRows(serverRows), [serverRows]);
-  const dirty = rows.some((r, i) => serverRows[i] && !sameRow(r, serverRows[i]));
+  const [draft, setDraft] = useState<Row[] | null>(null);
+  const rows = draft ?? serverRows;
+  const dirty = rows.some((row) => {
+    const saved = serverRows.find((item) => item.offeringId === row.offeringId);
+    return !!saved && !sameRow(row, saved);
+  });
   useUnsavedChanges(dirty);
   const update = (i: number, patch: Partial<Row>) =>
-    setRows((prev) => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+    setDraft((prev) => (prev ?? serverRows).map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   const save = async () => {
+    if (mutate.isPending || isRosterSaving) return;
     if (!rows.some((r) => r.active)) {
       onToast({ type: "error", message: "حداقل یک خدمت باید روشن بماند." });
       return;
@@ -108,13 +114,27 @@ export function StaffServicesTab({
       } else {
         await onRosterChange(rows.filter((r) => r.active).map((r) => r.offeringPublicId));
       }
+      setDraft(null);
       onToast({ type: "success", message: "خدمات ذخیره شد." });
     } catch (err) {
       onToast({ type: "error", message: getApiErrorMessage(err, "ذخیره‌ی خدمات ناموفق بود.") });
     }
   };
 
-  if (offerings.length === 0) {
+  if (offeringsQuery.isPending || (member.staffMemberId && servicesQuery.isPending)) {
+    return <p role="status" className="text-sm text-foreground-muted">در حال دریافت خدمات پرسنل…</p>;
+  }
+
+  const failedQuery = offeringsQuery.isError && !offerings ? offeringsQuery
+    : member.staffMemberId && servicesQuery.isError && !staffServices ? servicesQuery : null;
+  if (failedQuery) return (
+    <div role="status" className="flex items-center justify-between gap-2 text-sm">
+      دریافت خدمات پرسنل ناموفق بود.
+      <Button type="button" variant="ghost" onClick={() => void failedQuery.refetch()}>تلاش دوباره</Button>
+    </div>
+  );
+
+  if (!offerings?.length) {
     return (
       <p className="rounded-[16px] bg-background-secondary p-4 text-sm text-foreground-muted">
         هنوز خدمتی تعریف نشده. از «سالن ← خدمات» شروع کنید.
@@ -139,6 +159,7 @@ export function StaffServicesTab({
                 <button
                   type="button"
                   disabled={!r.active || !member.staffMemberId}
+                  aria-expanded={expanded}
                   onClick={() => setOpen(expanded ? null : r.offeringId)}
                   className="flex min-w-0 flex-1 items-center gap-2 text-right"
                 >
@@ -187,7 +208,7 @@ export function StaffServicesTab({
       {dirty ? (
         <div className="sticky bottom-24 z-20 flex items-center gap-2 rounded-[16px] bg-background-elevated p-3 shadow-lg lg:bottom-4">
           <p className="flex-1 text-xs text-foreground-muted">تغییرات ذخیره نشده</p>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setRows(serverRows)}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)}>
             لغو
           </Button>
           <Button

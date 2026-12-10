@@ -55,6 +55,7 @@ import { durationMinutes } from "./agendaUtils";
 import { dayLabel } from "./DayTimePicker";
 import { CheckoutStep } from "./CheckoutStep";
 import { ConsultationBlock } from "./ConsultationBlock";
+import { AppointmentPriceChangePanel } from "@/shared/components/composites/pricing/AppointmentPriceChangePanel";
 import { DepositBlock, DepositStep } from "./DepositBlock";
 import { RescheduleStep } from "./RescheduleStep";
 
@@ -516,6 +517,10 @@ export function AppointmentDetailsSheet({
                   {details?.publicId ? (
                     <ConsultationBlock appointmentPublicId={details.publicId} onToast={onToast} />
                   ) : null}
+                  {details?.publicId && !isStaff && (
+                    <AppointmentPriceChangePanel appointmentId={details.publicId} owner
+                      canPropose={status === AppointmentStatus.Scheduled} />
+                  )}
 
                   {reportedClosure && closureExceptionLabels[reportedClosure] && (
                     <p className="rounded-xl bg-surface-hover p-3 text-sm">

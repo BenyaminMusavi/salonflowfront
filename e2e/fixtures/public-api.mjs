@@ -3,9 +3,10 @@ import { createServer } from "node:http";
 
 const salon = JSON.parse(await readFile(new URL("./public-salon.json", import.meta.url), "utf8"));
 const region = JSON.parse(await readFile(new URL("./public-region.json", import.meta.url), "utf8"));
+const estimatedPrice = { serviceName: "رنگ مو", from: 300_000, to: 500_000, deposit: 80_000 };
 const card = {
   id: salon.id, username: salon.username, name: salon.name, rating: salon.rating,
-  services: "کوتاهی مو", branchPublicId: "1fa347d3-07ea-48bf-a197-040d60611de0",
+  services: "رنگ مو، کوتاهی مو", estimatedPrice, branchPublicId: "1fa347d3-07ea-48bf-a197-040d60611de0",
 };
 const secondCard = {
   ...card,
@@ -45,7 +46,16 @@ createServer((request, response) => {
     }
     case `/api/salons/${salon.id}`:
     case `/api/salons/by-username/${salon.username}`:
-      return send(200, salon);
+      return send(200, { ...salon, branches: [{ publicId: card.branchPublicId, branchId: 41, name: "شعبهٔ اصلی", isActive: true }] });
+    case `/api/salons/branches/${card.branchPublicId}/services`:
+      return send(200, [{
+        offeringPublicId: "estimate-offering", servicePublicId: "estimate-service", name: estimatedPrice.serviceName,
+        price: 200_000, durationMinutes: 60, isOnlineBookable: true, requiresDeposit: true, depositAmount: estimatedPrice.deposit,
+        priceEstimate: { from: estimatedPrice.from, to: estimatedPrice.to, allowsDirectBooking: true },
+      }, {
+        offeringPublicId: "fixed-offering", servicePublicId: "fixed-service", name: "کوتاهی مو",
+        price: 150_000, durationMinutes: 30, isOnlineBookable: true,
+      }]);
     case "/api/salons/by-username/unavailable-salon-fixture":
       return send(503, null);
     case "/api/reviews":

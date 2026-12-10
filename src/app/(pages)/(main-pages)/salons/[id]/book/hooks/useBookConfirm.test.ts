@@ -3,10 +3,10 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { useBookConfirm } from "./useBookConfirm";
 import type { IBranchService } from "@/services/domains/salons/types/booking-browse.type";
 
-const { previewTerms, create, push, session } = vi.hoisted(() => ({
-  previewTerms: vi.fn(), create: vi.fn(), push: vi.fn(), session: { loggedIn: true },
+const { previewTerms, create, push, replace, session } = vi.hoisted(() => ({
+  previewTerms: vi.fn(), create: vi.fn(), push: vi.fn(), replace: vi.fn(), session: { loggedIn: true },
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
 vi.mock("@/shared/hooks/useTokenHydrated", () => ({ useTokenHydrated: () => true }));
 vi.mock("@/services/authentication-store/useTokenStore", () => ({
   useTokenStore: Object.assign(
@@ -72,4 +72,31 @@ it("preserves the booking draft and signs the customer in before preview", async
   expect(decodeURIComponent(push.mock.calls[0][0])).toContain("consultation=consultation-1&quote=quote-1");
   expect(previewTerms).not.toHaveBeenCalled();
   expect(create).not.toHaveBeenCalled();
+});
+
+it("requires a fresh preview when the customer changes the quantity", async () => {
+  const args = params();
+  previewTerms.mockResolvedValueOnce({ termsToken: "two-units", totalDeposit: 10_000 })
+    .mockResolvedValueOnce({ termsToken: "three-units", totalDeposit: 15_000 });
+  create.mockResolvedValueOnce({ data: "booking" });
+  const { result, rerender } = renderHook(useBookConfirm, { initialProps: args });
+
+  await act(() => result.current.handleConfirm());
+  expect(result.current.terms?.termsToken).toBe("two-units");
+
+  rerender({
+    ...args,
+    selectedServices: [{ ...args.selectedServices[0], quantity: 3 }],
+  });
+  expect(result.current.terms).toBeNull();
+  await act(() => result.current.handleConfirm());
+  expect(create).not.toHaveBeenCalled();
+  expect(result.current.terms?.termsToken).toBe("three-units");
+
+  await act(() => result.current.handleConfirm());
+  expect(create).toHaveBeenCalledWith(expect.objectContaining({
+    acceptedTermsToken: "three-units",
+    services: [expect.objectContaining({ optionPublicId: "option", quantity: 3 })],
+  }));
+  expect(replace).toHaveBeenCalledWith("/reservation/booking");
 });

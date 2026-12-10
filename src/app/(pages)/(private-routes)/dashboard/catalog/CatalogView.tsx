@@ -17,7 +17,7 @@ import {
   useQueryCatalogOfferings,
 } from "@/services/domains/catalog/hooks";
 import type { IServiceOffering } from "@/services/domains/catalog/types/catalog.type";
-import { menuToServiceTypes, useQueryServiceMenu, useQueryServiceTypes } from "@/services/domains/service-type/hooks/useQueryServiceTypes";
+import { useQueryServiceMenu } from "@/services/domains/service-type/hooks/useQueryServiceTypes";
 import { getApiErrorMessage } from "@/services/domains/booking/utils/booking-mappers";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { getServiceTypeIcon } from "@/shared/data/serviceTypeIcons";
@@ -43,14 +43,11 @@ type Confirm =
 
 /** «خدمات» — what the salon offers; a row opens the editor (price, duration, who, special prices). */
 export default function CatalogView() {
-  const { data, isLoading } = useQueryCatalogOfferings(true);
+  const { data, isLoading, isError, refetch } = useQueryCatalogOfferings(true);
   const offerings = useMemo(
     () => [...(data?.data ?? [])].sort((a, b) => Number(b.isActive) - Number(a.isActive)),
     [data]
   );
-  const publicTypes = useQueryServiceTypes().data?.data ?? [];
-  const menu = useQueryServiceMenu();
-  const serviceTypes = menu.isSuccess ? menuToServiceTypes(menu.data?.data) : publicTypes;
   const { members, branches } = useSalonStaff();
   const offeringMutations = useMutateCatalogOfferings();
   const ruleMutations = useMutatePricingRules();
@@ -59,16 +56,15 @@ export default function CatalogView() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [created, setCreated] = useState<IServiceOffering | null>(null);
 
-  const editing = offerings.find((o) => o.id === editingId) ?? null;
-  const usedNames = useMemo(
-    () => new Set(offerings.map((o) => `${o.serviceTypeName}|${o.branchId ?? ""}`)),
-    [offerings]
-  );
+  const menu = useQueryServiceMenu(undefined, { enabled: editorOpen });
+  const editing = offerings.find((o) => o.id === editingId) ?? (created?.id === editingId ? created : null);
   const providerCount = (o: IServiceOffering) =>
     members.filter((m) => m.offeringPublicIds.includes(o.publicId)).length;
 
   const openCreate = () => {
+    setCreated(null);
     setEditingId(null);
     setEditorOpen(true);
   };
@@ -98,17 +94,22 @@ export default function CatalogView() {
         action={
           <Button size="sm" className="gap-1 rounded-[12px]" onClick={openCreate}>
             <PlusIcon size={14} weight="bold" />
-            خدمت
+            افزودن خدمت
           </Button>
         }
       />
 
       {isLoading ? (
         <DashboardSkeleton cards={1} rows={4} />
+      ) : isError && !data ? (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 text-sm">
+          دریافت خدمات ناموفق بود.
+          <Button type="button" variant="ghost" onClick={() => void refetch()}>تلاش دوباره</Button>
+        </div>
       ) : offerings.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-[16px] bg-background-secondary p-8 text-center">
           <p className="text-sm font-bold text-foreground">هنوز خدمتی تعریف نشده</p>
-          <p className="text-xs text-foreground-muted">اولین خدمت را اضافه کنید تا رزرو آنلاین فعال شود.</p>
+          <p className="text-xs text-foreground-muted">اولین خدمت را اضافه کنید و پرسنل ارائه‌دهنده را مشخص کنید.</p>
           <Button size="sm" className="rounded-[12px]" onClick={openCreate}>
             افزودن خدمت
           </Button>
@@ -123,6 +124,7 @@ export default function CatalogView() {
                 key={o.id}
                 type="button"
                 onClick={() => {
+                  setCreated(null);
                   setEditingId(o.id);
                   setEditorOpen(true);
                 }}
@@ -138,14 +140,19 @@ export default function CatalogView() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className={cn("block truncate text-[15px] font-bold", o.isActive ? "text-foreground" : "text-foreground-muted")}>
-                    {o.serviceTypeName}
+                    {o.displayName || o.serviceTypeName}
                   </span>
                   <span className="block truncate text-xs tabular-nums text-foreground-muted">
                     {o.durationMinutes} دقیقه · {formatToman(o.basePrice)} تومان ·{" "}
                     {count ? `${count.toLocaleString(APP_LOCALE)} نفر` : "بدون پرسنل"}
                     {depositSummary(o) ? ` · ${depositSummary(o)}` : ""}
-                    {o.isActive ? "" : " · غیرفعال"}
+                    {o.isActive ? (o.isOnlineBookable ? "" : " · رزرو آنلاین خاموش") : " · غیرفعال"}
                   </span>
+                  {branches.length > 1 && (
+                    <span className="block truncate text-xs text-foreground-muted">
+                      {o.branchId == null ? "همه شعبه‌ها" : branches.find((branch) => branch.branchId === o.branchId)?.name ?? "شعبه خدمت"}
+                    </span>
+                  )}
                 </span>
                 <CaretLeftIcon size={16} className="shrink-0 text-foreground-muted" />
               </button>
@@ -158,12 +165,15 @@ export default function CatalogView() {
         open={editorOpen}
         offering={editing}
         offerings={offerings}
-        serviceTypes={serviceTypes}
-        usedServiceTypeNames={usedNames}
+        menu={menu.data?.data ?? []}
+        menuLoading={menu.isPending || (!menu.data && menu.isFetching)}
+        menuFailed={menu.isError && !menu.data && !menu.isFetching}
+        retryMenu={() => void menu.refetch()}
         branches={branches}
         staff={members}
         onOpenChange={setEditorOpen}
-        onCreated={(id) => setEditingId(id)}
+        justCreated={!!created}
+        onCreated={(offering) => { setCreated(offering); setEditingId(offering.id); }}
         onRequestDelete={(offering) => setConfirm({ kind: "service", offering })}
         onRequestDeleteRule={(id, label) => setConfirm({ kind: "rule", id, label })}
         onToast={setToast}
@@ -173,11 +183,11 @@ export default function CatalogView() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {confirm?.kind === "service" ? `حذف «${confirm.offering.serviceTypeName}»؟` : "حذف قیمت ویژه؟"}
+              {confirm?.kind === "service" ? `حذف «${confirm.offering.displayName || confirm.offering.serviceTypeName}»؟` : "حذف قیمت ویژه؟"}
             </DialogTitle>
             <DialogDescription>
               {confirm?.kind === "service"
-                ? "از فهرست خدمات و رزرو آنلاین برداشته می‌شود. اگر فقط موقتاً ارائه نمی‌دهید، «قابل رزرو» را خاموش کنید."
+                ? "خدمت از رزرو خارج می‌شود. اگر سابقه داشته باشد، به‌صورت غیرفعال در فهرست می‌ماند."
                 : confirm?.label}
             </DialogDescription>
           </DialogHeader>

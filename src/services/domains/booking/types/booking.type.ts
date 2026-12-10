@@ -45,6 +45,8 @@ export interface BookingTermsPreview {
   repeatNoShowDepositRequired: boolean;
   services: {
     serviceName: string | null;
+    isPricePending?: boolean;
+    estimatedMaximum?: number | null;
     startTime: string;
     endTime: string;
     price: number;

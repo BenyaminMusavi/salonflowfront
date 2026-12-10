@@ -185,14 +185,23 @@ export function buildSalonJsonLd(salon: ISalon, services?: IBranchService[] | nu
   const description = collapse(salon.description);
   const sameAs = [instagramUrl(salon.instagramHandle), httpUrl(salon.websiteUrl)].filter(Boolean);
   const openingHours = buildOpeningHours(salon.workingHours);
-  const offers = (services ?? [])
-    .filter((s) => s.name && s.priceEstimate?.from == null && !s.options?.length && Number.isFinite(s.price) && s.price > 0)
-    .map((s) => ({
-      "@type": "Offer",
-      itemOffered: { "@type": "Service", name: collapse(s.name) },
-      price: Math.round(s.price * 10),
-      priceCurrency: "IRR",
-    }));
+  const offers = (services ?? []).flatMap<Record<string, unknown>>((service) => {
+    if (!service.name || service.priceEstimate?.from != null || service.requiresConsultationForOnlineBooking
+      || service.isOnlineBookable === false) return [];
+    const itemOffered = { "@type": "Service", name: collapse(service.name) };
+    const bounds = service.optionRange;
+    if (bounds) {
+      const lowPrice = bounds.minimumPrice * 10;
+      const highPrice = bounds.maximumPrice * 10;
+      if (!Number.isSafeInteger(lowPrice) || !Number.isSafeInteger(highPrice) || lowPrice <= 0 || highPrice < lowPrice) return [];
+      return lowPrice === highPrice
+        ? [{ "@type": "Offer", itemOffered, price: lowPrice, priceCurrency: "IRR" }]
+        : [{ "@type": "AggregateOffer", itemOffered, lowPrice, highPrice, priceCurrency: "IRR" }];
+    }
+    const price = Math.round(service.price * 10);
+    if (service.options?.length || !Number.isSafeInteger(price) || price <= 0) return [];
+    return [{ "@type": "Offer", itemOffered, price, priceCurrency: "IRR" }];
+  });
   const hasRating = salon.rating != null && salon.rating >= 1 && salon.rating <= 5
     && Number.isInteger(salon.reviewCount) && (salon.reviewCount ?? 0) > 0;
   const review = hasRating ? reviewsJsonLd(reviews) : [];

@@ -40,6 +40,24 @@ test.describe("public catalog with a local API fixture", () => {
     expect(unavailable.status()).toBe(500);
   });
 
+  test("public HTML labels estimated prices and deposits without publishing an offer for them", async ({ request }) => {
+    const catalog = await request.get("/search");
+    const searchHtml = (await catalog.text()).replace(/<!--.*?-->/g, "");
+    expect(searchHtml).toContain("برآورد رنگ مو 300,000 تا 500,000 تومان");
+    expect(searchHtml).toContain("بیعانهٔ ثابت 80,000 تومان");
+    const profile = await request.get(`/s/${salon.username}`);
+    const profileHtml = (await profile.text()).replace(/<!--.*?-->/g, "");
+    expect(profileHtml).toContain("برآورد 300,000 تا 500,000 تومان");
+    expect(profileHtml).toContain("بیعانهٔ ثابت 80,000 تومان");
+    const scripts = [...profileHtml.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)];
+    const structured = scripts.map(([, value]) => JSON.parse(value)).find((data) => data["@type"] === "BeautySalon");
+    expect(structured?.hasOfferCatalog?.itemListElement).toEqual([
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "کوتاهی مو" }, price: 1_500_000, priceCurrency: "IRR" },
+    ]);
+    const filtered = await request.get("/search?minPrice=400000&maxPrice=420000");
+    expect(await filtered.text()).toMatch(/name="robots" content="noindex, follow"/);
+  });
+
   test("SSR pagination exposes crawlable links and uses the correct canonical", async ({ request }) => {
     const first = await request.get("/search");
     expect(first.status()).toBe(200);

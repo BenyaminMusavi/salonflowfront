@@ -32,6 +32,12 @@ export interface ISalonBranch {
 
 /** Branch catalog line — Guid-first for customer booking. */
 export interface IBranchService extends OfferingConfiguration {
+  optionRange?: {
+    minimumPrice: number;
+    maximumPrice: number;
+    minimumDurationMinutes: number;
+    maximumDurationMinutes: number;
+  } | null;
   isOnlineBookable?: boolean;
   requiresConsultationForOnlineBooking?: boolean;
   selectedOptionPublicId?: string;
@@ -40,6 +46,7 @@ export interface IBranchService extends OfferingConfiguration {
   targetOfferingPublicId?: string;
   offeringPublicId: string;
   servicePublicId: string;
+  serviceTypeName?: string;
   name: string;
   categoryPublicId?: string | null;
   categoryName?: string | null;

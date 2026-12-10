@@ -9,8 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import BottomSheet from "@/shared/components/composites/bottom-sheet/BottomSheet";
 
-const SUPPORT_PHONE_NUMBER = "+989351083631";
-const SUPPORT_PHONE_DISPLAY = "0935 108 3631";
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_PHONE_NUMBER } from "@/shared/data/supportContact";
 
 interface HelpSheetProps {
   open: boolean;

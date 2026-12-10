@@ -10,6 +10,7 @@ import { cn } from "@/shared/utils/className";
 import { formatDistanceKm } from "@/shared/utils/distance";
 import { isMapConfigured } from "@/shared/map/mapConfig";
 import { useQueryMapPins } from "@/services/domains/salons/hooks/useQueryMapPins";
+import EstimatedPriceLabel from "@/shared/components/composites/pricing/EstimatedPriceLabel";
 import type { IGetMapPinsParams, IMapBounds, ISalonMapPin } from "@/services/domains/salons/types/salons.type";
 import MapLegend from "./MapLegend";
 import { buildMapPinsParams } from "./mapPinsParams";
@@ -186,6 +187,7 @@ export default function SearchMapView({
                       {pin.distanceKm != null ? <span>≈ {formatDistanceKm(pin.distanceKm)}</span> : null}
                     </span>
                   </button>
+                  {pin.estimatedPrice && <EstimatedPriceLabel {...pin.estimatedPrice} className="text-xs text-foreground-muted" />}
                   <Link href={RouteAddress.SALONS.PAGE(pin)} className="mt-1 text-xs font-bold text-primary">
                     مشاهده و رزرو
                   </Link>

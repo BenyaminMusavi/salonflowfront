@@ -1,5 +1,6 @@
 import { TResponse } from "@/services/common/data-types/SharedDataTypes";
 import type { DepositMode } from "@/services/common/enums/domain-enums";
+import type { PricingAttribute, PricingAttributeSelection } from "../pricingTemplates.service";
 
 /** «کمتر از `hoursBefore` ساعت مانده ← `penaltyPercent`٪ از مبلغ پرداخت‌شده ضبط می‌شود». */
 export interface ICancellationTier {
@@ -15,14 +16,28 @@ export interface ServiceOfferingOption {
   unitName?: string | null;
   maxQuantity: number;
   durationPerUnit: boolean;
+  fixedPriceForQuantity?: boolean | null;
+  attributeChoices?: PricingAttributeSelection[] | null;
+  numericRates?: NonNullable<ServiceOfferingOption["numericRate"]>[] | null;
+  numericRate?: {
+    attributeId: string;
+    pricePerStep: number;
+    minutesPerStep: number;
+    minimum?: number;
+    maximum?: number;
+    step?: number;
+    remove?: boolean;
+  } | null;
 }
 
 export interface ServicePriceEstimate {
+  allowsDirectBooking?: boolean | null;
   from?: number | null;
   to?: number | null;
 }
 
 export interface OfferingConfiguration {
+  pricingAttributes?: PricingAttribute[];
   consultationMode?: number;
   priceEstimate?: ServicePriceEstimate | null;
   options?: ServiceOfferingOption[];
@@ -32,12 +47,15 @@ export interface OfferingConfiguration {
 
 export interface IServiceOffering extends OfferingConfiguration {
   id: number;
+  publishedTariffRevisionId?: string | null;
   /** ServiceOffering.PublicId — the Guid save-staff/staff-for-offerings/booking expect. */
   publicId: string;
   salonId: number;
   branchId?: number | null;
   serviceTypeId: number;
   serviceTypeName: string;
+  displayName?: string | null;
+  description?: string | null;
   durationMinutes: number;
   bufferBeforeMinutes: number;
   bufferAfterMinutes: number;
@@ -57,6 +75,9 @@ export interface IServiceOffering extends OfferingConfiguration {
 }
 
 interface IOfferingRequestCommon extends OfferingConfiguration {
+  /** Omit to preserve the stored value. An empty string clears it. */
+  displayName?: string;
+  description?: string;
   branchId?: number | null;
   durationMinutes: number;
   basePrice: number;
@@ -84,7 +105,9 @@ export interface ICreateOfferingRequest extends IOfferingRequestCommon {
   restorePublicId?: string | null;
 }
 
-export type IUpdateOfferingRequest = IOfferingRequestCommon;
+export interface IUpdateOfferingRequest extends IOfferingRequestCommon {
+  expectedTariffRevisionId?: string;
+}
 
 export interface IStaffService {
   id: number;

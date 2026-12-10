@@ -25,6 +25,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: "seo-cache", label: "صف پاک‌سازی کش سئو", href: RouteAddress.ADMIN.SEO_CACHE, icon: GaugeIcon },
   { id: "customer-money", label: "عملیات مالی مشتریان", href: RouteAddress.ADMIN.CUSTOMER_MONEY, icon: CreditCardIcon },
   { id: "cancellation-policies", label: "سیاست‌های لغو", href: RouteAddress.ADMIN.CANCELLATION_POLICIES, icon: CalendarCheckIcon },
+  { id: "pricing-templates", label: "قالب‌های تعرفه", href: RouteAddress.ADMIN.PRICING_TEMPLATES, icon: CreditCardIcon },
   { id: "dashboard", label: "داشبورد", href: RouteAddress.ADMIN.BASE, icon: GaugeIcon },
   {
     id: "salons-pending",

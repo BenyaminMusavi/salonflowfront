@@ -140,6 +140,8 @@ export default function SearchFilterSheet({
           </div>
         </div>
 
+        <p className="text-xs text-foreground-muted">خدمات تخمینی وقتی نمایش داده می‌شوند که بخشی از بازهٔ برآوردشان در محدودهٔ انتخابی باشد. بیعانه جداگانه نمایش داده می‌شود.</p>
+
         <div className="flex flex-col gap-2">
           <span className="text-sm font-bold text-foreground">حداقل امتیاز</span>
           <div className="flex items-center gap-1">

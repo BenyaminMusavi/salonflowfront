@@ -14,7 +14,7 @@ import {
 const PRESETS = [15, 30, 45, 60, 90, 120];
 
 interface DurationPickerProps {
-  /** Minutes; null only when `optional` («پیش‌فرض خدمت» = no override). */
+  /** Minutes; null means unset, or the service default for optional overrides. */
   value: number | null;
   onChange: (minutes: number | null) => void;
   label?: string;
@@ -61,7 +61,7 @@ export function DurationPicker({ value, onChange, label, optional = false }: Dur
           )}
           aria-live="polite"
         >
-          {value == null ? "پیش‌فرض خدمت" : formatDuration(value)}
+          {value == null ? (optional ? "پیش‌فرض خدمت" : "انتخاب مدت") : formatDuration(value)}
         </span>
         <button
           type="button"

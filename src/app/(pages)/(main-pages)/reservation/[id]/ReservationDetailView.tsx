@@ -26,6 +26,7 @@ import { cn } from "@/shared/utils/className";
 import { getLoginHref } from "@/shared/utils/authRedirect";
 import AppointmentReviewSection from "./components/AppointmentReviewSection";
 import { ConsultationCard } from "./components/ConsultationCard";
+import { AppointmentPriceChangePanel } from "@/shared/components/composites/pricing/AppointmentPriceChangePanel";
 import AppointmentActions from "./components/AppointmentActions";
 import AppointmentMoney from "@/shared/components/composites/customer-money/AppointmentMoney";
 import { useDepositStatus } from "@/services/domains/customer-money/useDepositStatus";
@@ -112,7 +113,11 @@ export default function ReservationDetailView() {
     : depositOnHold ? "در انتظار پرداخت بیعانه"
     : appointmentStatusLabel(status);
   const unknownServices = hasUnknownServices(Number(appointment.status), appointment.services);
-  const cancelNote = coordination.delay.data?.canCancelWithoutPenalty
+  const cancelNote = appointment.canCancelWithoutPenaltyForPriceDisagreement
+    ? { text: appointment.hasPendingEstimatedPrice
+      ? "تا پیش از توافق روی مبلغ نهایی می‌توانید نوبت را بدون جریمه لغو کنید."
+      : "می‌توانید به‌دلیل اختلاف مبلغ، نوبت را بدون جریمه لغو کنید.", costly: false }
+    : coordination.delay.data?.canCancelWithoutPenalty
     ? { text: "به‌دلیل تأخیر سالن می‌توانید نوبت را بدون جریمه لغو کنید.", costly: false }
     : cancelTermsNote(estimateCancelPenalty(appointment.services ?? [], appointment.startTime));
   const canCancel = canCustomerCancel(appointment.status) && !cancelled;
@@ -191,6 +196,9 @@ export default function ReservationDetailView() {
             </li>
           ))}
         </ul>
+        {appointment.hasPendingEstimatedPrice && <p className="mt-3 text-xs text-foreground-muted">
+          مبلغ نهایی خدمت تخمینی پس از تأیید شما ثبت می‌شود.
+        </p>}
         {unknownServices ? (
           <p className="text-sm text-foreground-muted">{emptyServicesLabel(Number(appointment.status))}</p>
         ) : (
@@ -198,7 +206,7 @@ export default function ReservationDetailView() {
             <div className="my-3 h-px bg-border" />
             <div className="flex justify-between text-sm">
               <span className="text-foreground-muted">
-                جمع ({appointment.totalDurationMinutes} دقیقه)
+                {appointment.hasPendingEstimatedPrice ? "جمع بر پایه کف برآورد" : "جمع"} ({appointment.totalDurationMinutes} دقیقه)
               </span>
               <span className="font-bold text-foreground">
                 {formatToman(appointment.totalPrice)} تومان
@@ -209,6 +217,7 @@ export default function ReservationDetailView() {
       </div>
 
       <ConsultationCard appointmentPublicId={appointment.id} salonPublicId={appointment.salonPublicId} branchName={appointment.branchName} />
+      <AppointmentPriceChangePanel appointmentId={appointment.id} />
 
       {appointment.notes?.trim() ? (
         <div className="rounded-[20px] bg-surface-tertiary p-4 text-sm">

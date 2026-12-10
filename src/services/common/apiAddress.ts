@@ -55,6 +55,7 @@ export const API_ADDRESS = {
   CONSULTATION: {
     SALON: (appointmentPublicId: string) => `/api/consultations/by-appointment/${appointmentPublicId}`,
     MINE: (appointmentPublicId: string) => `/api/consultations/mine/by-appointment/${appointmentPublicId}`,
+    DECLINE_QUOTE: (quotePublicId: string) => `/api/consultations/mine/quotes/${quotePublicId}/decline`,
     OUTCOME: (consultationPublicId: string) => `/api/consultations/${consultationPublicId}/outcome`,
   },
 
@@ -173,6 +174,10 @@ export const API_ADDRESS = {
   },
 
   APPOINTMENTS: {
+    PRICE_CHANGES: (id: string) => `/api/appointments/${id}/price-changes`,
+    PRICE_CHANGE_VIEW: (id: string, owner: boolean) => `/api/appointments/${id}/price-changes/${owner ? "manage" : "mine"}`,
+    PRICE_CHANGE_ACTION: (id: string, change: string, action: "decision" | "finalize") =>
+      `/api/appointments/${id}/price-changes/${change}/${action}`,
     ME: "/api/appointments/me",
     SALON_DELAY: (id: string) => `/api/appointments/${id}/salon-delay`,
     RESCHEDULE_PROPOSAL: (id: string, proposalId?: string) =>
@@ -373,6 +378,11 @@ export const API_ADDRESS = {
       `/api/Media/upload/${entityType}/${entityPublicId}`,
   },
 
+  PRICING_TEMPLATES: {
+    ADMIN: "/api/admin/pricing-templates",
+    ADMIN_BY_ID: (id: string) => `/api/admin/pricing-templates/${id}`,
+    BY_SERVICE_TYPE: (id: string) => `/api/catalog/pricing-templates/${id}`,
+  },
   CANCELLATION_POLICIES: {
     ADMIN: "/api/admin/cancellation-policies",
     ADMIN_BY_ID: (id: string) => `/api/admin/cancellation-policies/${id}`,

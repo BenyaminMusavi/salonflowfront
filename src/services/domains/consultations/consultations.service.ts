@@ -44,6 +44,10 @@ class ConsultationsService {
       body
     );
   }
+
+  async declineQuote(quotePublicId: string) {
+    await axiosInstance.post(API_ADDRESS.CONSULTATION.DECLINE_QUOTE(quotePublicId));
+  }
 }
 
 const consultationsService = new ConsultationsService();

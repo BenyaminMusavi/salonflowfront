@@ -10,7 +10,7 @@ export const availableSlotsKey = {
       params.branchPublicId,
       params.staffPublicId ?? null,
       params.date,
-      [...params.offeringPublicIds].sort().join("-"),
+      [...params.offeringPublicIds],
       params.optionPublicIds ?? [],
       params.optionQuantities ?? [],
       params.quotePublicIds ?? [],

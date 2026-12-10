@@ -2,6 +2,13 @@ import type { IBranchAmenity } from "@/services/domains/amenities/types/amenitie
 import { TPagedResult, TResponse } from "@/services/common/data-types/SharedDataTypes";
 
 /** Public catalog card — `id` is salon Guid (publicId). */
+export interface SalonEstimatedPrice {
+  serviceName: string;
+  from: number;
+  to: number;
+  deposit: number;
+}
+
 export interface ISalonCard {
   id: string;
   name: string;
@@ -34,6 +41,7 @@ export interface ISalonCard {
   cityName?: string | null;
   districtName?: string | null;
   minPrice?: number | null;
+  estimatedPrice?: SalonEstimatedPrice | null;
   /** Up to 3 key amenities (parking, accessibility, kids) of the representative branch; the rest are on the detail page. */
   amenities?: IBranchAmenity[] | null;
   /** Numeric long id when API includes it (reviews / reports). */
@@ -76,6 +84,7 @@ export interface IMapBounds {
 
 /** One pin = one active branch with coordinates. `id` is the salon Guid, `branchPublicId` the branch. */
 export interface ISalonMapPin {
+  estimatedPrice?: SalonEstimatedPrice | null;
   id: string;
   username: string;
   name: string;
