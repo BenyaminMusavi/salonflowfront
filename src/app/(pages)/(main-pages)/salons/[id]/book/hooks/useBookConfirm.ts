@@ -1,3 +1,4 @@
+import { canStartDeposit, customerMoney } from "@/services/domains/customer-money/customerMoney.service";
 import bookingService from "@/services/domains/booking/booking.service";
 import type { BookingTermsPreview, CreateBookingRequest } from "@/services/domains/booking/types/booking.type";
 import { useRouter } from "next/navigation";
@@ -150,9 +151,18 @@ export function useBookConfirm(params: UseBookConfirmParams) {
       const res = await createBooking({
         ...request, acceptedTermsToken: terms.termsToken, idempotencyKey: attempt.idempotencyKey,
       });
-      if (res.data) reportFunnelEvent("booking_confirmed", res.data);
+      const payment = await customerMoney.status(res.data).catch(() => undefined);
+      if (payment && !payment.holdExpiresAt) reportFunnelEvent("booking_confirmed", res.data);
       clearBookDraft(salonPublicId);
       setCreatedId(res.data);
+      if (canStartDeposit(payment)) {
+        try {
+          await customerMoney.redirectToDeposit(res.data);
+          return;
+        } catch {
+          // The booking exists. Continue from its details if the gateway could not open.
+        }
+      }
       router.replace(RouteAddress.RESERVATION.DETAILS(res.data));
     } catch (e) {
       if (isAxiosError(e) && (!e.response || e.response.status >= 500 || e.response.status === 408)) {

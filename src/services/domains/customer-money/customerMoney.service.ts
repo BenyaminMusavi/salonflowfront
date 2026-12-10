@@ -13,6 +13,12 @@ export interface DepositStatus {
   depositPaid: boolean;
 }
 
+export function canStartDeposit(status: DepositStatus | undefined, now = Date.now()) {
+  const hold = status?.holdExpiresAt;
+  return !!status && !!hold && !status.depositPaid && Date.parse(hold) > now &&
+    ["none", "pending", "failed", "cancelled", "expired"].includes(status.status);
+}
+
 export interface DisputePolicy {
   opensAt: string;
   closesAt: string;
@@ -68,6 +74,15 @@ export async function writeMoney<T>(method: "put" | "post", path: string, data?:
 
 class CustomerMoneyService {
   status = (id: string) => readMoney<DepositStatus>(api.DEPOSIT(id));
+  async redirectToDeposit(id: string) {
+    const session = await writeMoney<{ redirectUrl: string }>("post", api.DEPOSIT(id));
+    const destination = session?.redirectUrl && new URL(session.redirectUrl);
+    if (!destination || destination.origin !== "https://gateway.zibal.ir") {
+      throw new Error("آدرس درگاه پرداخت زیبال معتبر نیست.");
+    }
+    window.location.assign(destination.href);
+  }
+
   policy = (id: string) => readMoney<DisputePolicy>(api.POLICY(id));
   dispute = (id: string) => readOptional<DisputeStatus>(api.DISPUTE(id));
   openDispute = (id: string) => writeMoney("post", api.DISPUTE(id));

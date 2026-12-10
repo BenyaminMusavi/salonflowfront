@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { customerMoney } from "@/services/domains/customer-money/customerMoney.service";
+import { canStartDeposit, customerMoney } from "@/services/domains/customer-money/customerMoney.service";
 import { useMoneyAction } from "@/services/domains/customer-money/useMoneyAction";
 import { appointmentMoneyKey, type useDepositStatus } from "@/services/domains/customer-money/useDepositStatus";
 import { RouteAddress } from "@/shared/data/routeAddress";
@@ -74,7 +74,12 @@ export default function AppointmentMoney({ id, payment, showDispute = true }: {
       {paid && <p>پرداخت بیعانه تأیید شد{status.amount > 0 ? ` · ${formatToman(status.amount)} تومان` : ""}.</p>}
       {status && !paid && status.status !== "none" &&
         <p>{paymentLabels[status.status] ?? "وضعیت پرداخت نامشخص است."}</p>}
-      {hold && !paid && <p>این نوبت در انتظار نتیجهٔ بیعانه است. برای پیگیری رزرو با سالن تماس بگیرید.</p>}
+      {hold && !paid && <p>این نوبت در انتظار تأیید پرداخت بیعانه است.</p>}
+      {canStartDeposit(status, now) && (
+        <MoneyActionButton disabled={action.pending} onClick={() => void action.run(() => customerMoney.redirectToDeposit(id))}>
+          پرداخت بیعانه
+        </MoneyActionButton>
+      )}
       {terms && <p className="leading-7">{terms.terms.replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 1776))}</p>}
       {policy.isError && <MoneyError>دریافت شرایط پرداخت و اعتراض ناموفق بود.</MoneyError>}
       {showDispute && <>

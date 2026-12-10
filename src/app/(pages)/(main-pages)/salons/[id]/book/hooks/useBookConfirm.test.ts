@@ -3,8 +3,13 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { useBookConfirm } from "./useBookConfirm";
 import type { IBranchService } from "@/services/domains/salons/types/booking-browse.type";
 
-const { previewTerms, create, push, replace, session } = vi.hoisted(() => ({
+const { previewTerms, create, push, replace, session, status, redirectToDeposit } = vi.hoisted(() => ({
+  status: vi.fn(), redirectToDeposit: vi.fn(),
   previewTerms: vi.fn(), create: vi.fn(), push: vi.fn(), replace: vi.fn(), session: { loggedIn: true },
+}));
+vi.mock("@/services/domains/customer-money/customerMoney.service", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/services/domains/customer-money/customerMoney.service")>(),
+  customerMoney: { status, redirectToDeposit },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
 vi.mock("@/shared/hooks/useTokenHydrated", () => ({ useTokenHydrated: () => true }));
@@ -30,6 +35,19 @@ const params = () => ({
 beforeEach(() => {
   vi.resetAllMocks();
   session.loggedIn = true;
+  status.mockResolvedValue({ status: "none", holdExpiresAt: null, depositPaid: false });
+});
+
+it("opens the gateway only when the saved booking is held for a deposit", async () => {
+  previewTerms.mockResolvedValue({ termsToken: "accepted" });
+  create.mockResolvedValue({ data: "booking" });
+  status.mockResolvedValue({ status: "none", holdExpiresAt: new Date(Date.now() + 60_000).toISOString(), depositPaid: false });
+  const { result } = renderHook(() => useBookConfirm(params()));
+
+  await act(() => result.current.handleConfirm());
+  await act(() => result.current.handleConfirm());
+  expect(redirectToDeposit).toHaveBeenCalledWith("booking");
+  expect(replace).not.toHaveBeenCalled();
 });
 
 it("sends the token only after acceptance and requires a fresh acceptance after terms change", async () => {
