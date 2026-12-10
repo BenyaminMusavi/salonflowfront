@@ -10,6 +10,7 @@ import {
   EyeIcon,
   ImagesIcon,
   MapPinIcon,
+  ChatTextIcon,
   QrCodeIcon,
   ScissorsIcon,
   ShareNetworkIcon,
@@ -118,6 +119,7 @@ export default function SalonHubView() {
       <SalonPolicySelect />
 
       <PanelListGroup title="کسب‌وکار">
+        <PanelListRow href="/dashboard/salon/sms" icon={ChatTextIcon} label="پیامک‌های سالن" />
         <PanelListRow
           href={D.STAFF}
           icon={UsersIcon}

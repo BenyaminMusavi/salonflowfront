@@ -21,6 +21,7 @@ export type AdminNavItem = {
 };
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
+  { id: "salon-sms", label: "پیامک سالن‌ها", href: "/admin/salon-sms", icon: ChatCircleTextIcon },
   { id: "seo-guides", label: "محتوا و سئوی راهنماها", href: RouteAddress.ADMIN.SEO_GUIDES, icon: ChartBarIcon },
   { id: "seo-cache", label: "صف پاک‌سازی کش سئو", href: RouteAddress.ADMIN.SEO_CACHE, icon: GaugeIcon },
   { id: "customer-money", label: "عملیات مالی مشتریان", href: RouteAddress.ADMIN.CUSTOMER_MONEY, icon: CreditCardIcon },
