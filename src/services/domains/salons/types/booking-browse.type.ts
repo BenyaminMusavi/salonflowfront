@@ -62,6 +62,8 @@ export interface IBranchService extends OfferingConfiguration {
   /** UTC ISO, end of a timed special price. */
   specialPriceValidTo?: string | null;
   hasStaffPrices?: boolean;
+  depositMode?: DepositMode;
+  depositPercent?: number | null;
   requiresDeposit: boolean;
   depositAmount?: number | null;
 }

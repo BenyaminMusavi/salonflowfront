@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { createContext, ReactNode, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,9 +23,12 @@ interface IProps {
   children: ReactNode;
 }
 
+export const TermsPromptContext = createContext(false);
+
 const OtpFormProvider = ({ children }: IProps) => {
+  const [needsConsent, setNeedsConsent] = useState(false);
   const methods = useForm<TOtpFormSchema>({
-    resolver: zodResolver(otpFormSchema()),
+    resolver: zodResolver(otpFormSchema(needsConsent)),
     mode: "onChange",
     defaultValues: {
       otp: "",
@@ -56,7 +59,8 @@ const OtpFormProvider = ({ children }: IProps) => {
       const res = await mutateAsync({
         phone,
         code: data.otp,
-        acceptedTerms: data.acceptedTerms,
+        supportsTermsPrompt: true,
+        acceptedTerms: needsConsent && data.acceptedTerms,
       });
       setVerified(true);
       useAuthPhoneStore.getState().setChallengePhone("");
@@ -73,6 +77,12 @@ const OtpFormProvider = ({ children }: IProps) => {
       }
       router.replace(needsName ? RouteAddress.AUTH.SET_PASSWORD.BASE : resolvePostLoginRedirect());
     } catch (e) {
+      const errors = (e as { response?: { data?: { errors?: { field?: string }[] } } })?.response?.data?.errors;
+      if (Array.isArray(errors) && errors.some((error) => error.field?.toLowerCase() === "acceptedterms")) {
+        setNeedsConsent(true);
+        setError("acceptedTerms", { message: "برای ادامه، پذیرش قوانین صفا لازم است." });
+        return;
+      }
       handleFormError(setError, setGeneralError, {
         acceptedterms: "acceptedTerms",
       })(e);
@@ -88,7 +98,7 @@ const OtpFormProvider = ({ children }: IProps) => {
           {generalError && (
             <p className="px-4 text-xs font-medium text-error">{generalError}</p>
           )}
-          {children}
+          <TermsPromptContext.Provider value={needsConsent}>{children}</TermsPromptContext.Provider>
         </form>
       </FormProvider>
     </FormLoadingProvider>

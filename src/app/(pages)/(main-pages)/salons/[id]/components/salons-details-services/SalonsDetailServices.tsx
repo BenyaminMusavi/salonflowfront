@@ -11,6 +11,7 @@ import { getServiceTypeIcon } from "@/shared/data/serviceTypeIcons";
 import { formatToman } from "@/shared/utils/salonDisplay";
 import { APP_LOCALE } from "@/shared/utils/locale";
 import EstimatedPriceLabel from "@/shared/components/composites/pricing/EstimatedPriceLabel";
+import { depositSummary } from "@/services/domains/catalog/utils/financePolicy";
 import ServicePrice from "@/shared/components/composites/service-price/ServicePrice";
 import { groupByCategory } from "@/shared/utils/groupByCategory";
 import { reportFunnelEvent, telemetryEnabled } from "@/shared/seo/telemetry";
@@ -83,6 +84,8 @@ export default function SalonsDetailServices({ salonId, branches, branchPublicId
           {group.rows.map((svc) => {
             const Icon = getServiceTypeIcon(svc.serviceTypeName ?? svc.name);
             const bounds = svc.optionRange;
+            const deposit = svc.requiresDeposit && !svc.priceEstimate && !svc.options?.length
+              ? depositSummary(svc) : null;
             const durationLabel = bounds
               ? bounds.minimumDurationMinutes === bounds.maximumDurationMinutes
                 ? `${bounds.minimumDurationMinutes} دقیقه`
@@ -105,6 +108,7 @@ export default function SalonsDetailServices({ salonId, branches, branchPublicId
                   <span className="block text-xs text-foreground-muted">
                     {durationLabel}
                   </span>
+                  {deposit && <span className="mt-1 block text-xs font-medium leading-5 text-primary">{deposit}</span>}
                 </span>
                 {svc.priceEstimate?.from != null ? <EstimatedPriceLabel from={svc.priceEstimate.from}
                   to={svc.priceEstimate.to} deposit={svc.priceEstimate.allowsDirectBooking ? svc.depositAmount : null}

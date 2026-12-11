@@ -23,12 +23,12 @@ function HomeView({ initialSalons, initialServiceTypes }: HomeViewProps) {
   return (
     <div className="flex min-h-dvh flex-col gap-y-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-24">
       <HomeHeader />
-      <InstallOffer />
       <IncompleteDraftBanner />
       <HomeNextAppointment />
       <HomeSearch />
       <HomeNearbySalons />
       <HomeSalons initialSalons={initialSalons} />
+      <InstallOffer />
       <HomeExplore initialSalons={initialSalons} initialServiceTypes={initialServiceTypes} />
       <div className="mt-auto flex items-center justify-between gap-4 px-safe-area pt-2">
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-bold text-primary">

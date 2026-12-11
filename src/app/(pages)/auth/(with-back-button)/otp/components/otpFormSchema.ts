@@ -1,16 +1,11 @@
 import { z } from "zod";
 
-export const otpFormSchema = () =>
+export const otpFormSchema = (needsConsent = false) =>
   z.object({
     otp: z
       .string({ message: "لطفاً کد تأیید را وارد کنید" })
       .min(1, "لطفاً کد تأیید را وارد کنید"),
-    /**
-     * Only matters if this verification creates a brand-new account — ignored by the
-     * backend for a returning user. Always shown/required client-side since the frontend
-     * can't know in advance which case applies (see BACKEND_UPDATE_REPORT.md §1.2).
-     */
-    acceptedTerms: z.boolean().refine((v) => v === true, {
+    acceptedTerms: z.boolean().refine((v) => !needsConsent || v, {
       message: "برای ادامه باید قوانین و مقررات و حریم خصوصی را بپذیرید",
     }),
   });

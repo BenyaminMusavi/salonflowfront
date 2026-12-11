@@ -77,6 +77,7 @@ export const RouteAddress = {
     SALON: "/dashboard/salon",
     SALON_PROFILE: "/dashboard/salon/info",
     SALON_PHOTOS: "/dashboard/salon/photos",
+    SALON_SMS: "/dashboard/salon/sms",
     SALON_BRANCHES: "/dashboard/salon/branches",
     /** Staff hub: own appointments, own schedule. */
     ME: "/dashboard/me",
@@ -103,6 +104,7 @@ export const RouteAddress = {
     DETAILS: (slug: string) => `/guides/${encodeURIComponent(slug)}`,
   },
   ADMIN: {
+    SALON_SMS: "/admin/salon-sms",
     SEO_GUIDES: "/admin/seo/guides",
     SEO_CACHE: "/admin/seo/cache",
     CANCELLATION_POLICIES: "/admin/cancellation-policies",

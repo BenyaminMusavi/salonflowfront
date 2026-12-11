@@ -19,6 +19,16 @@ function KpiSkeleton() {
 export default function AdminDashboardView() {
   const { data, isLoading, isError } = useQueryAdminDashboardSummary();
   const summary = data?.data;
+  const routes = RouteAddress.ADMIN;
+  const health = [
+    ["سالن تأییدشده بدون خدمت آنلاین", summary?.salonsWithoutOnlineServices, routes.SALONS],
+    ["خدمت آنلاین بدون متخصص فعال در شعبه", summary?.onlineServicesWithoutStaff, routes.SALONS],
+    ["رزرو با مهلت پرداخت منقضی‌شده", summary?.expiredPaymentHolds, routes.APPOINTMENTS],
+    ["نوبت تعیین‌تکلیف‌نشده بیش از ۲۴ ساعت پس از پایان", summary?.unresolvedAppointments, routes.APPOINTMENTS],
+    ["پرداخت نامشخص یا نیازمند بررسی", summary?.paymentsNeedingReview, routes.CUSTOMER_MONEY],
+    ["استرداد معطل بیش از ۲۴ ساعت", summary?.refundsPendingOverDay, routes.CUSTOMER_MONEY],
+    ["پیامک ناموفق پس از آخرین تلاش در ۲۴ ساعت گذشته", summary?.failedSmsLastDay, routes.SALON_SMS],
+  ] as const;
 
   return (
     <div className="flex flex-col gap-6">
@@ -35,7 +45,7 @@ export default function AdminDashboardView() {
         </p>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {!isError && (summary || isLoading) && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {isLoading ? (
           <>
             <KpiSkeleton />
@@ -75,7 +85,17 @@ export default function AdminDashboardView() {
             />
           </>
         )}
-      </div>
+      </div>}
+      {!isError && summary && <section className="space-y-3" aria-label="وضعیت عملیاتی">
+        <h2 className="font-bold">وضعیت عملیاتی</h2>
+        <p className="text-xs text-foreground-muted">برای بررسی هر مورد، بخش مرتبط را باز کنید. خط تیره یعنی آمار هنوز در دسترس نیست.</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {health.map(([title, value, href]) => (
+            <AdminKpiCard key={title} title={title} value={value ?? "—"} href={href}
+              icon={WarningIcon} tone={value ? "warning" : "default"} />
+          ))}
+        </div>
+      </section>}
     </div>
   );
 }

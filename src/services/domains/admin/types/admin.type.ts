@@ -20,6 +20,13 @@ export type TAdminSeoCacheEntity = TResponse<{
 }>;
 
 export interface IAdminDashboardSummary {
+  salonsWithoutOnlineServices?: number;
+  onlineServicesWithoutStaff?: number;
+  expiredPaymentHolds?: number;
+  unresolvedAppointments?: number;
+  failedSmsLastDay?: number;
+  paymentsNeedingReview?: number;
+  refundsPendingOverDay?: number;
   pendingSalons: number;
   pendingReviews: number;
   pendingReplies: number;

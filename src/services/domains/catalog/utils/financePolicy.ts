@@ -1,3 +1,4 @@
+import { formatToman } from "@/shared/utils/salonDisplay";
 import { formatPercent } from "@/shared/utils/percent";
 import { DepositMode } from "@/services/common/enums/domain-enums";
 import type { ICancellationTier, IServiceOffering } from "../types/catalog.type";
@@ -115,10 +116,10 @@ export function depositSummary(
     case DepositMode.FullPrepayment:
       return "پیش‌پرداخت کامل";
     case DepositMode.FixedAmount:
-      return o.depositAmount ? "بیعانه ثابت" : null;
+      return o.depositAmount ? `بیعانه ${formatToman(o.depositAmount)} تومان` : null;
     case DepositMode.None:
       return null;
     default:
-      return o.requiresDeposit && o.depositAmount ? "بیعانه ثابت" : null;
+      return o.requiresDeposit && o.depositAmount ? `بیعانه ${formatToman(o.depositAmount)} تومان` : null;
   }
 }

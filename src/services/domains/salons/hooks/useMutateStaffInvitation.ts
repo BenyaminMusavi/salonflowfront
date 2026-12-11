@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import salonService from "../salon.service";
 import { AUTH_QUERY_KEY } from "@/services/domains/auth/hooks/useQueryAuthMe";
+import { CATALOG_OFFERINGS_QUERY_KEY } from "@/services/domains/catalog/queryKeys";
 import { STAFF_ROSTER_QUERY_KEY } from "./useQueryStaffRoster";
 
 export type StaffInvitationVars = {
@@ -16,6 +17,7 @@ export const useMutateStaffInvitation = () => {
     // and refresh any roster the owner side might have open.
     queryClient.invalidateQueries({ queryKey: [AUTH_QUERY_KEY] });
     queryClient.invalidateQueries({ queryKey: [STAFF_ROSTER_QUERY_KEY] });
+    queryClient.invalidateQueries({ queryKey: [CATALOG_OFFERINGS_QUERY_KEY] });
   };
 
   const accept = useMutation({

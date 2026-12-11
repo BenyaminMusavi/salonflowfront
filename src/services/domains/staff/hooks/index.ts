@@ -10,13 +10,14 @@ import type {
 } from "../types/staff.type";
 import { useSalonContextStore } from "@/services/salon-context-store/useSalonContextStore";
 import { STAFF_ROSTER_QUERY_KEY } from "@/services/domains/salons/hooks/useQueryStaffRoster";
+import { CATALOG_OFFERINGS_QUERY_KEY } from "@/services/domains/catalog/queryKeys";
 import { STAFF_FOR_OFFERINGS_QUERY_KEY } from "@/services/domains/staff-profile/hooks/useQueryStaffForOfferings";
 import { getScheduleQueryScope, invalidateScheduleQueries, STAFF_LIST_QUERY_KEY, TEAM_SCHEDULE_QUERY_KEY } from "../scheduleQueries";
 
 export { STAFF_LIST_QUERY_KEY, TEAM_SCHEDULE_QUERY_KEY } from "../scheduleQueries";
 export const MY_STAFF_QUERY_KEY = "MY_STAFF_QUERY_KEY";
 
-const PEOPLE_KEYS = [STAFF_LIST_QUERY_KEY, STAFF_ROSTER_QUERY_KEY, STAFF_FOR_OFFERINGS_QUERY_KEY, TEAM_SCHEDULE_QUERY_KEY];
+const PEOPLE_KEYS = [CATALOG_OFFERINGS_QUERY_KEY, STAFF_LIST_QUERY_KEY, STAFF_ROSTER_QUERY_KEY, STAFF_FOR_OFFERINGS_QUERY_KEY, TEAM_SCHEDULE_QUERY_KEY];
 
 /** Everyone in the salon with branch, invitation state, service count and today's hours (owner only). */
 export const useQueryStaffList = (options?: { enabled?: boolean }) => {

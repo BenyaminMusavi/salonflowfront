@@ -55,11 +55,8 @@ export interface ILoginRequest {
 export interface IVerifyOtpRequest {
   phone: string;
   code: string;
-  /**
-   * Required (must be true) only when this verification creates a brand-new account.
-   * Ignored for a returning user logging back in. Backend rejects new-account creation
-   * with a validation_error (field "acceptedterms") when this is false/omitted.
-   */
+  /** Prompt after the server has verified the code, before creating a session. */
+  supportsTermsPrompt?: boolean;
   acceptedTerms: boolean;
 }
 

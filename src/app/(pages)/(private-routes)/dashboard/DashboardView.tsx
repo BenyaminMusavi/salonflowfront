@@ -1,5 +1,7 @@
 "use client";
 
+import { formatToman } from "@/shared/utils/salonDisplay";
+
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   CalendarBlankIcon,
@@ -178,6 +180,10 @@ export default function DashboardView() {
   const active = filtered.filter((x) => !isInactiveStatus(Number(x.status)));
   const inactive = filtered.filter((x) => isInactiveStatus(Number(x.status)));
   const summary = summarizeAgenda(agenda.items);
+  const completed = active.filter((item) => Number(item.status) === AppointmentStatus.Completed);
+  const completedValue = completed.reduce((sum, item) => sum + item.totalPrice, 0);
+  const outstanding = completed.every((item) => item.outstanding != null)
+    ? completed.reduce((sum, item) => sum + (item.outstanding ?? 0), 0) : null;
   const needsResolution = agenda.items.filter((item) => item.needsResolution);
   const nowState = isToday ? getNowState(agenda.items, now) : null;
 
@@ -383,7 +389,7 @@ export default function DashboardView() {
           <CaretDownIcon size={12} />
         </button>
         <p className="min-w-0 flex-1 truncate text-center text-xs text-foreground-muted">
-          {view === "week" ? (
+          {agenda.isLoading ? "در حال دریافت نوبت‌ها…" : agenda.isError ? "آمار در دسترس نیست" : view === "week" ? (
             `${n(summary.total)} نوبت در این بازه`
           ) : (
             summaryParts
@@ -414,6 +420,17 @@ export default function DashboardView() {
           ) : null}
         </button>
       </div>
+
+      {!isStaff && !showResolutionQueue && !agenda.isLoading && !agenda.isError && completed.length > 0 && (
+        <details className="rounded-2xl bg-surface-secondary px-4 py-3 text-sm">
+          <summary className="cursor-pointer font-semibold">خلاصه مالی نوبت‌های انجام‌شده ({n(completed.length)})</summary>
+          <dl className="mt-3 grid grid-cols-2 gap-3 text-xs leading-6">
+            <div><dt>مبلغ خدمات</dt><dd className="font-bold">{formatToman(completedValue)} تومان</dd></div>
+            <div><dt>مانده قابل دریافت</dt><dd className="font-bold">{outstanding == null ? "نامشخص" : formatToman(outstanding) + " تومان"}</dd></div>
+          </dl>
+          <p className="mt-2 text-xs text-foreground-muted">مبالغ مربوط به نوبت‌های همین بازه و فیلترهاست. برای مشاهده دریافتی‌ها به بخش مالی بروید.</p>
+        </details>
+      )}
 
       {needsResolution.length > 0 || showResolutionQueue ? (
         <button
