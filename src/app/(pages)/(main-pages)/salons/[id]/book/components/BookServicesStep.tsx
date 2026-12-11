@@ -1,5 +1,6 @@
 "use client";
 
+import { depositSummary } from "@/services/domains/catalog/utils/financePolicy";
 import Link from "next/link";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { CheckIcon } from "@phosphor-icons/react";
@@ -141,10 +142,8 @@ export default function BookServicesStep({
                         {svc.durationMinutes.toLocaleString(APP_LOCALE)} دقیقه
                       </span>
                       {(!estimate || estimate.allowsDirectBooking) && !svc.options?.length && svc.requiresDeposit ? (
-                        <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-primary">
-                          {(svc.depositAmount ?? 0) > 0
-                            ? `بیعانه ${formatToman(svc.depositAmount ?? 0)} تومان`
-                            : "بیعانه دارد"}
+                        <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">
+                          {depositSummary(svc) ?? "مبلغ بیعانه در مرحله تأیید مشخص می‌شود"}
                         </span>
                       ) : null}
                     </div>

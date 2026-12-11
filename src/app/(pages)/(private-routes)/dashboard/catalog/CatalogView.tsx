@@ -60,8 +60,6 @@ export default function CatalogView() {
 
   const menu = useQueryServiceMenu(undefined, { enabled: editorOpen });
   const editing = offerings.find((o) => o.id === editingId) ?? (created?.id === editingId ? created : null);
-  const providerCount = (o: IServiceOffering) =>
-    members.filter((m) => m.offeringPublicIds.includes(o.publicId)).length;
 
   const openCreate = () => {
     setCreated(null);
@@ -118,7 +116,7 @@ export default function CatalogView() {
         <div className="flex flex-col divide-y divide-border overflow-hidden rounded-[16px] bg-background-secondary">
           {offerings.map((o) => {
             const Icon = getServiceTypeIcon(o.serviceTypeName);
-            const count = providerCount(o);
+            const count = o.bookableStaffCount;
             return (
               <button
                 key={o.id}
@@ -139,12 +137,12 @@ export default function CatalogView() {
                   <Icon size={20} weight="duotone" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={cn("block truncate text-[15px] font-bold", o.isActive ? "text-foreground" : "text-foreground-muted")}>
+                  <span className={cn("block break-words text-[15px] font-bold", o.isActive ? "text-foreground" : "text-foreground-muted")}>
                     {o.displayName || o.serviceTypeName}
                   </span>
-                  <span className="block truncate text-xs tabular-nums text-foreground-muted">
-                    {o.durationMinutes} دقیقه · {formatToman(o.basePrice)} تومان ·{" "}
-                    {count ? `${count.toLocaleString(APP_LOCALE)} نفر` : "بدون پرسنل"}
+                  <span className="mt-1 block whitespace-normal text-xs leading-6 tabular-nums text-foreground-muted">
+                    {o.durationMinutes} دقیقه · {formatToman(o.basePrice)} تومان<br />
+                    {count == null ? "تعداد متخصصان در دسترس نیست" : count ? `${count.toLocaleString(APP_LOCALE)} نفر` : "بدون متخصص قابل رزرو"}
                     {depositSummary(o) ? ` · ${depositSummary(o)}` : ""}
                     {o.isActive ? (o.isOnlineBookable ? "" : " · رزرو آنلاین خاموش") : " · غیرفعال"}
                   </span>

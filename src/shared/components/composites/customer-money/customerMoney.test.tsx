@@ -8,7 +8,8 @@ import { useDepositStatus } from "@/services/domains/customer-money/useDepositSt
 import AppointmentMoney from "./AppointmentMoney";
 import RefundCredits from "./RefundCredits";
 
-vi.mock("@/services/domains/customer-money/customerMoney.service", () => ({
+vi.mock("@/services/domains/customer-money/customerMoney.service", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/services/domains/customer-money/customerMoney.service")>(),
   customerMoney: {
     status: vi.fn(), policy: vi.fn(),
     dispute: vi.fn(), openDispute: vi.fn(), credits: vi.fn(), withdrawal: vi.fn(),
@@ -39,6 +40,13 @@ beforeEach(() => {
 });
 
 describe("customer online deposit", () => {
+  it("does not show an expired hold as awaiting payment", async () => {
+    vi.mocked(customerMoney.status).mockResolvedValue({ ...hold(), holdExpiresAt: at(-60000) });
+    mount(<PaymentPanel id="expired" />);
+    expect(await screen.findByText(/مهلت پرداخت پایان یافته/)).toBeVisible();
+    expect(screen.queryByText(/در انتظار تأیید پرداخت/)).not.toBeInTheDocument();
+  });
+
   it("keeps existing payments available for follow-up without any gateway action", async () => {
     let state = { ...hold(), status: "unknown", attemptId: "attempt-1" };
     vi.mocked(customerMoney.status).mockImplementation(async () => state);

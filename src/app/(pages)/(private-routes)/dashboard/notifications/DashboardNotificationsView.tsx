@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/shared/components/primitives/button/Button";
 import {
   useMutateNotifications,
@@ -16,7 +17,9 @@ import { dashboardQuietButtonClass } from "../_components/buttonClasses";
 import { formatSalonDayTime } from "@/shared/utils/salonTime";
 
 export default function DashboardNotificationsView() {
-  const query = useQueryNotifications({ pageSize: 30 });
+  const [page, setPage] = useState(1);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const query = useQueryNotifications({ pageSize: 30, page, unreadOnly });
   const notifications = query.data?.data?.items ?? [];
   const mutate = useMutateNotifications();
 
@@ -37,14 +40,18 @@ export default function DashboardNotificationsView() {
         }
       />
 
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" checked={unreadOnly} onChange={(event) => { setPage(1); setUnreadOnly(event.target.checked); }} />
+        فقط خوانده‌نشده‌ها
+      </label>
       {query.isLoading ? (
         <DashboardSkeleton cards={1} rows={4} />
       ) : query.isError ? (
         <DashboardEmptyState title="دریافت اعلان‌ها ناموفق بود" />
       ) : notifications.length === 0 ? (
         <DashboardEmptyState
-          title="اعلانی وجود ندارد"
-          description="وقتی رویداد جدیدی در سالن رخ دهد اینجا دیده می‌شود."
+          title={unreadOnly ? "در این صفحه اعلان خوانده‌نشده‌ای نیست" : "اعلانی وجود ندارد"}
+          description={page > 1 ? "به صفحه قبلی برگردید." : "اعلان‌های جدید سالن اینجا نمایش داده می‌شوند."}
         />
       ) : (
         <div className="space-y-2">
@@ -63,12 +70,19 @@ export default function DashboardNotificationsView() {
                     خواندم
                   </Button>
                 ) : (
-                  <span className="text-[11px] text-primary">خوانده شده</span>
+                  <span className="text-[11px] text-primary">خوانده‌شده</span>
                 )}
               </div>
             </DashboardCard>
           ))}
         </div>
+      )}
+      {(page > 1 || query.data?.data?.hasNext) && (
+        <nav aria-label="صفحه‌های اعلان‌ها" className="flex items-center justify-between py-3 text-sm">
+          <button className="min-h-11 px-3 disabled:opacity-40" disabled={page === 1} onClick={() => setPage(page - 1)}>قبلی</button>
+          <span aria-live="polite">صفحه {page}</span>
+          <button className="min-h-11 px-3 disabled:opacity-40" disabled={!query.data?.data?.hasNext} onClick={() => setPage(page + 1)}>بعدی</button>
+        </nav>
       )}
     </DashboardPage>
   );

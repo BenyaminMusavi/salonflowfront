@@ -63,6 +63,7 @@ export interface IServiceOffering extends OfferingConfiguration {
   depositAmount?: number | null;
   isActive: boolean;
   isOnlineBookable: boolean;
+  bookableStaffCount?: number;
   requiresDeposit: boolean;
   color?: string | null;
   depositMode?: DepositMode;

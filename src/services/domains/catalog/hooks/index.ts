@@ -15,13 +15,14 @@ import { STAFF_ROSTER_QUERY_KEY } from "@/services/domains/salons/hooks/useQuery
 import { SERVICE_MENU_QUERY_KEY } from "@/services/domains/service-type/hooks/useQueryServiceTypes";
 import { STAFF_LIST_QUERY_KEY } from "@/services/domains/staff/hooks";
 
-const CATALOG_OFFERINGS_QUERY_KEY = "CATALOG_OFFERINGS_QUERY_KEY";
+import { CATALOG_OFFERINGS_QUERY_KEY } from "@/services/domains/catalog/queryKeys";
 const CATALOG_PRICING_RULES_QUERY_KEY = "CATALOG_PRICING_RULES_QUERY_KEY";
 const CATALOG_STAFF_SERVICES_QUERY_KEY = "CATALOG_STAFF_SERVICES_QUERY_KEY";
 const CATALOG_OFFERING_STAFF_QUERY_KEY = "CATALOG_OFFERING_STAFF_QUERY_KEY";
 
 /** Who-does-what changed: every view of the staff ↔ service relation must refetch. */
 const ASSIGNMENT_KEYS = [
+  CATALOG_OFFERINGS_QUERY_KEY,
   CATALOG_STAFF_SERVICES_QUERY_KEY,
   CATALOG_OFFERING_STAFF_QUERY_KEY,
   STAFF_FOR_OFFERINGS_QUERY_KEY,

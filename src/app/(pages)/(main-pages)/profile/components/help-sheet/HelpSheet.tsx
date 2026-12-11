@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   CheckCircleIcon,
-  ChatCircleDotsIcon,
   PhoneIcon,
   QuestionIcon,
 } from "@phosphor-icons/react";
@@ -43,15 +42,9 @@ export default function HelpSheet({ open, onClose }: HelpSheetProps) {
   const options: HelpOption[] = [
     {
       label: "پرسش‌های پرتکرار",
-      desc: "به‌زودی فعال می‌شود",
+      desc: "رزرو، پرداخت، لغو و پیگیری نوبت",
       icon: QuestionIcon,
-      disabled: true,
-    },
-    {
-      label: "گفتگو",
-      desc: "به‌زودی فعال می‌شود",
-      icon: ChatCircleDotsIcon,
-      disabled: true,
+      href: "/help",
     },
     {
       label: "تماس با پشتیبانی",
@@ -79,7 +72,7 @@ export default function HelpSheet({ open, onClose }: HelpSheetProps) {
                 </div>
                 <div className="flex-1">
                   <p className="text-[14px] font-bold text-foreground">{label}</p>
-                  <p className="text-[12px] text-foreground-muted" dir={disabled ? undefined : "ltr"}>
+                  <p className="text-[12px] text-foreground-muted" dir="auto">
                     {desc}
                   </p>
                 </div>

@@ -38,6 +38,51 @@ test.describe("Login or sign-up with an SMS code", () => {
     await expect(page).toHaveURL("/auth/login");
   });
 
+  for (const needsConsent of [false, true]) {
+    test("OTP consent prompt " + (needsConsent ? "only after a valid code" : "is absent for returning users"), async ({ page }) => {
+      const attempts: boolean[] = [];
+      await page.route("**/api/**", async (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === "/api/auth/verify-otp") {
+          const body = route.request().postDataJSON();
+          expect(body.supportsTermsPrompt).toBe(true);
+          expect(body.code).toBe("123456");
+          attempts.push(body.acceptedTerms);
+          if (needsConsent && !body.acceptedTerms) {
+            return route.fulfill({ status: 400, json: {
+              type: "validation_error", errors: [{ field: "acceptedterms", message: "پذیرش قوانین لازم است" }],
+            } });
+          }
+          return route.fulfill({ json: { data: { accessToken: "test", refreshToken: "test" } } });
+        }
+        if (path === "/api/auth/me") return route.fulfill({ json: { data: {
+          firstName: "کاربر", lastName: "نمونه", memberships: [], pendingStaffInvitations: [],
+        } } });
+        return route.fulfill({ json: { data: null } });
+      });
+      await page.goto("/auth/login");
+      await page.getByLabel(PHONE_LABEL).fill("09123456789");
+      await page.getByRole("button", { name: /دریافت کد تأیید/ }).click();
+      const input = page.locator('input[autocomplete="one-time-code"]');
+      await input.fill("123456");
+      const consent = page.getByRole("checkbox", { name: /قوانین.*صفا/ });
+      await expect(page.getByRole("checkbox")).toHaveCount(0);
+      const submit = page.getByRole("button", { name: "تأیید و ادامه" });
+      await submit.click();
+      if (needsConsent) {
+        await expect(consent).toBeVisible();
+        await expect(input).toHaveValue("123456");
+        await submit.click();
+        await expect(consent).not.toBeChecked();
+        expect(attempts).toEqual([false]);
+        await consent.click();
+        await submit.click();
+      }
+      await expect(page).toHaveURL("/");
+      expect(attempts).toEqual(needsConsent ? [false, true] : [false]);
+    });
+  }
+
   test("old /auth/register links land on the same page, keeping the callback", async ({ page }) => {
     await page.goto("/auth/register?callback=/reservation");
     await page.waitForURL((url) => url.pathname === "/auth/login");

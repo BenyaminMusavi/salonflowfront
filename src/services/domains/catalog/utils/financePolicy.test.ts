@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { DepositMode } from "@/services/common/enums/domain-enums";
-import { EMPTY_POLICY, policyToRequest, validatePolicy } from "./financePolicy";
+import { depositSummary, EMPTY_POLICY, policyToRequest, validatePolicy } from "./financePolicy";
+
+it("distinguishes full, percentage and fixed payments before booking", () => {
+  expect(depositSummary({ requiresDeposit: true, depositMode: DepositMode.FullPrepayment })).toBe("پیش‌پرداخت کامل");
+  expect(depositSummary({ requiresDeposit: true, depositMode: DepositMode.Percent, depositPercent: 25 })).toContain("25");
+  expect(depositSummary({ requiresDeposit: true, depositAmount: 100000 })).toBe("بیعانه 100,000 تومان");
+});
 
 const tier = (hours: string, percent: string) => ({ hours, percent });
 

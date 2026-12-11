@@ -49,12 +49,12 @@ export default function SalonsDetailIdentity({
   onToggleFavorite,
 }: SalonsDetailIdentityProps) {
   return (
-    <div className="flex items-start justify-between gap-4 px-safe-area -mt-2">
+    <div className="flex flex-col gap-2 px-safe-area sm:flex-row sm:items-start sm:justify-between -mt-2">
       <div className="flex min-w-0 items-center gap-3">
         <SalonLogoBadge name={name} logoUrl={logoUrl} />
-        <h1 className="truncate text-2xl font-bold text-foreground">{name}</h1>
+        <h1 className="min-w-0 [overflow-wrap:anywhere] text-xl sm:text-2xl font-bold text-foreground">{name}</h1>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
         <SalonShareButton
           username={username}
           salonName={name}

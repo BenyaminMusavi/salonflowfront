@@ -100,8 +100,12 @@ function countHint(count: number | undefined, unit: string): string | undefined 
 export default function SalonHubView() {
   const salonPublicId = useSalonContextStore((s) => s.salonPublicId);
   const salon = useQuerySalonById(salonPublicId || undefined).data?.data;
-  const roster = useQueryStaffRoster(salonPublicId || undefined).data?.data;
-  const offerings = useQueryCatalogOfferings(true).data?.data;
+  const rosterQuery = useQueryStaffRoster(salonPublicId || undefined);
+  const catalogQuery = useQueryCatalogOfferings(true);
+  const roster = rosterQuery.data?.data;
+  const offerings = catalogQuery.data?.data;
+  const online = offerings?.filter((item) => item.isActive && item.isOnlineBookable);
+  const missing = online?.filter((item) => item.bookableStaffCount === 0);
   const D = RouteAddress.DASHBOARD;
   const isApproved = salon?.approvalStatus === SalonApprovalStatus.Approved;
 
@@ -114,6 +118,20 @@ export default function SalonHubView() {
       {salon ? (
         <SalonIdentity username={salon.username} salonName={salon.name} isApproved={isApproved} />
       ) : null}
+
+      <section className="space-y-2 rounded-2xl bg-surface-secondary p-4 text-sm leading-6" aria-label="بررسی رزرو آنلاین">
+        <h2 className="font-bold">بررسی رزرو آنلاین</h2>
+        {catalogQuery.isError ? (
+          <button className="text-primary" onClick={() => { void catalogQuery.refetch(); }}>دریافت اطلاعات ناموفق بود. تلاش دوباره</button>
+        ) : !online || !missing ? <p role="status">در حال بررسی خدمات و کارکنان…</p> : (
+          <>
+            <p>{online.length ? countHint(online.length, "خدمت آنلاین فعال") : "هنوز خدمتی برای رزرو آنلاین فعال نیست."}</p>
+            {online.some((item) => item.bookableStaffCount == null) && <p>تعداد متخصصان برخی خدمات در دسترس نیست.</p>}
+            {missing.length > 0 && <p className="font-medium">خدمات بدون متخصص قابل رزرو — {missing.map((item) => item.displayName || item.serviceTypeName).join("، ")}</p>}
+            <p className="text-foreground-muted">زمان‌های آزاد به برنامه کاری و نوبت‌های ثبت‌شده هر شعبه بستگی دارند.</p>
+          </>
+        )}
+      </section>
 
       <SalonPolicySelect />
 
@@ -130,7 +148,7 @@ export default function SalonHubView() {
           label="خدمات"
           hint={countHint(offerings?.length, "خدمت")}
         />
-        <PanelListRow href={D.SCHEDULES} icon={CalendarDotsIcon} label="برنامه‌ی تیم" />
+        <PanelListRow href={D.SCHEDULES} icon={CalendarDotsIcon} label="برنامه کاری کارکنان" />
       </PanelListGroup>
 
       <PanelListGroup title="صفحه‌ی سالن">
@@ -146,7 +164,7 @@ export default function SalonHubView() {
           <PanelListRow
             href={RouteAddress.SALONS.BY_USERNAME(salon.username)}
             icon={EyeIcon}
-            label="دیدن صفحه‌ی سالن مثل مشتری"
+            label="پیش‌نمایش صفحه سالن"
             external
           />
         ) : null}

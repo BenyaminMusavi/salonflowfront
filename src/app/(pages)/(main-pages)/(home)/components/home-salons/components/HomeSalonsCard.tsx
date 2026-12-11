@@ -64,9 +64,9 @@ export default function HomeSalonsCard({
       />
 
       <div className="absolute bottom-4 left-4 right-4">
-        <div className="flex items-center justify-between rounded-[28px] border border-on-media/10 bg-overlay/35 p-4 backdrop-blur-2xl">
+        <div className="flex items-center justify-between rounded-[28px] border border-on-media/10 bg-overlay/65 p-4 backdrop-blur-2xl">
           <div className="min-w-0">
-            <h3 className="truncate text-[16px] font-semibold text-on-media">
+            <h3 className="line-clamp-2 [overflow-wrap:anywhere] text-[16px] font-semibold text-on-media">
               {name}
             </h3>
             <p className="mt-1 truncate text-[12px] text-on-media/70">{address}</p>

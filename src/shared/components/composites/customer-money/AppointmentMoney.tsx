@@ -74,7 +74,9 @@ export default function AppointmentMoney({ id, payment, showDispute = true }: {
       {paid && <p>پرداخت بیعانه تأیید شد{status.amount > 0 ? ` · ${formatToman(status.amount)} تومان` : ""}.</p>}
       {status && !paid && status.status !== "none" &&
         <p>{paymentLabels[status.status] ?? "وضعیت پرداخت نامشخص است."}</p>}
-      {hold && !paid && <p>این نوبت در انتظار تأیید پرداخت بیعانه است.</p>}
+      {hold && !paid && <p>{Date.parse(hold) > now
+        ? "این نوبت در انتظار تأیید پرداخت بیعانه است."
+        : "مهلت پرداخت پایان یافته است. وضعیت نهایی پرداخت را بررسی کنید."}</p>}
       {canStartDeposit(status, now) && (
         <MoneyActionButton disabled={action.pending} onClick={() => void action.run(() => customerMoney.redirectToDeposit(id))}>
           پرداخت بیعانه

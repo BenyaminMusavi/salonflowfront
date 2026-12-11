@@ -29,7 +29,7 @@ function SearchSalonCard({ salon, onShowOnMap }: { salon: ISalonCard; onShowOnMa
   return (
     <Link
       href={RouteAddress.SALONS.PAGE(salon)}
-      className="relative h-52 overflow-hidden rounded-[20px]"
+      className="relative flex min-h-56 items-end overflow-hidden rounded-[20px]"
     >
       <Image
         src={image}
@@ -37,7 +37,7 @@ function SearchSalonCard({ salon, onShowOnMap }: { salon: ISalonCard; onShowOnMa
         fill
         unoptimized={/^https?:\/\//i.test(image)}
         className="object-cover"
-        sizes="(max-width:768px) 50vw, 25vw"
+        sizes="(max-width:479px) 100vw, (max-width:768px) 50vw, 25vw"
       />
 
       <div className="absolute inset-0 bg-gradient-to-t from-overlay/80 via-overlay/20 to-transparent" />
@@ -84,19 +84,19 @@ function SearchSalonCard({ salon, onShowOnMap }: { salon: ISalonCard; onShowOnMa
         )}
       </div>
 
-      <div className="absolute inset-x-4 bottom-4 z-10 flex items-end justify-between gap-2">
+      <div className="relative z-10 mt-24 flex w-full items-end justify-between gap-2 bg-overlay/80 p-3">
         <div className="min-w-0">
           <GenderAudienceBadge audience={salon.genderAudience} className="mb-0.5 text-on-media/90" />
-          <h4 className="truncate text-[14px] font-bold text-on-media">
+          <h4 className="[overflow-wrap:anywhere] text-base font-bold text-on-media">
             {salon.name}
           </h4>
           {isLocationFeatureEnabled && (salon.districtName || salon.cityName) ? (
-            <p className="truncate text-[11px] text-on-media/80">
+            <p className="text-xs text-on-media/90">
               {[salon.districtName, salon.cityName].filter(Boolean).join("، ")}
             </p>
           ) : null}
           {salon.minPrice != null && (
-            <p className="mt-0.5 truncate text-[11px] text-on-media/80">
+            <p className="mt-1 text-sm font-semibold leading-6 text-on-media">
               شروع از {formatToman(salon.minPrice)} تومان
             </p>
           )}
@@ -182,7 +182,7 @@ export default function SearchCardGrid({
 
   return (
     <div className="px-safe-area" aria-busy={isStale || undefined}>
-      <div className={cn("grid grid-cols-2 gap-3 transition-opacity", isStale && "pointer-events-none opacity-50")}>
+      <div className={cn("grid grid-cols-1 min-[480px]:grid-cols-2 gap-3 transition-opacity", isStale && "pointer-events-none opacity-50")}>
         {salons.map((salon) => (
           <SearchSalonCard key={salon.id} salon={salon} onShowOnMap={onShowOnMap} />
         ))}

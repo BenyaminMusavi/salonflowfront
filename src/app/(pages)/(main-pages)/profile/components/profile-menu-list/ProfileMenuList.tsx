@@ -120,8 +120,10 @@ function SubscriptionMenuRow() {
 
 function AdminPanelMenuRow() {
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
-  const { data } = useQueryAuthMe({ enabled: isLoggedIn });
+  const { data, isLoading, isError, refetch } = useQueryAuthMe({ enabled: isLoggedIn });
 
+  if (isLoggedIn && isLoading) return <p role="status" className="text-sm text-foreground-muted">در حال بررسی دسترسی‌ها…</p>;
+  if (isLoggedIn && isError && !data) return <button type="button" className="py-3 text-primary" onClick={() => void refetch()}>دریافت دسترسی‌ها ناموفق بود. تلاش دوباره</button>;
   if (!data?.data?.isAdmin) return null;
 
   return (

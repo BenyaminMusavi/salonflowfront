@@ -1,5 +1,6 @@
 "use client";
-import React from "react";
+import React, { useContext } from "react";
+import { TermsPromptContext } from "./OtpFormProvider";
 import { CaretLeft } from "@phosphor-icons/react";
 import { useFormContext } from "react-hook-form";
 import { Button } from "@/shared/components/primitives/button/Button";
@@ -11,6 +12,7 @@ import { TOtpFormSchema } from "@/app/(pages)/auth/(with-back-button)/otp/compon
 
 function OtpForm() {
   const { control } = useFormContext<TOtpFormSchema>();
+  const needsConsent = useContext(TermsPromptContext);
   const isLoading = useFormLoading();
 
   return (
@@ -27,9 +29,9 @@ function OtpForm() {
           />
         </div>
 
-        <div className={"flex w-full"}>
+        {needsConsent && <div className="flex w-full">
           <AcceptedTermsField control={control} />
-        </div>
+        </div>}
 
         <div className={"flex flex-col gap-y-4 w-full pt-5"}>
           <Button className={"w-full flex gap-x-2 items-center"} isLoading={isLoading}>

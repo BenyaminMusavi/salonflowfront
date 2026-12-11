@@ -74,7 +74,7 @@ export default function ProfileAvatar() {
           href={RouteAddress.AUTH.LOGIN.BASE}
           className="rounded-full bg-primary px-5 py-2 text-sm font-bold text-primary-foreground"
         >
-          ورود / ثبت‌نام
+          ورود یا ثبت‌نام
         </Link>
       </div>
     );
