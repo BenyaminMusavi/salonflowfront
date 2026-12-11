@@ -103,7 +103,9 @@ export function useQueryAgenda(query: IAgendaQuery, options?: { enabled?: boolea
   const agenda = useQuery({
     queryKey: [AGENDA_QUERY_KEY, salonId, params],
     queryFn: () => appointmentsService.getAgenda(params),
-    refetchInterval: 60_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     enabled: !!salonId && (options?.enabled ?? true) && (query.branchId == null || !!branchPublicId),
   });
 

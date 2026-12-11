@@ -50,6 +50,7 @@ describe("historyReasonLabel", () => {
     expect(historyReasonLabel("Undo")).toBe("بازگردانی");
     expect(historyReasonLabel("Rescheduled")).toBe("جابه‌جا شد");
     expect(historyReasonLabel("Created")).toBeNull();
+    expect(historyReasonLabel("AutomaticCheckIn")).toBeNull();
     expect(historyReasonLabel("درخواست مشتری")).toBe("درخواست مشتری");
     expect(historyReasonLabel(null)).toBeNull();
     expect(historyReasonLabel("  ")).toBeNull();

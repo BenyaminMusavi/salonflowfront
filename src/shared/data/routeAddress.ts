@@ -104,6 +104,7 @@ export const RouteAddress = {
   },
   ADMIN: {
     SEO_GUIDES: "/admin/seo/guides",
+    JOBS: "/admin/jobs",
     SEO_CACHE: "/admin/seo/cache",
     CANCELLATION_POLICIES: "/admin/cancellation-policies",
     PRICING_TEMPLATES: "/admin/pricing-templates",

@@ -51,6 +51,9 @@ export const useQuerySalonAppointmentDetails = (publicId: string | null | undefi
   return useQuery({
     queryKey: [SALON_APPOINTMENT_DETAILS_QUERY_KEY, salonId, publicId],
     queryFn: () => appointmentsService.getSalonDetails(publicId!),
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     enabled: !!salonId && !!publicId,
   });
 };

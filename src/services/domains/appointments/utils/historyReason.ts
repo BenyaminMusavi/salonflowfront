@@ -9,7 +9,7 @@ const UNDO_NO_SHOW_LEGACY = "UndoNoShowLegacy:";
 export function historyReasonLabel(reason: string | null | undefined): string | null {
   const text = reason?.trim();
   if (!text) return null;
-  if (text === "Created") return null;
+  if (text === "Created" || text === "AutomaticCheckIn") return null;
   if (text === "AutomaticClosure") return "بستن خودکار نوبت";
   if (text === "Undo") return "بازگردانی";
   if (text === "Rescheduled") return "جابه‌جا شد";

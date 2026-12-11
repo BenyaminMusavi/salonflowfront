@@ -399,6 +399,7 @@ export const API_ADDRESS = {
     PUBLICATION: (slug: string) => `/api/admin/seo/guides/${encodeURIComponent(slug)}/publication`,
   },
   ADMIN: {
+    JOBS: "/api/admin/jobs",
     SEO_CACHE: "/api/admin/seo/cache",
     SEO_CACHE_RETRY: (id: string) => `/api/admin/seo/cache/${encodeURIComponent(id)}/retry`,
     DASHBOARD_SUMMARY: "/api/admin/dashboard/summary",
