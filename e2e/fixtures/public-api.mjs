@@ -46,7 +46,10 @@ createServer((request, response) => {
     }
     case `/api/salons/${salon.id}`:
     case `/api/salons/by-username/${salon.username}`:
-      return send(200, { ...salon, branches: [{ publicId: card.branchPublicId, branchId: 41, name: "شعبهٔ اصلی", isActive: true }] });
+      return send(200, { ...salon, whatsappNumber: "09123456789",
+        coverImageUrl: "https://images.example.test/cover.jpg", gallery: [{ url: "https://images.example.test/gallery.jpg" }],
+        branches: [{ publicId: card.branchPublicId, branchId: 41, name: "شعبهٔ اصلی", isActive: true,
+          latitude: 35.7, longitude: 51.3, address: "میدان ونک" }] });
     case `/api/salons/branches/${card.branchPublicId}/services`:
       return send(200, [{
         offeringPublicId: "estimate-offering", servicePublicId: "estimate-service", name: estimatedPrice.serviceName,

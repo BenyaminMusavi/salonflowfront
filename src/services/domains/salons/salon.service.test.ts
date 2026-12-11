@@ -22,6 +22,7 @@ describe("salonService.getAvailableSlots", () => {
           staffPublicId: "staff-1",
           isAvailable: true,
         },
+        { start: "2026-09-05T06:00:00Z", end: "2026-09-05T06:30:00Z", staffPublicId: "staff-1", isAvailable: false },
       ],
     });
 
@@ -46,7 +47,9 @@ describe("salonService.getAvailableSlots", () => {
     // The backend's [AllowAnonymous] slots endpoint has no serviceTypePublicIds param at all.
     expect(config?.params).not.toHaveProperty("serviceTypePublicIds");
 
-    expect(result.data.slots).toHaveLength(1);
+    expect(config?.params).toMatchObject({ includeBooked: true });
+    expect(result.data.slots).toHaveLength(2);
+    expect(result.data.slots[1].isAvailable).toBe(false);
     expect(result.data.slots[0].staffPublicId).toBe("staff-1");
     expect(result.data.slots[0].time).toMatch(/^\d{2}:\d{2}:\d{2}$/);
     expect(result.data.slots[0].endTime).toMatch(/^\d{2}:\d{2}:\d{2}$/);

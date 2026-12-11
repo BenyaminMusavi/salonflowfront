@@ -8,11 +8,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CheckCircleIcon } from "@phosphor-icons/react";
 import TopNavigation from "@/shared/components/composites/layout/top-navigation/TopNavigation";
-import { useSubscriptionEntitlement } from "@/services/domains/subscriptions/hooks/useSubscriptionEntitlement";
+import { SUBSCRIPTION_ENTITLEMENT_QUERY_KEY, useSubscriptionEntitlement } from "@/services/domains/subscriptions/hooks/useSubscriptionEntitlement";
 import { useTokenStore } from "@/services/authentication-store/useTokenStore";
-import { useQueryAuthMe } from "@/services/domains/auth/hooks/useQueryAuthMe";
+import { useQueryClient } from "@tanstack/react-query";
+import { AUTH_QUERY_KEY, useQueryAuthMe } from "@/services/domains/auth/hooks/useQueryAuthMe";
 import { menuToServiceTypes, useQueryServiceMenu, useQueryServiceTypes } from "@/services/domains/service-type/hooks/useQueryServiceTypes";
-import { useQuerySalonById } from "@/services/domains/salons/hooks/useQuerySalonById";
+import { SALON_BY_ID_QUERY_KEY, useQuerySalonById } from "@/services/domains/salons/hooks/useQuerySalonById";
 import salonService from "@/services/domains/salons/salon.service";
 import { useOnboardingDraftStore } from "@/services/domains/salons/store/useOnboardingDraftStore";
 import {
@@ -138,6 +139,12 @@ function Progress({ step, cap, onJump }: { step: number; cap: number; onJump: (n
 
 export default function OnboardingView() {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const [editingRejected, setEditingRejected] = useState(false);
+  const refreshRegistration = () => Promise.all(
+    [AUTH_QUERY_KEY, SALON_BY_ID_QUERY_KEY, SUBSCRIPTION_ENTITLEMENT_QUERY_KEY].map((key) =>
+      queryClient.invalidateQueries({ queryKey: [key] }))
+  );
   const isLoggedIn = useTokenStore((s) => s.isLoggedIn);
 
   // SF-QA-038: useTokenStore rehydrates isLoggedIn from localStorage asynchronously, so it reads
@@ -191,25 +198,26 @@ export default function OnboardingView() {
     }
     if (!entitlementFetched || entitlementLoading) return;
     // New salon create requires entitlement; resuming a draft is allowed.
-    if (!canCreateSalon && !hasDraft) setGateBlocked(true);
+    setGateBlocked(!canCreateSalon && !hasDraft);
   }, [tokenReady, isLoggedIn, entitlementFetched, entitlementLoading, canCreateSalon, hasDraft, router]);
 
   // An existing owner salon (no local draft) shows the right screen at once instead of a blank
   // step 1 that would only discover the conflict on submit.
-  const { data: authMeData } = useQueryAuthMe({ enabled: tokenReady && isLoggedIn });
+  const { data: authMeData, isLoading: checkingOwner } = useQueryAuthMe({ enabled: tokenReady && isLoggedIn });
   const ownerMembership = authMeData?.data?.memberships?.find((m) => m.roleName === SalonRoleName.SalonOwner);
-  const { data: ownerSalonRes, isSuccess: ownerSalonFetched } = useQuerySalonById(
-    !hasDraft && ownerMembership ? ownerMembership.salonPublicId : undefined
+  const { data: ownerSalonRes, isSuccess: ownerSalonFetched, isLoading: checkingSalon } = useQuerySalonById(
+    ownerMembership?.salonPublicId
   );
 
   useEffect(() => {
-    if (hasDraft || !ownerMembership || !ownerSalonFetched) return;
+    if (!ownerMembership || !ownerSalonFetched) return;
     const status = ownerSalonRes?.data?.approvalStatus;
     if (status === SalonApprovalStatus.Approved) {
       router.replace(RouteAddress.DASHBOARD.BASE);
       return;
     }
     if (status === SalonApprovalStatus.Pending) {
+      if (draft.submitted) return;
       setPendingConflict({
         kind: "pending",
         message: "درخواست ثبت سالن شما در حال بررسی است. بعد از تأیید به شما پیامک می‌دهیم.",
@@ -218,6 +226,7 @@ export default function OnboardingView() {
       return;
     }
     if (status === SalonApprovalStatus.Draft) {
+      if (draft.salonPublicId === ownerMembership.salonPublicId && !draft.submitted) return;
       setPendingConflict({
         kind: "draft",
         message: "ثبت یک سالن را شروع کرده‌اید؛ همان را ادامه دهید.",
@@ -225,7 +234,7 @@ export default function OnboardingView() {
       });
       return;
     }
-    if (status === SalonApprovalStatus.Rejected) {
+    if (status === SalonApprovalStatus.Rejected && !editingRejected) {
       const reason = ownerSalonRes?.data?.rejectionReason;
       setPendingConflict({
         kind: "rejected",
@@ -235,7 +244,7 @@ export default function OnboardingView() {
         publicId: ownerMembership.salonPublicId,
       });
     }
-  }, [hasDraft, ownerMembership, ownerSalonFetched, ownerSalonRes, router]);
+  }, [draft.salonPublicId, draft.submitted, editingRejected, ownerMembership, ownerSalonFetched, ownerSalonRes, router]);
 
   const step = Math.min(STEPS.length, Math.max(1, draft.step));
   const goTo = (n: number) => {
@@ -308,6 +317,7 @@ export default function OnboardingView() {
         const publicId = res.data?.publicId;
         if (!publicId) throw new Error("شناسه سالن از سرور دریافت نشد.");
         draft.setSalonPublicId(publicId);
+        void refreshRegistration();
         goTo(2);
         return;
       }
@@ -365,6 +375,7 @@ export default function OnboardingView() {
         await salonService.submitForReview(salonPublicId);
         reportFunnelEvent("salon_submitted", salonPublicId);
         draft.setSubmitted(true);
+        await refreshRegistration();
       }
     } catch (e) {
       const message =
@@ -423,6 +434,8 @@ export default function OnboardingView() {
       const data = draftRes.data;
       if (!data) throw new Error("اطلاعات پیش‌نویس از سرور دریافت نشد.");
 
+      draft.reset();
+      setEditingRejected(pendingConflict?.kind === "rejected");
       draft.setBasicInfo({
         name: data.name,
         username: data.username ?? "",
@@ -467,6 +480,10 @@ export default function OnboardingView() {
     }
   };
 
+  if (checkingOwner || checkingSalon) {
+    return <p role="status" className="px-safe-area py-6">در حال بررسی وضعیت ثبت سالن…</p>;
+  }
+
   if (pendingConflict) {
     const isDraft = pendingConflict.kind === "draft";
     const isRejected = pendingConflict.kind === "rejected";
@@ -500,7 +517,7 @@ export default function OnboardingView() {
     );
   }
 
-  if (gateBlocked) {
+  if (gateBlocked && !hasDraft) {
     return (
       <div className="flex flex-col gap-4 px-safe-area pb-24 pt-4">
         <TopNavigation fallbackHref={RouteAddress.HOME.BASE}>ثبت سالن</TopNavigation>

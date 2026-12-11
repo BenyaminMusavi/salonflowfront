@@ -442,6 +442,7 @@ export default function BookView() {
   };
 
   const selectSlot = (slot: ISalonBrowseSlot) => {
+    if (slot.isAvailable === false) return;
     reportFunnelEvent("booking_time_selected", `${date ?? ""}:${slot.time}`);
     setSlotTime(slot.time);
     setSlotEndTime(slot.endTime);

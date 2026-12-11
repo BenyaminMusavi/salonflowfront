@@ -16,8 +16,11 @@ function slotAriaLabel(slot: ISalonBrowseSlot) {
 
 /** One button per start time — with several people free at once the API repeats a time. */
 function uniqueByStart(slots: ISalonBrowseSlot[]) {
-  const seen = new Set<string>();
-  return slots.filter((s) => (seen.has(s.time) ? false : (seen.add(s.time), true)));
+  const byTime = new Map<string, ISalonBrowseSlot>();
+  for (const slot of slots) {
+    if (!byTime.has(slot.time) || byTime.get(slot.time)?.isAvailable === false) byTime.set(slot.time, slot);
+  }
+  return Array.from(byTime.values());
 }
 
 interface BookSlotsStepProps {
@@ -76,7 +79,7 @@ export default function BookSlotsStep({
         </div>
       ) : null}
 
-      {!isLoading && !isError && slots.length === 0 ? (
+      {!isLoading && !isError && !slots.some((s) => s.isAvailable !== false) ? (
         <div className="rounded-[24px] bg-surface px-4 py-8 text-center">
           <p className="text-base font-bold text-foreground">
             ظرفیتی برای این انتخاب نیست
@@ -107,25 +110,28 @@ export default function BookSlotsStep({
         </div>
       ) : null}
 
-      {!isLoading && slots.length > 0 ? (
+      {!isLoading && !isError && slots.length > 0 ? (
         <div className="grid grid-cols-4 gap-2">
           {uniqueByStart(slots).map((slot) => {
-            const selected = selectedTime === slot.time;
+            const booked = slot.isAvailable === false;
+            const selected = !booked && selectedTime === slot.time;
             return (
               <button
                 key={slot.time}
                 type="button"
                 onClick={() => onSelect(slot)}
-                aria-label={slotAriaLabel(slot)}
+                disabled={booked}
+                aria-label={booked ? formatSlotTime(slot.time) + "، پر شده" : slotAriaLabel(slot)}
                 aria-pressed={selected}
                 className={cn(
                   "rounded-2xl px-1 py-3 text-sm font-semibold tabular-nums transition",
-                  selected
+                  booked ? "cursor-not-allowed bg-background-secondary text-foreground-muted" : selected
                     ? "bg-primary text-primary-foreground"
                     : "bg-surface text-foreground hover:bg-surface-hover"
                 )}
               >
                 {formatSlotTime(slot.time)}
+                {booked && <span className="block text-[11px]">پر شده</span>}
               </button>
             );
           })}

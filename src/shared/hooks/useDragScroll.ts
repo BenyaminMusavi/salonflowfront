@@ -21,6 +21,7 @@ export function useDragScroll<T extends HTMLElement>() {
     let startScrollLeft = 0;
 
     const onMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
       isDragging = true;
       moved = false;
       startX = e.clientX;
@@ -32,18 +33,15 @@ export function useDragScroll<T extends HTMLElement>() {
       if (!isDragging) return;
       const dx = e.clientX - startX;
       if (Math.abs(dx) > 3) moved = true;
-      // در این پروژه چیدمان RTL است و مرورگرها برای اسکرول RTL از قرارداد
-      // scrollLeft منفی استفاده می‌کنند (۰ = ابتدای محتوا/سمت راست)، پس برخلاف
-      // فرمول معمول LTR («startScrollLeft - dx») اینجا باید جمع شود، وگرنه هر
-      // درگ به یک مقدار مثبت نامعتبر می‌رسد که مرورگر آن را به صفر کلمپ می‌کند.
-      el.scrollLeft = startScrollLeft + dx;
+      if (moved) el.scrollLeft = startScrollLeft - dx;
     };
 
     // یک درگ واقعی نباید کلیک زیر انگشت/ماوس را هم شلیک کند (وگرنه انتخاب دسته‌بندی
     // اشتباه هنگام رها کردن دراگ تریگر می‌شود)، برای همین یک کلیک ساختگی روی خودِ
     // فرزندِ هدف را در فاز capture خنثی می‌کنیم — فقط وقتی واقعاً جابه‌جایی رخ داده باشد.
     const onClickCapture = (e: MouseEvent) => {
-      if (moved) {
+      if (moved && e.detail !== 0) {
+        moved = false;
         e.stopPropagation();
         e.preventDefault();
       }
@@ -55,6 +53,15 @@ export function useDragScroll<T extends HTMLElement>() {
       el.style.cursor = "grab";
     };
 
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.shiftKey || e.deltaX || !e.deltaY) return;
+      const before = el.scrollLeft;
+      const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientWidth : 1;
+      el.scrollLeft += (getComputedStyle(el).direction === "rtl" ? -1 : 1) * e.deltaY * scale;
+      if (before !== el.scrollLeft) e.preventDefault();
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    window.addEventListener("blur", endDrag);
     el.addEventListener("mousedown", onMouseDown);
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", endDrag);
@@ -62,6 +69,8 @@ export function useDragScroll<T extends HTMLElement>() {
     el.style.cursor = "grab";
 
     return () => {
+      el.removeEventListener("wheel", wheel);
+      window.removeEventListener("blur", endDrag);
       el.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", endDrag);

@@ -174,7 +174,8 @@ export default function DashboardView() {
     () =>
       statusFilter == null
         ? agenda.items
-        : agenda.items.filter((x) => Number(x.status) === statusFilter),
+        : agenda.items.filter((x) => Number(x.status) === statusFilter &&
+          (statusFilter === AppointmentStatus.Completed || !x.needsResolution)),
     [agenda.items, statusFilter]
   );
   const active = filtered.filter((x) => !isInactiveStatus(Number(x.status)));
@@ -328,8 +329,8 @@ export default function DashboardView() {
   };
 
   const summaryParts: { label: string; status: number | null; count: number }[] = [
-    { label: "نوبت", status: null, count: summary.total },
-    { label: "مانده", status: AppointmentStatus.Scheduled, count: summary.remaining },
+    { label: "نوبت در مجموع", status: null, count: summary.total },
+    { label: "در انتظار مراجعه", status: AppointmentStatus.Scheduled, count: summary.remaining },
     { label: "در سالن", status: AppointmentStatus.CheckedIn, count: summary.inSalon },
     { label: "انجام شد", status: AppointmentStatus.Completed, count: summary.done },
   ];
@@ -388,12 +389,12 @@ export default function DashboardView() {
           {scopeLabel}
           <CaretDownIcon size={12} />
         </button>
-        <p className="min-w-0 flex-1 truncate text-center text-xs text-foreground-muted">
+        <p className="min-w-0 flex-1 text-center text-xs leading-6 text-foreground-muted">
           {agenda.isLoading ? "در حال دریافت نوبت‌ها…" : agenda.isError ? "آمار در دسترس نیست" : view === "week" ? (
             `${n(summary.total)} نوبت در این بازه`
           ) : (
             summaryParts
-              .filter((p) => p.status == null || p.count > 0)
+              .filter((p) => p.status == null || (p.count > 0 && p.count !== summary.total))
               .map((p, i) => (
                 <Fragment key={p.label}>
                   {i > 0 ? " · " : ""}

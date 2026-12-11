@@ -1,5 +1,6 @@
 "use client";
 
+import { whatsappHref } from "@/shared/utils/phoneInput";
 import {
   GlobeIcon,
   InstagramLogoIcon,
@@ -9,10 +10,6 @@ import {
 function instagramHref(handle: string): string {
   const cleaned = handle.trim().replace(/^@/, "");
   return `https://instagram.com/${encodeURIComponent(cleaned)}`;
-}
-
-function whatsappHref(number: string): string {
-  return `https://wa.me/${number.replace(/\D/g, "")}`;
 }
 
 interface SalonsDetailSocialStripProps {

@@ -1,6 +1,12 @@
 const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
+export function whatsappHref(number: string): string {
+  const digits = normalizePhoneInput(number, 18).replace(/^00/, "");
+  const international = digits.replace(/^0?(9[0-9]{9})$/, "98$1").replace(/^9809/, "989");
+  return "https://wa.me/" + international;
+}
+
 /** Iranian mobile numbers (09xxxxxxxxx) are 11 digits. */
 export const MOBILE_MAX_DIGITS = 11;
 

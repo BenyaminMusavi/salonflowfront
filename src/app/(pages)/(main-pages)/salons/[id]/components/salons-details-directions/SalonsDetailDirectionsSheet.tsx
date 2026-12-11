@@ -25,7 +25,7 @@ export default function SalonsDetailDirectionsSheet({
   const options = useMemo(
     () =>
       open
-        ? buildDirectionOptions(target, typeof navigator === "undefined" ? "" : navigator.userAgent)
+        ? buildDirectionOptions(target)
         : [],
     [open, target]
   );

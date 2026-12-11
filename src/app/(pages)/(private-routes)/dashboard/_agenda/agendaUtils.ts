@@ -66,8 +66,8 @@ export function summarizeAgenda(items: IAgendaItem[]): AgendaSummary {
       continue;
     }
     s.total += 1;
-    if (status === AppointmentStatus.Scheduled) s.remaining += 1;
-    if (status === AppointmentStatus.CheckedIn) s.inSalon += 1;
+    if (status === AppointmentStatus.Scheduled && !item.needsResolution) s.remaining += 1;
+    if (status === AppointmentStatus.CheckedIn && !item.needsResolution) s.inSalon += 1;
     if (status === AppointmentStatus.Completed) s.done += 1;
   }
   return s;
@@ -86,7 +86,7 @@ export type NowState =
  * minutes), else the next scheduled one, else «تمام شد» once something happened today.
  */
 export function getNowState(items: IAgendaItem[], now: number): NowState | null {
-  const scheduled = items.filter((x) => Number(x.status) === AppointmentStatus.Scheduled);
+  const scheduled = items.filter((x) => Number(x.status) === AppointmentStatus.Scheduled && !x.needsResolution);
   const late = scheduled.find((x) => {
     const diff = (now - new Date(x.startTime).getTime()) / 60000;
     return diff >= 1 && diff <= LATE_WINDOW_MINUTES;

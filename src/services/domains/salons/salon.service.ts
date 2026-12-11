@@ -222,6 +222,7 @@ class SalonService {
       API_ADDRESS.BOOKING.SLOTS,
       {
         params: {
+          includeBooked: true,
           salonPublicId: params.salonPublicId,
           branchPublicId: params.branchPublicId,
           staffPublicId: params.staffProfilePublicId || undefined,
@@ -235,7 +236,8 @@ class SalonService {
       }
     );
 
-    const slots: ISalonBrowseSlot[] = (res.data ?? []).filter((item) => item.isAvailable !== false).map((item) => ({
+    const slots: ISalonBrowseSlot[] = (res.data ?? []).map((item) => ({
+      isAvailable: item.isAvailable !== false,
       time: toLocalTimeString(item.start),
       endTime: toLocalTimeString(item.end),
       staffPublicId: item.staffPublicId ?? null,

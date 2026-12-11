@@ -32,7 +32,7 @@ export default function BookDateStep({
   onSelect,
   onChangeServices,
 }: BookDateStepProps) {
-  const available = dates.filter((d) => d.isAvailable);
+  const available = dates.filter((d) => d.isAvailable || d.isFullyBooked);
 
   return (
     <section className="flex flex-col gap-3">
@@ -106,6 +106,7 @@ export default function BookDateStep({
                 >
                   {parts.month}
                 </span>
+                {d.isFullyBooked && <span className="text-[11px]">پر شده</span>}
               </button>
             );
           })}

@@ -22,6 +22,51 @@ test("business features link back to the business overview", async ({ page }) =>
 test.describe("public catalog with a local API fixture", () => {
   test.skip(!process.env.SAFFA_E2E_PUBLIC_API_PORT, "Requires the local public API fixture");
 
+  test("home categories drag without selecting and the salon name opens its page", async ({ page }) => {
+    await page.setViewportSize({ width: 420, height: 850 });
+    await page.route("**/api/**", async route => {
+      const path = new URL(route.request().url()).pathname;
+      const data = path === "/api/salons" ? { items: [salon], totalCount: 1 }
+        : path === "/api/service-type" ? Array.from({ length: 20 }, (_, i) => ({ id: i + 1, name: "دسته " + i }))
+        : [];
+      await route.fulfill({ json: { data } });
+    });
+    await page.goto("/");
+    const first = page.getByRole("button", { name: "دسته 0", exact: true });
+    await first.scrollIntoViewIfNeeded();
+    const box = (await first.boundingBox())!;
+    await page.mouse.move(box.x + 5, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 55, box.y + 20, { steps: 8 });
+    await page.mouse.up();
+    await expect(page).toHaveURL("/");
+    expect((await first.boundingBox())!.x).toBeGreaterThan(box.x);
+    const card = page.getByRole("link", { name: "مشاهده سالن " + salon.name });
+    await card.scrollIntoViewIfNeeded();
+    const name = (await page.locator("article h3").filter({ hasText: salon.name }).first().boundingBox())!;
+    await page.mouse.click(name.x + name.width / 2, name.y + name.height / 2);
+    await expect(page).toHaveURL(publicPath);
+  });
+
+  test("salon gallery, WhatsApp and Neshan links", async ({ page }) => {
+    await page.route("https://images.example.test/**", route => route.fulfill({
+      contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><rect width="90" height="90"/></svg>',
+    }));
+    await page.goto(publicPath);
+    await page.getByRole("button", { name: "نمایش تصویر 1 از 2" }).click();
+    const gallery = page.getByRole("dialog", { name: "گالری سالن" });
+    await expect(gallery).toBeVisible();
+    await gallery.getByText("بعدی").click();
+    await expect(gallery.getByRole("img")).toHaveAttribute("src", /gallery.jpg/);
+    await gallery.getByRole("button", { name: "بزرگ‌نمایی" }).click();
+    await expect(gallery.getByRole("button", { name: "کوچک‌نمایی" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(gallery).not.toBeVisible();
+    await expect(page.getByRole("link", { name: "واتساپ" })).toHaveAttribute("href", "https://wa.me/989123456789");
+    await page.getByRole("button", { name: "مسیریابی تا سالن" }).click();
+    await expect(page.getByRole("link", { name: "مسیریابی با نشان" })).toHaveAttribute("href", "https://neshan.org/maps/share/35.7,51.3");
+  });
+
   test("SSR serves both salon URLs with the username canonical in the head", async ({ request }) => {
     for (const path of [publicPath, guidPath]) {
       const response = await request.get(path);

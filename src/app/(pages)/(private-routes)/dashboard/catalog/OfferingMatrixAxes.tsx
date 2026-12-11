@@ -46,7 +46,7 @@ export function OfferingMatrixAxes({ serviceTypeId, attributes, onChange }: {
     {attributes.map((attribute) => (
       <fieldset key={attribute.id} className="grid min-w-0 gap-2 rounded-xl border border-input-border p-2">
         <legend className="px-1 text-xs">{attribute.title || "ویژگی جدید"}</legend>
-        <label className="grid gap-1 text-sm">عنوان ویژگی ماتریس
+        <label className="grid gap-1 text-sm">نام ویژگی، مثلاً بلندی مو
           <input className={inputClass} maxLength={100} value={attribute.title}
             onChange={(event) => update(attribute.id, { title: event.target.value })} />
         </label>
@@ -75,7 +75,7 @@ export function OfferingMatrixAxes({ serviceTypeId, attributes, onChange }: {
         </label>}
         {attribute.options.map((option) => (
           <div key={option.id} className="flex items-end gap-2">
-            <label className="grid min-w-0 flex-1 gap-1 text-sm">عنوان مقدار ویژگی
+            <label className="grid min-w-0 flex-1 gap-1 text-sm">نام حالت، مثلاً کوتاه
               <input className={inputClass} maxLength={100} value={option.title} onChange={(event) => update(attribute.id, {
                 options: attribute.options.map((item) => item.id === option.id ? { ...item, title: event.target.value } : item),
               })} />
@@ -86,16 +86,16 @@ export function OfferingMatrixAxes({ serviceTypeId, attributes, onChange }: {
         ))}
         <div className="flex flex-wrap gap-2">
           {!isNumeric(attribute) && <Button type="button" variant="outline" disabled={attribute.options.length >= 30}
-            onClick={() => update(attribute.id, { options: [...attribute.options, { id: uuid(), title: "" }] })}>افزودن مقدار</Button>}
+            onClick={() => update(attribute.id, { options: [...attribute.options, { id: uuid(), title: "" }] })}>افزودن حالت</Button>}
           <Button type="button" variant="outline"
-            onClick={() => onChange(attributes.filter((item) => item.id !== attribute.id))}>حذف ویژگی ماتریس</Button>
+            onClick={() => onChange(attributes.filter((item) => item.id !== attribute.id))}>حذف این ویژگی</Button>
         </div>
       </fieldset>
     ))}
     <Button type="button" variant="outline" className="justify-self-start" disabled={attributes.length >= 12}
       onClick={() => onChange([...attributes, {
         id: uuid(), title: "", kind: 1, required: true, isActive: true, options: [{ id: uuid(), title: "" }],
-      }])}>افزودن ویژگی به ماتریس</Button>
+      }])}>افزودن ویژگی انتخابی</Button>
     <Button type="button" variant="outline" className="justify-self-start" disabled={attributes.filter(isNumeric).length >= 3 || attributes.length >= 12}
       onClick={() => onChange([...attributes, {
         id: uuid(), title: "", kind: 3, required: true, isActive: true, options: [], step: 1,

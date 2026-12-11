@@ -104,9 +104,7 @@ export default function SalonsDetailView({ source, initialSalon, initialBranchSe
 
   const activeBranches = (salon.branches ?? []).filter((b) => b.publicId && b.isActive !== false);
   const selectedBranch = activeBranches.find((b) => b.publicId === selectedBranchId) ?? activeBranches[0] ?? null;
-  // The API sends address/city only on the branches (not on the salon), so the address row and the directions destination
-  // both come from the same branch: the first with real coordinates, else the first with an address (no invented coordinates).
-  const addressBranch = pickAddressBranch(salon.branches);
+  const addressBranch = selectedBranch ?? pickAddressBranch(salon.branches);
   const location = formatBranchLocation(addressBranch);
   const openStatus = hydrated ? getOpenStatusLabel(salon.workingHours) : null;
   const mapBranch = addressBranch && hasValidCoordinates(addressBranch.latitude, addressBranch.longitude) ? addressBranch : undefined;
@@ -145,7 +143,7 @@ export default function SalonsDetailView({ source, initialSalon, initialBranchSe
           onToggleFavorite={toggle}
         />
         <SalonsDetailTrustRow
-          location={location}
+          location={location || (mapBranch ? "نمایش موقعیت در نشان" : null)}
           openStatus={openStatus}
           onOpenDirections={location || mapBranch ? () => setDirectionsOpen(true) : undefined}
         />

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { neshanHref, hasValidCoordinates } from "@/shared/utils/directions";
 import { ArrowsClockwiseIcon, CalendarPlusIcon, NavigationArrowIcon, PhoneIcon } from "@phosphor-icons/react";
 import { AppointmentStatus } from "@/services/common/enums/domain-enums";
 import type { IMyAppointmentDetail } from "@/services/domains/appointments/types/appointments.type";
@@ -44,14 +45,6 @@ function downloadIcs(a: IMyAppointmentDetail) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** iOS → Apple Maps; elsewhere a geo: link the phone hands to its map app (نشان، بلد، گوگل…). */
-function mapsHref(lat: number, lng: number, label: string) {
-  const ios = typeof navigator !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  return ios
-    ? `https://maps.apple.com/?daddr=${lat},${lng}&q=${encodeURIComponent(label)}`
-    : `geo:${lat},${lng}?q=${lat},${lng}(${encodeURIComponent(label)})`;
-}
-
 const actionClass =
   "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-[16px] bg-surface px-2 py-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-hover";
 
@@ -66,7 +59,7 @@ export default function AppointmentActions({ appointment }: { appointment: IMyAp
     (status === AppointmentStatus.Scheduled || status === AppointmentStatus.CheckedIn) &&
     new Date(appointment.endTime).getTime() > Date.now();
   const phone = appointment.branchPhone || appointment.salonPhone;
-  const hasMap = appointment.branchLatitude != null && appointment.branchLongitude != null;
+  const hasMap = hasValidCoordinates(appointment.branchLatitude, appointment.branchLongitude);
   const rebookHref = appointment.salonPublicId
     ? `${RouteAddress.SALONS.BOOK(appointment.salonPublicId)}?${new URLSearchParams({
         service: (appointment.services ?? []).map((s) => s.offeringPublicId).filter(Boolean).join(","),
@@ -83,11 +76,11 @@ export default function AppointmentActions({ appointment }: { appointment: IMyAp
     upcoming && hasMap ? (
       <a
         key="map"
-        href={mapsHref(appointment.branchLatitude!, appointment.branchLongitude!, appointment.salonName || "سالن")}
+        href={neshanHref(appointment.branchLatitude!, appointment.branchLongitude!)}
         className={actionClass}
       >
         <NavigationArrowIcon size={22} className="text-primary" />
-        مسیریابی
+        مسیریابی با نشان
       </a>
     ) : null,
     upcoming && phone ? (

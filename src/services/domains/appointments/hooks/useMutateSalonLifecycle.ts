@@ -1,5 +1,8 @@
 "use client";
 
+import { NOTIFICATIONS_QUERY_KEY } from "@/services/domains/notifications/hooks";
+import { AVAILABLE_DATES_QUERY_KEY } from "@/services/domains/salons/hooks/useQueryAvailableDates";
+import { SALON_AVAILABLE_SLOTS_QUERY_KEY } from "@/services/domains/salons/hooks/useQuerySalonAvailableSlots";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import appointmentsService from "../appointments.service";
 import { SALON_APPOINTMENTS_QUERY_KEY } from "./useQuerySalonAppointments";
@@ -21,6 +24,7 @@ export const useMutateSalonLifecycle = () => {
     Promise.all(
       Array.from(
         new Set([
+          NOTIFICATIONS_QUERY_KEY, AVAILABLE_DATES_QUERY_KEY, SALON_AVAILABLE_SLOTS_QUERY_KEY,
           SALON_APPOINTMENTS_QUERY_KEY,
           AGENDA_QUERY_KEY,
           BRANCH_DAY_BOARD_QUERY_KEY,

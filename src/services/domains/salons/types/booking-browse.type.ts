@@ -69,6 +69,7 @@ export interface IBranchService extends OfferingConfiguration {
 }
 
 export interface IAvailableDate {
+  isFullyBooked?: boolean;
   date: string;
   isAvailable: boolean;
 }
@@ -116,6 +117,7 @@ export interface ICalculatePriceResult {
 }
 
 export interface ISalonBrowseSlot {
+  isAvailable?: boolean;
   time: string;
   endTime: string;
   /** Assigned staff Guid (booking/slots or browse) */

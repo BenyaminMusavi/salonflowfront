@@ -55,6 +55,7 @@ export default function HomeSalonsCard({
         </div>
       </div>
 
+      <Link href={href} aria-label={`مشاهده سالن ${name}`} className="absolute inset-0 z-[1] rounded-[32px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary" />
       <FavoriteHeartButton
         isFavorite={saved}
         disabled={!canFavorite}
@@ -72,12 +73,11 @@ export default function HomeSalonsCard({
             <p className="mt-1 truncate text-[12px] text-on-media/70">{address}</p>
           </div>
 
-          <Link
-            href={href}
-            className="ms-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition duration-200 hover:scale-105 hover:bg-primary-hover active:scale-95"
+          <span aria-hidden="true"
+            className="ms-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition duration-200 group-hover:scale-105 group-hover:bg-primary-hover active:scale-95"
           >
             <ArrowUpLeftIcon weight="bold" size={24} />
-          </Link>
+          </span>
         </div>
       </div>
     </article>

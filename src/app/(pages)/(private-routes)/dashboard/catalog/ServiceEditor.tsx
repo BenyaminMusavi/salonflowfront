@@ -707,17 +707,20 @@ export function ServiceEditor({
                   </div>
                 </details>
                 <details ref={advanced} className="rounded-2xl bg-surface p-3">
-                  <summary className="min-h-8 cursor-pointer text-sm font-semibold">تنظیمات تکمیلی</summary>
+                  <summary className="min-h-8 cursor-pointer text-sm font-semibold">قیمت متغیر، مشاوره و خدمات اضافه (اختیاری)</summary>
+                  <p className="mt-2 text-xs leading-6 text-foreground-muted">اگر قیمت و مدت خدمت ثابت است، نیازی به تغییر این بخش ندارید. برای تعیین قیمت بعد از بررسی شرایط مشتری، «رزرو پس از مشاوره» را فعال کنید.</p>
                   <div className="mt-2 flex flex-col gap-3">
                     <label className="flex items-center justify-between gap-3 text-sm">
                       رزرو پس از مشاوره
                       <Switch checked={consultation} onCheckedChange={setConsultation} />
                     </label>
                     <details className="rounded-2xl bg-background-secondary p-3">
-                      <summary className="cursor-pointer text-sm font-semibold">برآورد قیمت و گزینه‌ها</summary>
+                      <summary className="cursor-pointer text-sm font-semibold">بازه قیمت و گزینه‌های قابل انتخاب</summary>
+                      <p className="mt-2 text-xs leading-6 text-foreground-muted">اگر مبلغ نهایی از قبل مشخص نیست، حداقل و حداکثر قیمت را وارد کنید. اگر چند مدل خدمت با قیمت مشخص دارید، برای هر مدل یک گزینه بسازید.</p>
                       <div className="mt-3 flex flex-col gap-3">
                         <details className="rounded-xl border border-input-border p-3">
-                          <summary className="cursor-pointer text-sm font-medium">ماتریس قیمت و مدت</summary>
+                          <summary className="cursor-pointer text-sm font-medium">قیمت و زمان بر اساس ویژگی‌های مشتری</summary>
+                          <p className="my-2 text-xs leading-6 text-foreground-muted">مثلاً برای رنگ مو، ویژگی «بلندی مو» را بسازید و «کوتاه» و «بلند» را به آن اضافه کنید. سپس پایین همین بخش برای هر حالت، قیمت و مدت جداگانه وارد کنید. برای مواردی مثل تعداد ناخن از ویژگی عددی استفاده کنید.</p>
                           <OfferingMatrixAxes serviceTypeId={serviceTypePublicId ||
                             menu.flatMap((category) => category.types).find((type) => !!offering && type.offeringPublicId === offering.publicId)?.id}
                             attributes={pricingAttributes} onChange={(attributes) => {
@@ -794,11 +797,12 @@ export function ServiceEditor({
                         <button type="button" className="self-start text-sm text-primary"
                           onClick={() => setOptions((rows) => [...rows, {
                             name: "", price: 0, durationMinutes: 0, maxQuantity: 1, durationPerUnit: false,
-                          }])}>{pricingAttributes.length ? "افزودن ترکیب تعرفه" : "افزودن گزینه"}</button>
+                          }])}>{pricingAttributes.length ? "تعیین قیمت و زمان برای یک حالت" : "افزودن گزینه"}</button>
                       </div>
                     </details>
                     <details className="rounded-2xl bg-background-secondary p-3">
-                      <summary className="cursor-pointer text-sm font-semibold">خدمت تکمیلی و اجزای پکیج</summary>
+                      <summary className="cursor-pointer text-sm font-semibold">خدمات اضافه و اجزای بسته</summary>
+                      <p className="mt-2 text-xs leading-6 text-foreground-muted">خدمت اضافه همراه یک خدمت اصلی ارائه می‌شود. بسته چند خدمت را با یک قیمت عرضه می‌کند، مثل اصلاح مو و مرتب کردن ریش.</p>
                       <div className="mt-3 flex flex-col gap-3">
                         <DashboardSelect aria-label="افزودن نوع خدمت اصلی" value="" onChange={(event) => {
                           if (event.target.value) setRequired([...required, event.target.value]);
