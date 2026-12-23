@@ -30,6 +30,7 @@ import { DashboardPage, DashboardPageHeader } from "../_components";
 import { PanelListGroup, PanelListRow } from "../_components/PanelList";
 import DigipayPreferenceCard from "./DigipayPreferenceCard";
 import PayoutAccountCard from "./PayoutAccountCard";
+import SmsPackageCard from "./SmsPackageCard";
 
 /** Compact salon card: name, public link, copy/share — the full QR card opens in a sheet. */
 function SalonIdentity({
@@ -112,6 +113,7 @@ export default function SalonHubView() {
   return (
     <DashboardPage className="gap-6">
       <DashboardPageHeader title="سالن" />
+      {salonPublicId && <SmsPackageCard key={salonPublicId} salonId={salonPublicId} />}
       {salonPublicId && <DigipayPreferenceCard key={salonPublicId} salonId={salonPublicId} />}
       {salonPublicId && isApproved && <PayoutAccountCard key={`payout-${salonPublicId}`} salonId={salonPublicId} />}
 

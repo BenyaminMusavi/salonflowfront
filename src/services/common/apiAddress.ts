@@ -1,5 +1,10 @@
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_DOMAIN;
 export const API_ADDRESS = {
+  SMS_PACKAGES: {
+    SUMMARY: (monthsAgo: number) => "/api/sms-packages/summary?monthsAgo=" + monthsAgo,
+    START_PAYMENT: "/api/sms-packages/payment",
+    PAYMENT_STATUS: (id: string) => "/api/sms-packages/payment/" + encodeURIComponent(id),
+  },
   CUSTOMER_MONEY: {
     DEPOSIT: (id: string) => `/api/appointments/${id}/online-deposit`,
     DISPUTE: (id: string) => `/api/appointments/${id}/online-deposit/dispute`,
