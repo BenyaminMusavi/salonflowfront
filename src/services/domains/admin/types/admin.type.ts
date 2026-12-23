@@ -114,6 +114,11 @@ export type TGlobalRoleName =
   | "Admin"
   | "ChairTenant";
 
+export interface IAdminUserSalonLink {
+  salonPublicId: string;
+  salonName: string;
+}
+
 export interface IAdminUserListItem {
   publicId: string;
   firstName: string | null;
@@ -123,6 +128,9 @@ export interface IAdminUserListItem {
   isActive: boolean;
   isBlocked: boolean;
   roles: string[];
+  ownedSalons?: IAdminUserSalonLink[];
+  customerSalons?: IAdminUserSalonLink[];
+  staffSalons?: IAdminUserSalonLink[];
 }
 
 export interface IAdminUserMembership {
@@ -139,6 +147,9 @@ export interface IAdminUserDetail extends IAdminUserListItem {
   createdAt: string;
   globalRoles: string[];
   memberships: IAdminUserMembership[];
+  ownedSalons: IAdminUserSalonLink[];
+  customerSalons: IAdminUserSalonLink[];
+  staffSalons: IAdminUserSalonLink[];
 }
 
 export interface IAdminUsersParams {

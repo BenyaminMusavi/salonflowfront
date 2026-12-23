@@ -6,11 +6,20 @@ import { Input } from "@/shared/components/primitives/input/Input";
 import { Button } from "@/shared/components/primitives/button/Button";
 import { Badge } from "@/shared/components/primitives/badge/Badge";
 import { useQueryAdminUsers } from "@/services/domains/admin/hooks/useQueryAdminUsers";
-import { TGlobalRoleName } from "@/services/domains/admin/types/admin.type";
+import { IAdminUserListItem, TGlobalRoleName } from "@/services/domains/admin/types/admin.type";
 import { AdminPagination } from "../_components/AdminPagination";
 import { AdminEmptyState } from "../_components/AdminEmptyState";
 import { AdminSelectFilter } from "../_components/AdminSelectFilter";
 import { UserDetailDrawer } from "./components/UserDetailDrawer";
+
+function salonRelationLines(user: IAdminUserListItem): string[] {
+  const lines = [
+    ...(user.ownedSalons ?? []).map((s) => `صاحب ${s.salonName}`),
+    ...(user.staffSalons ?? []).map((s) => `پرسنل ${s.salonName}`),
+    ...(user.customerSalons ?? []).map((s) => `مشتری ${s.salonName}`),
+  ];
+  return lines.length > 0 ? lines : ["فقط حساب"];
+}
 
 const ROLE_FILTER_OPTIONS: Array<{ value: TGlobalRoleName | ""; label: string }> = [
   { value: "", label: "همهٔ نقش‌ها" },
@@ -93,6 +102,7 @@ export default function UsersView() {
                 <th className="px-4 py-3 font-semibold">نام</th>
                 <th className="px-4 py-3 font-semibold">شماره تماس</th>
                 <th className="px-4 py-3 font-semibold">نقش‌ها</th>
+                <th className="px-4 py-3 font-semibold">ارتباط با سالن</th>
                 <th className="px-4 py-3 font-semibold">وضعیت</th>
                 <th className="px-4 py-3 font-semibold"></th>
               </tr>
@@ -101,14 +111,14 @@ export default function UsersView() {
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, idx) => (
                   <tr key={idx} className="border-b border-border last:border-0">
-                    <td className="px-4 py-3" colSpan={5}>
+                    <td className="px-4 py-3" colSpan={6}>
                       <div className="h-4 w-full animate-pulse rounded bg-background-secondary" />
                     </td>
                   </tr>
                 ))
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8">
+                  <td colSpan={6} className="px-4 py-8">
                     <AdminEmptyState
                       title="کاربری پیدا نشد"
                       description="فیلترها یا عبارت جستجو را تغییر دهید."
@@ -136,6 +146,11 @@ export default function UsersView() {
                             </Badge>
                           ))}
                         </div>
+                      </td>
+                      <td className="px-4 py-3 text-[12px] leading-5 text-foreground-muted">
+                        {salonRelationLines(user).map((line) => (
+                          <p key={line}>{line}</p>
+                        ))}
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant={user.isBlocked ? "error" : "success"}>

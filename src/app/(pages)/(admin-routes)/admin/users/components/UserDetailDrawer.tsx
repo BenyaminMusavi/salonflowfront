@@ -13,6 +13,7 @@ import { Badge } from "@/shared/components/primitives/badge/Badge";
 import { Button } from "@/shared/components/primitives/button/Button";
 import { TextArea } from "@/shared/components/primitives/textArea/TextArea";
 import { useQueryAdminUserDetail } from "@/services/domains/admin/hooks/useQueryAdminUserDetail";
+import { IAdminUserSalonLink } from "@/services/domains/admin/types/admin.type";
 import {
   useMutateBlockUser,
   useMutateUnblockUser,
@@ -28,6 +29,33 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
       <span className="text-foreground font-medium" dir="auto">
         {value}
       </span>
+    </div>
+  );
+}
+
+function SalonList({
+  title,
+  empty,
+  salons,
+}: {
+  title: string;
+  empty: string;
+  salons: IAdminUserSalonLink[];
+}) {
+  return (
+    <div>
+      <p className="mb-1.5 text-[11px] font-bold text-foreground-muted">{title}</p>
+      {salons.length === 0 ? (
+        <p className="text-[12px] text-foreground-muted">{empty}</p>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          {salons.map((salon) => (
+            <p key={salon.salonPublicId} className="text-[13px] font-medium text-foreground">
+              {salon.salonName}
+            </p>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -130,6 +158,29 @@ export function UserDetailDrawer({
                   </>
                 ) : null}
               </div>
+
+              <SalonList
+                title="صاحب سالن"
+                empty="سالن خودش را ندارد."
+                salons={user.ownedSalons ?? []}
+              />
+              <SalonList
+                title="مشتری سالن"
+                empty="مشتری هیچ سالنی نیست."
+                salons={user.customerSalons ?? []}
+              />
+              <SalonList
+                title="پرسنل سالن"
+                empty="پرسنل سالنی نیست."
+                salons={user.staffSalons ?? []}
+              />
+              {(user.ownedSalons ?? []).length === 0 &&
+              (user.customerSalons ?? []).length === 0 &&
+              (user.staffSalons ?? []).length === 0 ? (
+                <p className="rounded-lg border border-border bg-background-secondary px-3 py-2 text-[12px] text-foreground-muted">
+                  فقط حساب کاربری است و به سالنی وصل نیست.
+                </p>
+              ) : null}
 
               {user.globalRoles.length > 0 ? (
                 <div>
