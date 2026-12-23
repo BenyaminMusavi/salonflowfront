@@ -46,7 +46,6 @@ test("booking refreshes changed terms and retries a lost response with the same 
   });
 
   await page.goto(`/salons/${salon}/book`);
-  await page.getByRole("button", { name: "مشاهدهٔ شرایط رزرو" }).click();
   await expect(page.getByText("30,000 تومان")).toBeVisible();
   expect(tokensSent).toEqual([]);
 
@@ -113,7 +112,6 @@ test("estimated booking shows the range and fixed deposit before confirming", as
   });
 
   await page.goto(`/salons/${salon}/book`);
-  await page.getByRole("button", { name: "مشاهدهٔ شرایط رزرو" }).click();
   await expect(page.getByText("برآورد 200,000 تا 400,000 تومان")).toBeVisible();
   await expect(page.getByText("بیعانهٔ این خدمت 50,000 تومان")).toBeVisible();
   await expect(page.getByText(/اگر مبلغ را نپذیرید/)).toBeVisible();

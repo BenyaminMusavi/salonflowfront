@@ -1,0 +1,11 @@
+---
+description: Unit and e2e test commands and placement
+globs: **/*.{test,spec}.{ts,tsx},e2e/**
+alwaysApply: false
+---
+
+# Tests
+
+- Unit: `npm test` (`vitest run`). E2E: `npm run test:e2e` (Playwright; starts `next dev`).
+- Do not add tests unless the user asked.
+- `next dev` may rewrite the Next.js agent-rules block in `AGENTS.md`; never commit that rewrite.

@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { API_ADDRESS } from "@/services/common/apiAddress";
 import { readMoney, writeMoney } from "@/services/domains/customer-money/customerMoney.service";
+import { getApiErrorMessage } from "@/services/domains/booking/utils/booking-mappers";
 import { MoneyActionButton } from "@/shared/components/composites/customer-money/MoneyControls";
 import { APP_LOCALE } from "@/shared/utils/locale";
 import { formatToman } from "@/shared/utils/salonDisplay";
@@ -49,7 +50,6 @@ export default function SmsPackageCard({ salonId }: { salonId: string }) {
   const [purchaseId, setPurchaseId] = useState("");
   const [monthsAgo, setMonthsAgo] = useState(0);
   const queryClient = useQueryClient();
-  const headingId = useId();
   const periodId = useId();
   const summaryQuery = useQuery({
     queryKey: ["sms-credit-summary", salonId, monthsAgo],
@@ -65,6 +65,13 @@ export default function SmsPackageCard({ salonId }: { salonId: string }) {
       setPurchaseId(id);
     }
   }, [salonId]);
+
+  // Returning from the gateway (browser Back / bfcache) must unlock «خرید بسته پیامک».
+  useEffect(() => {
+    const unlock = () => setBusy(false);
+    window.addEventListener("pageshow", unlock);
+    return () => window.removeEventListener("pageshow", unlock);
+  }, []);
 
   useEffect(() => {
     if (!purchaseId) return;
@@ -98,15 +105,14 @@ export default function SmsPackageCard({ salonId }: { salonId: string }) {
         throw new Error("Invalid payment destination");
       }
       window.location.assign(destination.href);
-    } catch {
-      setMessage("اتصال به درگاه پرداخت ممکن نشد. دوباره تلاش کنید.");
+    } catch (error) {
+      setMessage(getApiErrorMessage(error, "اتصال به درگاه پرداخت ممکن نشد. دوباره تلاش کنید.", { audience: "owner" }));
       setBusy(false);
     }
   }
 
   return (
-    <DashboardCard role="region" aria-labelledby={headingId} className="space-y-4 text-sm">
-      <h2 id={headingId} className="font-bold">اعتبار پیامک</h2>
+    <DashboardCard role="region" aria-label="اعتبار پیامک" className="space-y-4 text-sm">
       <div className="space-y-1">
         <span className="text-foreground-muted">موجودی قابل‌مصرف</span>
         <p className="text-lg font-bold tabular-nums">

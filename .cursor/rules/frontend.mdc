@@ -1,0 +1,14 @@
+---
+description: Next.js salon-panel and customer UI conventions
+globs: src/**/*.{ts,tsx},app/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Frontend
+
+- Next.js 16 + React 19 + Tailwind v4. Theme tokens live in `src/shared/styles/globals.css`. No `tailwind.config.js`.
+- `@/*` maps to `src/*`. Icons: `@phosphor-icons/react` named `...Icon` exports only.
+- Surfaces: customer `(main-pages)`, owner `(private-routes)/dashboard`, admin `(admin-routes)/admin`. Do not mix them.
+- Owner setup pages hang off `/dashboard/salon` and use `DashboardPageHeader` with `backHref`.
+- Dates/times: Asia/Tehran via `shared/utils/salonTime.ts`. Digits: Latin via `APP_LOCALE`. Money: Toman, `MoneyInput` / `formatToman`.
+- Copy is Farsi, «شما», short. Brand is «صفا».

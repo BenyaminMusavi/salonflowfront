@@ -28,7 +28,7 @@ const params = () => ({
   salonPublicId: "salon", branchPublicId: "branch", date: "2026-11-30", slotTime: "12:00",
   resolvedStaffPublicId: "staff", offeringPublicIds: ["offering"],
   selectedServices: [{ offeringPublicId: "offering", selectedOptionPublicId: "option", quantity: 2 }] as IBranchService[],
-  notes: "", persistDraftNow: vi.fn(), onSlotRejected: vi.fn(), onSelectionRejected: vi.fn(),
+  notes: "", step: 1, persistDraftNow: vi.fn(), onSlotRejected: vi.fn(), onSelectionRejected: vi.fn(),
   setError: vi.fn(), setCreatedId: vi.fn(), setStep: vi.fn(),
 });
 

@@ -1,0 +1,12 @@
+---
+description: Domain services, API paths, and salon-panel request context
+globs: src/services/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# API
+
+- Paths only via `API_ADDRESS` in `src/services/common/apiAddress.ts`.
+- Success bodies unwrap `TResponse<T>.data`. No automatic camelCase conversion.
+- Dashboard requests send `X-Salon-Id` (and branch when scoped). Customer/onboarding/admin requests must not.
+- Contract source of truth: backend OpenAPI at `D:\SourceSalon\docs\openapi\v1.json`.

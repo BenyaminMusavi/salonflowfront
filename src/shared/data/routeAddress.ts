@@ -78,6 +78,8 @@ export const RouteAddress = {
     SALON_PROFILE: "/dashboard/salon/info",
     SALON_PHOTOS: "/dashboard/salon/photos",
     SALON_BRANCHES: "/dashboard/salon/branches",
+    SALON_SMS: "/dashboard/salon/sms",
+    SALON_PAYOUT: "/dashboard/salon/payout",
     /** Staff hub: own appointments, own schedule. */
     ME: "/dashboard/me",
     ANALYTICS: "/dashboard/analytics",

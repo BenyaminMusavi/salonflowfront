@@ -94,6 +94,7 @@ export default function BookView() {
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [createdId, setCreatedId] = useState<string | null>(null);
+  const firstAvailableErrorAdvanced = useRef(false);
 
   const clearSlot = () => {
     setSlotTime(null);
@@ -203,7 +204,20 @@ export default function BookView() {
     setResolvedStaffName(name);
     setStaff({ staffPublicId: found.staffPublicId, fullName: name ?? "پرسنل" });
     setFirstAvailableResolved(true);
-  }, [firstAvailableQuery.data, useFirstAvailable, firstAvailableResolved, staffList]);
+    if (step === 2) setStep(3);
+  }, [firstAvailableQuery.data, useFirstAvailable, firstAvailableResolved, staffList, step]);
+
+  // Lookup failed: keep the fallback of every staff member's times, and open the date step.
+  useEffect(() => {
+    if (!useFirstAvailable) {
+      firstAvailableErrorAdvanced.current = false;
+      return;
+    }
+    if (step !== 2 || firstAvailableResolved || !firstAvailableQuery.isError) return;
+    if (firstAvailableErrorAdvanced.current) return;
+    firstAvailableErrorAdvanced.current = true;
+    setStep(3);
+  }, [step, useFirstAvailable, firstAvailableResolved, firstAvailableQuery.isError]);
 
   /** Whose calendar/times step 3 loads: the chosen or first-available staff; null = everyone. */
   const scheduleStaffPublicId = useFirstAvailable
@@ -331,6 +345,7 @@ export default function BookView() {
     offeringPublicIds,
     selectedServices: selectionValid ? selectedServices : [],
     notes,
+    step,
     persistDraftNow,
     onSelectionRejected: () => {
       resetFromStaff();
@@ -420,10 +435,12 @@ export default function BookView() {
     setStaff(s);
     setResolvedStaffPublicId(s.staffPublicId);
     setResolvedStaffName(s.fullName);
+    setStep(3);
   };
 
   const selectFirstAvailable = () => {
     resetFromStaff();
+    firstAvailableErrorAdvanced.current = false;
     setUseFirstAvailable(true);
     // Always re-ask, and drop the previous answer first: the earliest slot may have been taken
     // since, and a failed re-ask must not fall back to (and re-apply) the stale result.
@@ -585,6 +602,7 @@ export default function BookView() {
             slotEndTime={slotEndTime}
             staffLabel={staffLabel}
             staffTag={useFirstAvailable ? "اولین نوبت" : null}
+            serviceNames={selectedServices.map((service) => service.name).filter(Boolean)}
             terms={terms}
             termsLoading={isPreviewing}
             notes={notes}
@@ -596,9 +614,9 @@ export default function BookView() {
 
       <BookStickyCta
         step={step}
-        canContinue={!offline && (step === 4 ? canConfirm : canGoNext())}
+        canContinue={!offline && (step === 4 ? canConfirm && (!isLoggedIn || !!terms) : canGoNext())}
         isCreating={isCreating || isPreviewing}
-        confirmLabel={isCreating ? "در حال ثبت…" : isPreviewing ? "در حال دریافت شرایط…" : terms ? "پذیرش شرایط و ثبت نوبت" : isLoggedIn ? "مشاهدهٔ شرایط رزرو" : "ورود و مشاهدهٔ شرایط"}
+        confirmLabel={isCreating ? "در حال ثبت…" : isPreviewing ? "در حال دریافت شرایط…" : isLoggedIn ? "پذیرش شرایط و ثبت نوبت" : "ورود و مشاهدهٔ شرایط"}
         isLoggedIn={isLoggedIn}
         onBack={() => { clearTerms(); goBack(); }}
         onContinue={goNext}

@@ -32,6 +32,7 @@ interface UseBookConfirmParams {
   offeringPublicIds: string[];
   selectedServices: IBranchService[];
   notes: string;
+  step: number;
   persistDraftNow: () => void;
   /** Clears the picked time after create fails, so a fresh one is chosen from re-fetched slots. */
   onSlotRejected: () => void;
@@ -54,6 +55,7 @@ export function useBookConfirm(params: UseBookConfirmParams) {
     offeringPublicIds,
     selectedServices,
     notes,
+    step,
     persistDraftNow,
     onSlotRejected,
     onSelectionRejected,
@@ -94,6 +96,7 @@ export function useBookConfirm(params: UseBookConfirmParams) {
     } : null;
   const key = request ? JSON.stringify([request.salonPublicId, request.branchPublicId, request.startTime, request.services]) : "";
   const terms = isLoggedIn && preview?.key === key ? preview.terms : null;
+  const previewAttemptKey = useRef("");
 
   const loadTerms = async (payload: CreateBookingRequest) => {
     setIsPreviewing(true);
@@ -111,6 +114,16 @@ export function useBookConfirm(params: UseBookConfirmParams) {
       setIsPreviewing(false);
     }
   };
+
+  // Confirm step shows the full summary and terms together, so the preview starts as soon as it opens.
+  useEffect(() => {
+    if (step !== 4 || !tokenReady || !isLoggedIn || !request || offline) return;
+    if (preview?.key === key || previewAttemptKey.current === key) return;
+    previewAttemptKey.current = key;
+    void loadTerms(request);
+    // loadTerms closes over the current request/key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, tokenReady, isLoggedIn, key, offline, preview?.key]);
 
   const handleConfirm = async () => {
     if (submitting.current || isCreating) return;
@@ -199,6 +212,9 @@ export function useBookConfirm(params: UseBookConfirmParams) {
 
   return {
     handleConfirm, terms, isCreating, isPreviewing, isLoggedIn, canConfirm: tokenReady && !!request,
-    clearTerms: () => setPreview(null),
+    clearTerms: () => {
+      previewAttemptKey.current = "";
+      setPreview(null);
+    },
   };
 }

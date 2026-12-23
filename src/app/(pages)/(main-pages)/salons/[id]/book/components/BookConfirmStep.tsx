@@ -30,6 +30,7 @@ interface BookConfirmStepProps {
   staffLabel: string;
   /** Small tag next to the staff name, e.g. «اولین نوبت». */
   staffTag?: string | null;
+  serviceNames?: string[];
   terms?: BookingTermsPreview | null;
   termsLoading?: boolean;
   notes: string;
@@ -56,6 +57,7 @@ export default function BookConfirmStep({
   slotEndTime,
   staffLabel,
   staffTag,
+  serviceNames,
   terms,
   termsLoading,
   notes,
@@ -76,6 +78,9 @@ export default function BookConfirmStep({
       <div className="rounded-[24px] bg-surface px-4 py-2 divide-y divide-border">
         <ReviewRow label="سالن" value={salonName} />
         <ReviewRow label="شعبه" value={branchName || "—"} />
+        {!!serviceNames?.length && (
+          <ReviewRow label="خدمات" value={serviceNames.join("، ")} />
+        )}
         <ReviewRow
           label="تاریخ"
           value={date ? formatFaDate(date) : "—"}

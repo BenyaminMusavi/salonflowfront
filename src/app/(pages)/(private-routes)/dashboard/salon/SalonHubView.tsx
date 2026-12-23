@@ -2,9 +2,12 @@
 
 import { SalonPolicySelect } from "../_components/SalonPolicySelect";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
+  BankIcon,
   CalendarDotsIcon,
+  ChatCircleDotsIcon,
   CheckIcon,
   CrownIcon,
   EyeIcon,
@@ -29,8 +32,6 @@ import { APP_LOCALE } from "@/shared/utils/locale";
 import { DashboardPage, DashboardPageHeader } from "../_components";
 import { PanelListGroup, PanelListRow } from "../_components/PanelList";
 import DigipayPreferenceCard from "./DigipayPreferenceCard";
-import PayoutAccountCard from "./PayoutAccountCard";
-import SmsPackageCard from "./SmsPackageCard";
 
 /** Compact salon card: name, public link, copy/share — the full QR card opens in a sheet. */
 function SalonIdentity({
@@ -99,6 +100,7 @@ function countHint(count: number | undefined, unit: string): string | undefined 
 
 /** «سالن» hub — every setup page of the salon in one short list, so the bottom nav stays about daily work. */
 export default function SalonHubView() {
+  const router = useRouter();
   const salonPublicId = useSalonContextStore((s) => s.salonPublicId);
   const salon = useQuerySalonById(salonPublicId || undefined).data?.data;
   const rosterQuery = useQueryStaffRoster(salonPublicId || undefined);
@@ -110,12 +112,17 @@ export default function SalonHubView() {
   const D = RouteAddress.DASHBOARD;
   const isApproved = salon?.approvalStatus === SalonApprovalStatus.Approved;
 
+  // Gateway return still lands on `/dashboard/salon?smsPurchase=…`; send it to the SMS page.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.get("smsPurchase")) return;
+    router.replace(`${D.SALON_SMS}?${params.toString()}`);
+  }, [D.SALON_SMS, router]);
+
   return (
     <DashboardPage className="gap-6">
       <DashboardPageHeader title="سالن" />
-      {salonPublicId && <SmsPackageCard key={salonPublicId} salonId={salonPublicId} />}
       {salonPublicId && <DigipayPreferenceCard key={salonPublicId} salonId={salonPublicId} />}
-      {salonPublicId && isApproved && <PayoutAccountCard key={`payout-${salonPublicId}`} salonId={salonPublicId} />}
 
       {salon ? (
         <SalonIdentity username={salon.username} salonName={salon.name} isApproved={isApproved} />
@@ -173,6 +180,10 @@ export default function SalonHubView() {
       </PanelListGroup>
 
       <PanelListGroup title="حساب سالن">
+        <PanelListRow href={D.SALON_SMS} icon={ChatCircleDotsIcon} label="اعتبار پیامک" />
+        {isApproved ? (
+          <PanelListRow href={D.SALON_PAYOUT} icon={BankIcon} label="شبای تسویهٔ سالن" />
+        ) : null}
         <PanelListRow href={RouteAddress.SUBSCRIPTIONS.BASE} icon={CrownIcon} label="اشتراک" />
       </PanelListGroup>
     </DashboardPage>

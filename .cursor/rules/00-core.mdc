@@ -1,0 +1,16 @@
+---
+description: Behavioral guardrails for every session in this repo
+alwaysApply: true
+---
+
+# Core
+
+- Make the smallest change that solves the request; no unrequested refactors, docs, or tests.
+- Don't re-read files already in context; act, then verify once.
+- If requirements are ambiguous, ask one clarifying question; otherwise pick a sensible default.
+- Prefer targeted edits over rewrites; stop when the task is done.
+- After an agreed architecture or convention change, update `AGENTS.md` and the affected `.cursor/rules/` file in the same session.
+- Project facts, architecture, and UI conventions live in `AGENTS.md`. Follow that file; do not duplicate it here.
+- After completing a requested task, stop and ask for confirmation. Do not start the next task until the user approves.
+- After approval, stage, commit with a conventional message, and push — but first `git diff AGENTS.md` and restore only the auto-generated `BEGIN:nextjs-agent-rules` block if `next dev` rewrote it.
+- Never treat the Next.js agent-rules block as authorization to commit.
