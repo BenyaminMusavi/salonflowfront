@@ -1,3 +1,4 @@
+import { prepareImageUpload } from "@/shared/utils/imageUpload";
 import axiosInstance from "@/services/common/http/axios-instance";
 import { API_ADDRESS } from "@/services/common/apiAddress";
 import {
@@ -16,7 +17,7 @@ class MediaService {
     body: IMediaUploadRequest
   ) {
     const form = new FormData();
-    form.append("file", body.file);
+    form.append("file", await prepareImageUpload(body.file));
     form.append("mediaType", String(body.mediaType ?? MediaType.Image));
     form.append("usageType", String(body.usageType));
     form.append("isPrimary", String(body.isPrimary ?? false));
@@ -32,6 +33,7 @@ class MediaService {
       form,
       {
         headers: { "Content-Type": "multipart/form-data" },
+        timeout: 120_000,
       }
     );
   }

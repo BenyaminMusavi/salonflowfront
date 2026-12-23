@@ -20,7 +20,7 @@ import {
   DialogTitle,
 } from "@/shared/components/primitives/dialog/Dialog";
 import {
-  IMAGE_UPLOAD_MAX_MB,
+  IMAGE_UPLOAD_ACCEPT,
   SALON_GALLERY_LIMIT,
   validateImageUpload,
 } from "@/shared/utils/imageUpload";
@@ -208,7 +208,7 @@ export default function MediaSection({
   return (
     <section id="salon-media" className="flex flex-col">
       <p className="mb-3 text-xs text-foreground-muted">
-        فقط تصویر، حداکثر {IMAGE_UPLOAD_MAX_MB} مگابایت. کاور، بنر و لوگو با آپلود تصویر جدید جایگزین می‌شوند.
+        کاور، بنر و لوگو با آپلود تصویر جدید جایگزین می‌شوند.
       </p>
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -216,7 +216,7 @@ export default function MediaSection({
             title="کاور"
             description="تصویر کارت سالن در صفحه اصلی و جستجو"
             buttonText="انتخاب کاور"
-            accept="image/*"
+            accept={IMAGE_UPLOAD_ACCEPT}
             previewShape="rect"
             uploadedUrl={salonImageSrc(cover.previewUrl || cover.url, "") || undefined}
             uploadedFileName={cover.fileName || (cover.url ? "کاور فعلی" : undefined)}
@@ -231,7 +231,7 @@ export default function MediaSection({
             title="بنر"
             description="تصویر شاخص سالن در بالای صفحه جستجو"
             buttonText="انتخاب بنر"
-            accept="image/*"
+            accept={IMAGE_UPLOAD_ACCEPT}
             previewShape="rect"
             uploadedUrl={salonImageSrc(banner.previewUrl || banner.url, "") || undefined}
             uploadedFileName={banner.fileName || (banner.url ? "بنر فعلی" : undefined)}
@@ -246,7 +246,7 @@ export default function MediaSection({
             title="لوگو"
             description="نماد سالن، کنار نام آن در صفحه جزئیات"
             buttonText="انتخاب لوگو"
-            accept="image/*"
+            accept={IMAGE_UPLOAD_ACCEPT}
             previewShape="circle"
             uploadedUrl={salonImageSrc(logo.previewUrl || logo.url, "") || undefined}
             uploadedFileName={logo.fileName || (logo.url ? "لوگوی فعلی" : undefined)}
@@ -329,7 +329,7 @@ export default function MediaSection({
             <UploadFile
               title="افزودن به گالری"
               buttonText="انتخاب تصویر"
-              accept="image/*"
+              accept={IMAGE_UPLOAD_ACCEPT}
               hint={onGalleryReorder ? `حداکثر ${GALLERY_LIMIT} تصویر؛ ترتیب را با فلش‌های روی هر عکس عوض کنید.` : `حداکثر ${GALLERY_LIMIT} تصویر، به ترتیب افزودن نمایش داده می‌شوند.`}
               onUpload={async (file) => {
                 assertImageUpload(file);
