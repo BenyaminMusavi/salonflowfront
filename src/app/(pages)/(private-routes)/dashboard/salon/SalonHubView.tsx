@@ -1,7 +1,5 @@
 "use client";
 
-import { SalonPolicySelect } from "../_components/SalonPolicySelect";
-
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -9,6 +7,7 @@ import {
   CalendarDotsIcon,
   ChatCircleDotsIcon,
   CheckIcon,
+  CreditCardIcon,
   CrownIcon,
   EyeIcon,
   ImagesIcon,
@@ -31,7 +30,6 @@ import { RouteAddress } from "@/shared/data/routeAddress";
 import { APP_LOCALE } from "@/shared/utils/locale";
 import { DashboardPage, DashboardPageHeader } from "../_components";
 import { PanelListGroup, PanelListRow } from "../_components/PanelList";
-import DigipayPreferenceCard from "./DigipayPreferenceCard";
 
 /** Compact salon card: name, public link, copy/share — the full QR card opens in a sheet. */
 function SalonIdentity({
@@ -107,8 +105,6 @@ export default function SalonHubView() {
   const catalogQuery = useQueryCatalogOfferings(true);
   const roster = rosterQuery.data?.data;
   const offerings = catalogQuery.data?.data;
-  const online = offerings?.filter((item) => item.isActive && item.isOnlineBookable);
-  const missing = online?.filter((item) => item.bookableStaffCount === 0);
   const D = RouteAddress.DASHBOARD;
   const isApproved = salon?.approvalStatus === SalonApprovalStatus.Approved;
 
@@ -122,27 +118,10 @@ export default function SalonHubView() {
   return (
     <DashboardPage className="gap-6">
       <DashboardPageHeader title="سالن" />
-      {salonPublicId && <DigipayPreferenceCard key={salonPublicId} salonId={salonPublicId} />}
 
       {salon ? (
         <SalonIdentity username={salon.username} salonName={salon.name} isApproved={isApproved} />
       ) : null}
-
-      <section className="space-y-2 rounded-2xl bg-surface-secondary p-4 text-sm leading-6" aria-label="بررسی رزرو آنلاین">
-        <h2 className="font-bold">بررسی رزرو آنلاین</h2>
-        {catalogQuery.isError ? (
-          <button className="text-primary" onClick={() => { void catalogQuery.refetch(); }}>دریافت اطلاعات ناموفق بود. تلاش دوباره</button>
-        ) : !online || !missing ? <p role="status">در حال بررسی خدمات و کارکنان…</p> : (
-          <>
-            <p>{online.length ? countHint(online.length, "خدمت آنلاین فعال") : "هنوز خدمتی برای رزرو آنلاین فعال نیست."}</p>
-            {online.some((item) => item.bookableStaffCount == null) && <p>تعداد متخصصان برخی خدمات در دسترس نیست.</p>}
-            {missing.length > 0 && <p className="font-medium">خدمات بدون متخصص قابل رزرو — {missing.map((item) => item.displayName || item.serviceTypeName).join("، ")}</p>}
-            <p className="text-foreground-muted">زمان‌های آزاد به برنامه کاری و نوبت‌های ثبت‌شده هر شعبه بستگی دارند.</p>
-          </>
-        )}
-      </section>
-
-      <SalonPolicySelect />
 
       <PanelListGroup title="کسب‌وکار">
         <PanelListRow
@@ -181,6 +160,7 @@ export default function SalonHubView() {
 
       <PanelListGroup title="حساب سالن">
         <PanelListRow href={D.SALON_SMS} icon={ChatCircleDotsIcon} label="اعتبار پیامک" />
+        <PanelListRow href={D.SALON_DIGIPAY} icon={CreditCardIcon} label="اعتبار چندقسطه دیجی‌پی" />
         {isApproved ? (
           <PanelListRow href={D.SALON_PAYOUT} icon={BankIcon} label="شبای تسویهٔ سالن" />
         ) : null}

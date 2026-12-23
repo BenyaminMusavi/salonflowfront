@@ -35,6 +35,7 @@ import {
 import { dashboardQuietButtonClass } from "../_components/buttonClasses";
 import { useSalonStaff } from "../_staff/useSalonStaff";
 import { ServiceEditor } from "./ServiceEditor";
+import { SalonPolicySelect } from "../_components/SalonPolicySelect";
 
 type Confirm =
   | { kind: "service"; offering: IServiceOffering }
@@ -60,6 +61,8 @@ export default function CatalogView() {
 
   const menu = useQueryServiceMenu(undefined, { enabled: editorOpen });
   const editing = offerings.find((o) => o.id === editingId) ?? (created?.id === editingId ? created : null);
+  const online = offerings.filter((item) => item.isActive && item.isOnlineBookable);
+  const missingStaff = online.filter((item) => item.bookableStaffCount === 0);
 
   const openCreate = () => {
     setCreated(null);
@@ -96,6 +99,22 @@ export default function CatalogView() {
           </Button>
         }
       />
+
+      <SalonPolicySelect />
+
+      {!isLoading && !(isError && !data) ? (
+        <section className="space-y-2 rounded-2xl bg-surface-secondary p-4 text-sm leading-6" aria-label="بررسی رزرو آنلاین">
+          <h2 className="font-bold">بررسی رزرو آنلاین</h2>
+          <p>{online.length ? `${online.length.toLocaleString(APP_LOCALE)} خدمت آنلاین فعال` : "هنوز خدمتی برای رزرو آنلاین فعال نیست."}</p>
+          {online.some((item) => item.bookableStaffCount == null) && <p>تعداد متخصصان برخی خدمات در دسترس نیست.</p>}
+          {missingStaff.length > 0 && (
+            <p className="font-medium">
+              خدمات بدون متخصص قابل رزرو — {missingStaff.map((item) => item.displayName || item.serviceTypeName).join("، ")}
+            </p>
+          )}
+          <p className="text-foreground-muted">زمان‌های آزاد به برنامه کاری و نوبت‌های ثبت‌شده هر شعبه بستگی دارند.</p>
+        </section>
+      ) : null}
 
       {isLoading ? (
         <DashboardSkeleton cards={1} rows={4} />
