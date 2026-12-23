@@ -11,7 +11,7 @@ export const SITE_NAME = "صفا";
 export const SITE_NAME_LATIN = "Saffa";
 export const SITE_TAGLINE = "رزرو آنلاین نوبت سالن‌های زیبایی و پیرایش";
 export const SITE_DESCRIPTION =
-  "رزرو آنلاین نوبت در سالن‌های زیبایی و پیرایش، بدون صف و بدون تماس تلفنی. قیمت و مدت هر خدمت، ساعت کاری و آدرس سالن را ببینید و نوبت بگیرید.";
+  "برای رزرو نوبت آرایشگاه، سالن‌های زیبایی و پیرایش را در صفا پیدا کنید. خدمات، قیمت، نشانی و ساعت کاری سالن را ببینید و آنلاین نوبت بگیرید.";
 
 /** Square brand logo (Organization logo in JSON-LD). */
 export const SITE_LOGO_PATH = "/icons/icon-512.png";

@@ -4,8 +4,8 @@ import { SITE_NAME, SITE_OG_IMAGE } from "./site";
 export const businessPages = {
   overview: {
     path: "/business",
-    title: "نرم‌افزار مدیریت سالن",
-    description: "نوبت‌دهی آنلاین، برنامهٔ پرسنل، خدمات، مشتریان و امور مالی سالن را در پنل صفا مدیریت کنید.",
+    title: "نوبت‌دهی آنلاین سالن و نرم‌افزار مدیریت آرایشگاه",
+    description: "سالن خود را در صفا ثبت کنید، لینک رزرو آنلاین بگیرید و نوبت‌ها، برنامهٔ پرسنل، مشتریان و امور مالی سالن را یکجا مدیریت کنید.",
   },
   features: {
     path: "/business/features",

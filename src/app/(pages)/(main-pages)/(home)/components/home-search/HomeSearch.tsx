@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { RouteAddress } from "@/shared/data/routeAddress";
@@ -21,14 +22,20 @@ export default function HomeSearch() {
 
   return (
     <div className="px-safe-area">
-      {/* The page's one H1: what Saffa is, in the words people search with. */}
       <h1 className="mb-3 text-[15px] font-bold leading-7 text-foreground">
-        رزرو آنلاین نوبت سالن‌های زیبایی و پیرایش، بدون صف و بدون تماس
+        رزرو آنلاین نوبت آرایشگاه و سالن زیبایی
       </h1>
-      <div className="flex gap-3 items-center">
+      <form
+        className="flex gap-2 items-center"
+        onSubmit={(event) => {
+          event.preventDefault();
+          search();
+        }}
+      >
         <div className="relative flex-1">
           <MagnifyingGlassIcon
             size={20}
+            aria-hidden="true"
             className="absolute left-4 top-1/2 -translate-y-1/2 text-primary"
           />
 
@@ -44,13 +51,19 @@ export default function HomeSearch() {
               transition
               text-[14px]
             "
-            placeholder="جستجو سالن، شهر یا خدمات..."
+            aria-label="نام سالن، شهر یا خدمت"
+            placeholder="نام سالن، شهر یا خدمت"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && search()}
           />
         </div>
-      </div>
+        <button type="submit" className="rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground">
+          جستجو
+        </button>
+      </form>
+      <Link href={RouteAddress.SEARCH.BASE} className="mt-3 inline-block text-sm font-bold text-primary">
+        مشاهدهٔ همهٔ سالن‌ها
+      </Link>
     </div>
   );
 }

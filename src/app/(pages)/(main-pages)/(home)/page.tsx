@@ -11,6 +11,7 @@ import { SITE_DESCRIPTION, SITE_LOGO_PATH, SITE_NAME, SITE_NAME_LATIN, SITE_URL,
 export const revalidate = 300;
 
 export const metadata: Metadata = {
+  title: "رزرو آنلاین نوبت آرایشگاه و سالن زیبایی",
   alternates: { canonical: "/" },
 };
 

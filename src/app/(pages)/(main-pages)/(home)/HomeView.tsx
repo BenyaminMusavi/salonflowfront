@@ -32,7 +32,7 @@ function HomeView({ initialSalons, initialServiceTypes }: HomeViewProps) {
       <HomeExplore initialSalons={initialSalons} initialServiceTypes={initialServiceTypes} />
       <div className="mt-auto flex items-center justify-between gap-4 px-safe-area pt-2">
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-bold text-primary">
-          <Link href={businessPages.overview.path}>نرم‌افزار مدیریت سالن صفا</Link>
+          <Link href={businessPages.overview.path}>نوبت‌دهی و مدیریت سالن</Link>
           <InstallEntry />
           {getLocalRegistry().length > 0 && <Link href={LOCAL_DISCOVERY_PATH}>سالن‌ها بر اساس موقعیت</Link>}
         </div>
