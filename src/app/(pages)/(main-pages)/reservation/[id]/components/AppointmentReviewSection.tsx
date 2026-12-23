@@ -57,15 +57,22 @@ function ReviewForm({ title, hint, submitLabel, initialRating = 0, initialCommen
   const [comment, setComment] = useState(initialComment);
 
   return (
-    <section className="rounded-[20px] bg-surface-tertiary p-4">
-      <h3 className="text-sm font-bold text-foreground">{title}</h3>
-      <p className="mt-1 text-xs text-foreground-muted">{hint}</p>
+    <section className="rounded-[20px] border border-primary/25 bg-surface p-4">
+      <h2 className="text-base font-bold text-foreground">{title}</h2>
+      <p className="mt-1 text-sm text-foreground-muted">{hint}</p>
 
-      <div className="mt-4 flex justify-center gap-2">
+      <div role="group" aria-label="امتیاز نوبت" className="mt-4 flex justify-center gap-1">
         {Array.from({ length: 5 }).map((_, i) => {
           const value = i + 1;
           return (
-            <button key={value} type="button" onClick={() => setRating(value)} className="p-1" aria-label={`${value} ستاره`}>
+            <button
+              key={value}
+              type="button"
+              onClick={() => setRating(value)}
+              className="grid size-11 place-items-center rounded-full hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-primary"
+              aria-label={`${value} ستاره`}
+              aria-pressed={rating === value}
+            >
               <StarIcon
                 size={28}
                 weight={value <= rating ? "fill" : "regular"}
@@ -81,11 +88,12 @@ function ReviewForm({ title, hint, submitLabel, initialRating = 0, initialCommen
         onChange={(e) => setComment(e.target.value)}
         rows={3}
         maxLength={1000}
+        aria-label="نظر شما (اختیاری)"
         placeholder="نظر شما (اختیاری)"
-        className="mt-4 w-full rounded-2xl bg-background-secondary px-4 py-3 text-sm text-foreground outline-none"
+        className="mt-4 w-full rounded-2xl border border-input-border bg-input px-4 py-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-primary"
       />
 
-      {error && <p className="mt-2 text-xs text-error">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-error">{error}</p>}
 
       <button
         type="button"
@@ -210,7 +218,7 @@ export default function AppointmentReviewSection({ appointmentId, status }: Appo
   return (
     <ReviewForm
       title="ثبت نظر"
-      hint="تجربه خود از این نوبت را با دیگران به اشتراک بگذارید."
+      hint="تجربه شما از این نوبت چطور بود؟ برای امتیاز دادن یک ستاره را انتخاب کنید."
       submitLabel="ارسال نظر"
       isPending={isCreating}
       error={error}

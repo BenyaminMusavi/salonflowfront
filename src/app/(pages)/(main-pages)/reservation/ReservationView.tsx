@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CaretLeftIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, StarIcon } from "@phosphor-icons/react";
 import { AppointmentStatus } from "@/services/common/enums/domain-enums";
 import { useQueryMyAppointments } from "@/services/domains/appointments/hooks/useQueryMyAppointments";
 import type { IAppointmentHistoryItem } from "@/services/domains/appointments/types/appointments.type";
@@ -42,30 +42,46 @@ function Row({ item }: { item: IAppointmentHistoryItem }) {
   const services = item.services?.map((s) => s.name).filter(Boolean).join("، ");
   // Older cancelled / no-show bookings can have no service lines: no price or services to claim.
   const unknownServices = hasUnknownServices(Number(item.status), item.services);
+  const detailsHref = RouteAddress.RESERVATION.DETAILS(item.id);
+  const completed = Number(item.status) === AppointmentStatus.Completed;
+
   return (
-    <Link
-      href={RouteAddress.RESERVATION.DETAILS(item.id)}
-      className="flex items-center gap-3 rounded-[20px] bg-surface p-4 transition-colors hover:bg-surface-hover active:bg-surface-hover"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center justify-between gap-2">
-          <span className="truncate text-[15px] font-bold text-foreground">{item.salonName || "سالن"}</span>
-          <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold", appointmentStatusClass(item.status))}>
-            {appointmentStatusLabel(item.status)}
+    <div className="rounded-[20px] bg-surface">
+      <Link
+        href={detailsHref}
+        className="flex items-center gap-3 rounded-[20px] p-4 transition-colors hover:bg-surface-hover active:bg-surface-hover"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center justify-between gap-2">
+            <span className="truncate text-[15px] font-bold text-foreground">{item.salonName || "سالن"}</span>
+            <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold", appointmentStatusClass(item.status))}>
+              {appointmentStatusLabel(item.status)}
+            </span>
           </span>
+          <span className="mt-1 block text-[13px] font-semibold text-foreground">{formatAppointmentDateTime(item.startTime)}</span>
+          <span className="mt-0.5 block truncate text-xs text-foreground-muted">
+            {[services || (unknownServices ? emptyServicesLabel(Number(item.status)) : null), item.staffNames, item.branchName]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          {unknownServices ? null : (
+            <span className="mt-0.5 block text-xs text-foreground-muted">{formatToman(item.totalPrice)} تومان</span>
+          )}
         </span>
-        <span className="mt-1 block text-[13px] font-semibold text-foreground">{formatAppointmentDateTime(item.startTime)}</span>
-        <span className="mt-0.5 block truncate text-xs text-foreground-muted">
-          {[services || (unknownServices ? emptyServicesLabel(Number(item.status)) : null), item.staffNames, item.branchName]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-        {unknownServices ? null : (
-          <span className="mt-0.5 block text-xs text-foreground-muted">{formatToman(item.totalPrice)} تومان</span>
-        )}
-      </span>
-      <CaretLeftIcon size={18} className="shrink-0 text-foreground-muted" />
-    </Link>
+        <CaretLeftIcon size={18} className="shrink-0 text-foreground-muted" />
+      </Link>
+      {completed && (
+        <div className="px-4 pb-4">
+          <Link
+            href={`${detailsHref}#appointment-review`}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-surface-brand px-4 text-sm font-bold text-content-brand hover:bg-surface-hover"
+          >
+            <StarIcon size={18} weight="duotone" aria-hidden="true" />
+            امتیاز و نظر
+          </Link>
+        </div>
+      )}
+    </div>
   );
 }
 

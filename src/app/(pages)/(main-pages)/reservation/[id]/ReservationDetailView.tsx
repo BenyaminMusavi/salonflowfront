@@ -34,6 +34,13 @@ import AppointmentCoordination from "@/shared/components/composites/appointment-
 import { useAppointmentCoordination } from "@/services/domains/appointments/hooks/useAppointmentCoordination";
 import { AppointmentStatus } from "@/services/common/enums/domain-enums";
 
+function focusReview(section: HTMLElement | null) {
+  if (section && window.location.hash === "#appointment-review") {
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start" });
+  }
+}
+
 export default function ReservationDetailView() {
   const params = useParams<{ id: string }>();
   const appointmentPublicId = params?.id;
@@ -157,6 +164,21 @@ export default function ReservationDetailView() {
         </span>
       </div>
 
+      {Number(status) === AppointmentStatus.Completed && (
+        <section
+          id="appointment-review"
+          ref={focusReview}
+          tabIndex={-1}
+          aria-label="امتیاز و نظر"
+          className="scroll-mt-4 rounded-[20px] focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <AppointmentReviewSection
+            appointmentId={appointment.numericId}
+            status={AppointmentStatus.Completed}
+          />
+        </section>
+      )}
+
       {!cancelled && !depositOnHold ? <AppointmentActions appointment={appointment} /> : null}
       <AppointmentMoney id={appointment.id} payment={payment} />
       {!cancelled && <AppointmentCoordination coordination={coordination} canPropose={canPropose} />}
@@ -227,15 +249,6 @@ export default function ReservationDetailView() {
           </p>
         </div>
       ) : null}
-
-      {(status === AppointmentStatus.Completed ||
-        appointment.status === AppointmentStatus.Completed) &&
-        !cancelled && (
-          <AppointmentReviewSection
-            appointmentId={appointment.numericId}
-            status={AppointmentStatus.Completed}
-          />
-        )}
 
       {error && (
         <p className="rounded-2xl bg-error/10 px-4 py-3 text-xs text-error">
