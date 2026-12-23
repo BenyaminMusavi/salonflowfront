@@ -86,6 +86,7 @@ export const RouteAddress = {
     ANALYTICS: "/dashboard/analytics",
     REPORTS: "/dashboard/reports",
     CATALOG: "/dashboard/catalog",
+    PRODUCTS: "/dashboard/products",
     STAFF: "/dashboard/staff",
     SCHEDULES: "/dashboard/schedules",
     SCHEDULE_APPOINTMENT: (publicId: string) => `/dashboard/schedules/appointment/${encodeURIComponent(publicId)}`,

@@ -168,6 +168,7 @@ export enum MediaEntityType {
   ServiceType = 2,
   StaffMember = 4,
   Customer = 5,
+  SalonProduct = 24,
 }
 
 /** Common media kind for upload form field `mediaType`. */

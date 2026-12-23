@@ -10,6 +10,7 @@ import SalonsDetailTrustRow from "./components/salons-details-trust-row/SalonsDe
 import SalonsDetailDescription from "./components/salons-details-description/SalonsDetailDescription";
 import SalonsDetailSocialStrip from "./components/salons-details-social-strip/SalonsDetailSocialStrip";
 import SalonsDetailServices from "./components/salons-details-services/SalonsDetailServices";
+import SalonsDetailProducts from "./components/salons-details-products/SalonsDetailProducts";
 import SalonsDetailHours from "./components/salons-details-hours/SalonsDetailHours";
 import SalonsDetailAmenities from "./components/salons-details-amenities/SalonsDetailAmenities";
 import SalonsDetailBranchPicker from "./components/salons-details-branch-picker/SalonsDetailBranchPicker";
@@ -27,6 +28,7 @@ import { formatBranchLocation, hasValidCoordinates, pickAddressBranch } from "@/
 import { useHydrated } from "@/shared/hooks/useHydrated";
 import type { ISalon } from "@/services/domains/salons/types/salon.type";
 import type { IBranchService } from "@/services/domains/salons/types/booking-browse.type";
+import type { IPublicSalonProduct } from "@/services/domains/salon-products/types/salon-products.type";
 import type { TPagedResult } from "@/services/common/data-types/SharedDataTypes";
 import type { IReview } from "@/services/domains/reviews/types/reviews.type";
 
@@ -39,11 +41,13 @@ interface SalonsDetailViewProps {
   initialSalon?: ISalon;
   /** Server-read priced list of the default branch. */
   initialBranchServices?: { branchPublicId: string; items: IBranchService[] };
+  /** Server-read first page of the default branch's products. */
+  initialBranchProducts?: { branchPublicId: string; page: TPagedResult<IPublicSalonProduct> };
   /** Server-read first page of approved reviews. */
   initialReviews?: TPagedResult<IReview>;
 }
 
-export default function SalonsDetailView({ source, initialSalon, initialBranchServices, initialReviews }: SalonsDetailViewProps) {
+export default function SalonsDetailView({ source, initialSalon, initialBranchServices, initialBranchProducts, initialReviews }: SalonsDetailViewProps) {
   const requestedUsername = "username" in source ? source.username : undefined;
   const [reportOpen, setReportOpen] = useState(false);
   const [directionsOpen, setDirectionsOpen] = useState(false);
@@ -164,6 +168,11 @@ export default function SalonsDetailView({ source, initialSalon, initialBranchSe
           branchPublicId={selectedBranch?.publicId ?? null}
           services={salon.services}
           initialItems={initialBranchServices}
+        />
+        <SalonsDetailProducts
+          branches={salon.branches}
+          branchPublicId={selectedBranch?.publicId ?? null}
+          initialItems={initialBranchProducts}
         />
         <SalonsDetailAmenities branch={selectedBranch} showBranchName={activeBranches.length > 1} />
         <SalonsDetailHours workingHours={salon.workingHours} />

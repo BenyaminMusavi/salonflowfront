@@ -2,6 +2,7 @@ import { API_ADDRESS } from "@/services/common/apiAddress";
 import type { TPagedResult } from "@/services/common/data-types/SharedDataTypes";
 import type { ISalon } from "../types/salon.type";
 import type { IBranchService } from "../types/booking-browse.type";
+import type { IPublicSalonProduct } from "@/services/domains/salon-products/types/salon-products.type";
 import type { ISalonCard } from "../types/salons.type";
 import type { IServiceType } from "@/services/domains/service-type/types/service-type.type";
 import type { IReview } from "@/services/domains/reviews/types/reviews.type";
@@ -39,6 +40,20 @@ export function getPublicBranchServices(branchPublicId: string): Promise<ServerA
     revalidate: SALON_PAGE_REVALIDATE,
     tags: ["salon", `branch:${branchPublicId.toLowerCase()}`],
   });
+}
+
+/** First page of a branch's customer-visible products. Empty list = hide the salon-page section. */
+export function getPublicBranchProducts(
+  branchPublicId: string,
+  pageSize = 20
+): Promise<ServerApiResult<TPagedResult<IPublicSalonProduct>>> {
+  return serverApiGet<TPagedResult<IPublicSalonProduct>>(
+    `${API_ADDRESS.SALON.BRANCH_PRODUCTS(branchPublicId)}?page=1&pageSize=${pageSize}`,
+    {
+      revalidate: SALON_PAGE_REVALIDATE,
+      tags: ["salon", `branch-products:${branchPublicId.toLowerCase()}`],
+    }
+  );
 }
 
 /** First page of a salon's approved reviews (the public list only ever returns approved ones). */

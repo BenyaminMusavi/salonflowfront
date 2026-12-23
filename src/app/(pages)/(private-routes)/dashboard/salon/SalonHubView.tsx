@@ -12,6 +12,7 @@ import {
   EyeIcon,
   ImagesIcon,
   MapPinIcon,
+  PackageIcon,
   QrCodeIcon,
   ScissorsIcon,
   ShareNetworkIcon,
@@ -25,6 +26,7 @@ import { useSalonContextStore } from "@/services/salon-context-store/useSalonCon
 import { useQuerySalonById } from "@/services/domains/salons/hooks/useQuerySalonById";
 import { useQueryStaffRoster } from "@/services/domains/salons/hooks/useQueryStaffRoster";
 import { useQueryCatalogOfferings } from "@/services/domains/catalog/hooks";
+import { useQuerySalonProducts } from "@/services/domains/salon-products/hooks";
 import { SalonApprovalStatus } from "@/services/common/enums/domain-enums";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { APP_LOCALE } from "@/shared/utils/locale";
@@ -103,8 +105,10 @@ export default function SalonHubView() {
   const salon = useQuerySalonById(salonPublicId || undefined).data?.data;
   const rosterQuery = useQueryStaffRoster(salonPublicId || undefined);
   const catalogQuery = useQueryCatalogOfferings(true);
+  const productsQuery = useQuerySalonProducts({ includeInactive: true, page: 1, pageSize: 1 });
   const roster = rosterQuery.data?.data;
   const offerings = catalogQuery.data?.data;
+  const productCount = productsQuery.data?.data?.totalCount;
   const D = RouteAddress.DASHBOARD;
   const isApproved = salon?.approvalStatus === SalonApprovalStatus.Approved;
 
@@ -135,6 +139,12 @@ export default function SalonHubView() {
           icon={ScissorsIcon}
           label="خدمات"
           hint={countHint(offerings?.length, "خدمت")}
+        />
+        <PanelListRow
+          href={D.PRODUCTS}
+          icon={PackageIcon}
+          label="محصولات"
+          hint={countHint(productCount, "محصول")}
         />
         <PanelListRow href={D.SCHEDULES} icon={CalendarDotsIcon} label="برنامه کاری کارکنان" />
       </PanelListGroup>

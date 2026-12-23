@@ -13,9 +13,11 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 const branchServices = vi.fn();
+const branchProducts = vi.fn();
 const reviews = vi.fn();
 vi.mock("@/services/domains/salons/server/publicSalonData", () => ({
   getPublicBranchServices: (id: string) => branchServices(id),
+  getPublicBranchProducts: (id: string) => branchProducts(id),
   getPublicSalonReviews: (salonId: number, pageSize: number) => reviews(salonId, pageSize),
 }));
 
@@ -51,6 +53,10 @@ describe("loadSalonPageData", () => {
       status: "ok",
       data: [{ offeringPublicId: "o-1", servicePublicId: "s", name: "کراتینه مو", durationMinutes: 120, price: 1_500_000, requiresDeposit: false }],
     });
+    branchProducts.mockResolvedValue({
+      status: "ok",
+      data: { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasNext: false, hasPrevious: false },
+    });
     const data = await loadSalonPageData({ status: "ok", data: salon });
     expect(branchServices).toHaveBeenCalledWith("b-1");
     expect(data.services).toHaveLength(1);
@@ -72,6 +78,10 @@ describe("server-rendered salon page", () => {
     branchServices.mockResolvedValue({
       status: "ok",
       data: [{ offeringPublicId: "o-1", servicePublicId: "s", name: "کراتینه مو", durationMinutes: 120, price: 1_500_000, requiresDeposit: false }],
+    });
+    branchProducts.mockResolvedValue({
+      status: "ok",
+      data: { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasNext: false, hasPrevious: false },
     });
     const data = await loadSalonPageData({ status: "ok", data: salon });
     const html = renderToString(

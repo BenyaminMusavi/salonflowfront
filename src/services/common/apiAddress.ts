@@ -74,6 +74,10 @@ export const API_ADDRESS = {
     USERNAME_AVAILABILITY: "/api/salons/username-availability",
     BRANCH_SERVICES: (branchPublicId: string) =>
       `/api/salons/branches/${branchPublicId}/services`,
+    BRANCH_PRODUCTS: (branchPublicId: string) =>
+      `/api/salons/branches/${branchPublicId}/products`,
+    BRANCH_PRODUCT: (branchPublicId: string, productPublicId: string) =>
+      `/api/salons/branches/${branchPublicId}/products/${productPublicId}`,
     BRANCH_AVAILABLE_DATES: (branchPublicId: string) =>
       `/api/salons/branches/${branchPublicId}/available-dates`,
     BRANCH_STAFF_AVAILABILITY: (branchPublicId: string) =>
@@ -133,6 +137,18 @@ export const API_ADDRESS = {
     OFFERING_STAFF: (offeringId: number) => `/api/catalog/offerings/${offeringId}/staff`,
     OFFERING_STAFF_MEMBER: (offeringId: number, staffMemberId: number) =>
       `/api/catalog/offerings/${offeringId}/staff/${staffMemberId}`,
+  },
+
+  /** Salon retail products (panel; needs X-Salon-Id). Writes are owner-only. */
+  SALON_PRODUCTS: {
+    BASE: "/api/salon-products",
+    CATEGORIES: "/api/salon-products/categories",
+    BY_ID: (publicId: string) => `/api/salon-products/${publicId}`,
+    ACTIVE: (publicId: string) => `/api/salon-products/${publicId}/active`,
+    PHOTO: (publicId: string, photoPublicId: string) =>
+      `/api/salon-products/${publicId}/photos/${photoPublicId}`,
+    BRANCH: (publicId: string, branchPublicId: string) =>
+      `/api/salon-products/${publicId}/branches/${branchPublicId}`,
   },
 
   /** The active panel salon (resolved from `X-Salon-Id`). */

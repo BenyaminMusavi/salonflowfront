@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BellIcon, CalendarCheckIcon, CalendarDotsIcon } from "@phosphor-icons/react";
+import { BellIcon, CalendarCheckIcon, CalendarDotsIcon, PackageIcon } from "@phosphor-icons/react";
 import { useQueryMyEarnings } from "@/services/domains/payouts/hooks";
 import { RouteAddress } from "@/shared/data/routeAddress";
 import { formatToman } from "@/shared/utils/salonDisplay";
@@ -88,6 +88,7 @@ export default function MeView() {
       <PanelListGroup>
         <PanelListRow href={D.MY_APPOINTMENTS} icon={CalendarCheckIcon} label="نوبت‌های من" />
         <PanelListRow href={D.SCHEDULES} icon={CalendarDotsIcon} label="برنامه‌ی کاری من" />
+        <PanelListRow href={D.PRODUCTS} icon={PackageIcon} label="محصولات" />
         <PanelListRow href={D.NOTIFICATIONS} icon={BellIcon} label="اعلان‌ها" />
       </PanelListGroup>
 

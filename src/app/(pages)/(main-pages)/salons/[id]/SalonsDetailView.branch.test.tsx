@@ -16,6 +16,9 @@ vi.mock("@/services/domains/favorites/hooks/useToggleFavorite", () => ({
   useToggleFavorite: () => ({ isFavorite: false, canToggle: false, isPending: false, toggle: vi.fn() }),
 }));
 // Each branch has its own priced list: the row shows which branch's prices are on screen.
+vi.mock("@/services/domains/salons/hooks/useQueryBranchProducts", () => ({
+  useQueryBranchProducts: () => ({ data: { data: { items: [], hasNext: false } }, isLoading: false, isError: false, isFetching: false }),
+}));
 vi.mock("@/services/domains/salons/hooks/useQueryBranchServices", () => ({
   useQueryBranchServices: (branchPublicId: string | null) => {
     branchServicesCalls.push(branchPublicId);

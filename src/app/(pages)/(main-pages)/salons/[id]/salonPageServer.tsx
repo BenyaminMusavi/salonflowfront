@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ISalon } from "@/services/domains/salons/types/salon.type";
 import type { IBranchService } from "@/services/domains/salons/types/booking-browse.type";
-import { getPublicBranchServices, getPublicSalonReviews } from "@/services/domains/salons/server/publicSalonData";
+import type { IPublicSalonProduct } from "@/services/domains/salon-products/types/salon-products.type";
+import { getPublicBranchProducts, getPublicBranchServices, getPublicSalonReviews } from "@/services/domains/salons/server/publicSalonData";
 import type { TPagedResult } from "@/services/common/data-types/SharedDataTypes";
 import type { IReview } from "@/services/domains/reviews/types/reviews.type";
 import type { ServerApiResult } from "@/shared/seo/serverApi";
@@ -22,6 +23,7 @@ export interface SalonPageData {
   salon: ISalon;
   branchPublicId: string | null;
   services: IBranchService[] | null;
+  products: TPagedResult<IPublicSalonProduct> | null;
   /** First page of approved reviews; null when it could not be read (the browser loads it then). */
   reviews: TPagedResult<IReview> | null;
 }
@@ -44,14 +46,16 @@ export async function loadSalonPageData(result: ServerApiResult<ISalon>): Promis
   }
   const salon = result.data;
   const branchPublicId = defaultBranchId(salon);
-  const [services, reviews] = await Promise.all([
+  const [services, products, reviews] = await Promise.all([
     branchPublicId ? getPublicBranchServices(branchPublicId) : null,
+    branchPublicId ? getPublicBranchProducts(branchPublicId) : null,
     salon.salonId ? getPublicSalonReviews(salon.salonId, SALON_REVIEWS_PAGE_SIZE) : null,
   ]);
   return {
     salon,
     branchPublicId,
     services: services?.status === "ok" ? services.data.filter((s) => s.offeringPublicId) : null,
+    products: products?.status === "ok" ? products.data : null,
     reviews: reviews?.status === "ok" ? reviews.data : null,
   };
 }
@@ -83,6 +87,11 @@ export function SalonPageContent({ data, source }: { data: SalonPageData; source
         initialBranchServices={
           data.branchPublicId && data.services
             ? { branchPublicId: data.branchPublicId, items: data.services }
+            : undefined
+        }
+        initialBranchProducts={
+          data.branchPublicId && data.products
+            ? { branchPublicId: data.branchPublicId, page: data.products }
             : undefined
         }
         initialReviews={data.reviews ?? undefined}

@@ -3,6 +3,7 @@ import { useQuerySalonById } from "./useQuerySalonById";
 import { useQuerySalonByUsername } from "./useQuerySalonByUsername";
 import { useQueryUsernameAvailability } from "./useQueryUsernameAvailability";
 import { useQueryBranchServices } from "./useQueryBranchServices";
+import { useQueryBranchProducts } from "./useQueryBranchProducts";
 import { useQueryAvailableDates } from "./useQueryAvailableDates";
 import { useQueryStaffAvailability } from "./useQueryStaffAvailability";
 import { useQueryCalculatePrice } from "./useQueryCalculatePrice";
@@ -24,6 +25,7 @@ export {
   useQuerySalonByUsername,
   useQueryUsernameAvailability,
   useQueryBranchServices,
+  useQueryBranchProducts,
   useQueryAvailableDates,
   useQueryStaffAvailability,
   useQueryCalculatePrice,

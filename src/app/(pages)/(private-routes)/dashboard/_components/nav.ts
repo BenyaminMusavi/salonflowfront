@@ -58,7 +58,7 @@ const OWNER_NAV: PanelNavItem[] = [
     id: "salon",
     label: "سالن",
     href: D.SALON,
-    matches: [D.SALON, D.CATALOG, D.STAFF, D.SCHEDULES],
+    matches: [D.SALON, D.CATALOG, D.PRODUCTS, D.STAFF, D.SCHEDULES],
   },
 ];
 
@@ -71,7 +71,7 @@ const STAFF_NAV: PanelNavItem[] = [
     id: "me",
     label: "من",
     href: D.ME,
-    matches: [D.ME, D.MY_APPOINTMENTS, D.SCHEDULES],
+    matches: [D.ME, D.MY_APPOINTMENTS, D.SCHEDULES, D.PRODUCTS],
   },
 ];
 
