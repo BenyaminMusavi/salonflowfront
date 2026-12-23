@@ -70,6 +70,16 @@ export interface ISalonProductListParams {
   pageSize?: number;
 }
 
+export type TPublicSalonProductSort = "newest" | "priceAsc" | "priceDesc";
+
+export interface IPublicSalonProductListParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  categoryPublicId?: string;
+  sort?: TPublicSalonProductSort;
+}
+
 export interface ICreateSalonProductBranchRequest {
   branchPublicId: string;
   price: number;

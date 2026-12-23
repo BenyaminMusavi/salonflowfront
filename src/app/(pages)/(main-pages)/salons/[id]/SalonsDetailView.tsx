@@ -21,6 +21,8 @@ import SalonsDetailDirectionsSheet from "./components/salons-details-directions/
 import TopNavigation from "@/shared/components/composites/layout/top-navigation/TopNavigation";
 import { useQuerySalonById } from "@/services/domains/salons/hooks/useQuerySalonById";
 import { useQuerySalonByUsername } from "@/services/domains/salons/hooks/useQuerySalonByUsername";
+import { useQueryBranchProducts } from "@/services/domains/salons/hooks/useQueryBranchProducts";
+import { cn } from "@/shared/utils/className";
 import { useToggleFavorite } from "@/services/domains/favorites/hooks/useToggleFavorite";
 import { getOpenStatusLabel } from "./utils/workingHours";
 import { RouteAddress } from "@/shared/data/routeAddress";
@@ -53,6 +55,7 @@ export default function SalonsDetailView({ source, initialSalon, initialBranchSe
   const [directionsOpen, setDirectionsOpen] = useState(false);
   // One branch for the whole page: «خدمات» prices and «امکانات و رفاه» always show the same branch (default: first active).
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
+  const [tab, setTab] = useState<"services" | "products" | "reviews">("services");
 
   const byId = useQuerySalonById("id" in source ? source.id : undefined);
   const byUsername = useQuerySalonByUsername(requestedUsername);
@@ -67,6 +70,22 @@ export default function SalonsDetailView({ source, initialSalon, initialBranchSe
   const hydrated = useHydrated();
   // API calls (favorites, booking) always use the Guid, even on the username route.
   const salonPublicId = "id" in source ? source.id : salon?.id;
+  const previewBranchId =
+    selectedBranchId
+    ?? (salon?.branches ?? []).find((b) => b.publicId && b.isActive !== false)?.publicId
+    ?? (salon?.branches ?? []).find((b) => b.publicId)?.publicId
+    ?? null;
+  const productsPreview = useQueryBranchProducts(
+    previewBranchId,
+    { page: 1, pageSize: 1 },
+    Boolean(salon)
+  );
+  const previewFallback =
+    initialBranchProducts && initialBranchProducts.branchPublicId === previewBranchId
+      ? initialBranchProducts.page
+      : undefined;
+  const productCount = productsPreview.data?.data?.totalCount ?? previewFallback?.totalCount ?? 0;
+  const showProductsTab = productCount > 0 || tab === "products";
 
   const numericSalonId = salon?.salonId;
   const { isFavorite, canToggle, isPending, toggle } =
@@ -160,37 +179,74 @@ export default function SalonsDetailView({ source, initialSalon, initialBranchSe
         <SalonsDetailBranchPicker
           branches={activeBranches}
           selectedPublicId={selectedBranch?.publicId ?? null}
-          onSelect={setSelectedBranchId}
+          onSelect={(publicId) => {
+            setSelectedBranchId(publicId);
+            setTab("services");
+          }}
         />
-        <SalonsDetailServices
-          salonId={salon.id}
-          branches={salon.branches}
-          branchPublicId={selectedBranch?.publicId ?? null}
-          services={salon.services}
-          initialItems={initialBranchServices}
-        />
-        <SalonsDetailProducts
-          branches={salon.branches}
-          branchPublicId={selectedBranch?.publicId ?? null}
-          initialItems={initialBranchProducts}
-        />
-        <SalonsDetailAmenities branch={selectedBranch} showBranchName={activeBranches.length > 1} />
-        <SalonsDetailHours workingHours={salon.workingHours} />
-
-        <SalonReviewsSection salonId={numericSalonId} initialPage={initialReviews} />
-
-        {numericSalonId != null && (
-          <div className="mt-4 px-safe-area pb-2">
-            <button
-              type="button"
-              onClick={() => setReportOpen(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-[16px] border border-border py-3 text-sm font-medium text-error"
-            >
-              <WarningCircleIcon size={18} />
-              گزارش سالن
-            </button>
+        <div className="mt-6 px-safe-area">
+          <div role="tablist" aria-label="بخش‌های سالن" className="flex gap-2">
+            {(
+              [
+                { id: "services", label: "خدمات" },
+                ...(showProductsTab ? [{ id: "products" as const, label: "محصولات" }] : []),
+                { id: "reviews", label: "نظرات" },
+              ] as const
+            ).map((item) => {
+              const selected = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setTab(item.id)}
+                  className={cn(
+                    "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                    selected ? "bg-primary text-primary-foreground" : "bg-surface text-foreground-muted"
+                  )}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
-        )}
+        </div>
+        <div hidden={tab !== "services"}>
+          <SalonsDetailServices
+            salonId={salon.id}
+            branches={salon.branches}
+            branchPublicId={selectedBranch?.publicId ?? null}
+            services={salon.services}
+            initialItems={initialBranchServices}
+          />
+          <SalonsDetailAmenities branch={selectedBranch} showBranchName={activeBranches.length > 1} />
+          <SalonsDetailHours workingHours={salon.workingHours} />
+        </div>
+        {showProductsTab ? (
+          <div hidden={tab !== "products"}>
+            <SalonsDetailProducts
+              branches={salon.branches}
+              branchPublicId={selectedBranch?.publicId ?? null}
+              initialItems={initialBranchProducts}
+            />
+          </div>
+        ) : null}
+        <div hidden={tab !== "reviews"}>
+          <SalonReviewsSection salonId={numericSalonId} initialPage={initialReviews} />
+          {numericSalonId != null && (
+            <div className="mt-4 px-safe-area pb-2">
+              <button
+                type="button"
+                onClick={() => setReportOpen(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-[16px] border border-border py-3 text-sm font-medium text-error"
+              >
+                <WarningCircleIcon size={18} />
+                گزارش سالن
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {numericSalonId != null && (

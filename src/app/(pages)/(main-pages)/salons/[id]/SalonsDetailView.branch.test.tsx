@@ -63,7 +63,9 @@ describe("SalonsDetailView — one branch for services, prices and amenities", (
   it("starts on the first active branch and switches services, prices and amenities together", () => {
     render(<SalonsDetailView source={{ id: "s1" }} />);
 
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["ونک", "تجریش"]);
+    expect(screen.getByRole("tablist", { name: "شعبه" }).querySelectorAll("[role='tab']")).toHaveLength(2);
+    expect(screen.getByRole("tab", { name: "ونک" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "تجریش" })).toBeTruthy();
     expect(branchServicesCalls.at(-1)).toBe("b1");
     expect(screen.getByText("کوتاهی مو b1")).toBeTruthy();
     expect(screen.getByText("پارکینگ")).toBeTruthy();
@@ -84,7 +86,7 @@ describe("SalonsDetailView — one branch for services, prices and amenities", (
     salon = { ...salon, branches: [(salon.branches as unknown[])[0]] };
     render(<SalonsDetailView source={{ id: "s1" }} />);
 
-    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("tablist", { name: "شعبه" })).toBeNull();
     expect(screen.getByText("پارکینگ")).toBeTruthy();
     expect(screen.queryByText(/در شعبه‌ی/)).toBeNull();
   });

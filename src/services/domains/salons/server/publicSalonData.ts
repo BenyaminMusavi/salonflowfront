@@ -42,10 +42,10 @@ export function getPublicBranchServices(branchPublicId: string): Promise<ServerA
   });
 }
 
-/** First page of a branch's customer-visible products. Empty list = hide the salon-page section. */
+/** First page of a branch's customer-visible products. Empty list = hide the products tab. */
 export function getPublicBranchProducts(
   branchPublicId: string,
-  pageSize = 20
+  pageSize = 8
 ): Promise<ServerApiResult<TPagedResult<IPublicSalonProduct>>> {
   return serverApiGet<TPagedResult<IPublicSalonProduct>>(
     `${API_ADDRESS.SALON.BRANCH_PRODUCTS(branchPublicId)}?page=1&pageSize=${pageSize}`,

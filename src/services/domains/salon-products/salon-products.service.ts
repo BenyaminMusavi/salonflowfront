@@ -6,6 +6,7 @@ import type {
   ISetSalonProductBranchListingRequest,
   IUpdateSalonProductRequest,
   TProductCategoriesEntity,
+  IPublicSalonProductListParams,
   TPublicSalonProductEntity,
   TPublicSalonProductsEntity,
   TSalonProductEntity,
@@ -84,10 +85,24 @@ class SalonProductsService {
     );
   }
 
-  async listPublic(branchPublicId: string, page = 1, pageSize = 20) {
+  async listPublic(branchPublicId: string, params: IPublicSalonProductListParams = {}) {
     return await axiosInstance.get<unknown, TPublicSalonProductsEntity>(
       API_ADDRESS.SALON.BRANCH_PRODUCTS(branchPublicId),
-      { params: { page, pageSize } }
+      {
+        params: {
+          page: params.page ?? 1,
+          pageSize: params.pageSize ?? 8,
+          search: params.search || undefined,
+          categoryPublicId: params.categoryPublicId || undefined,
+          sort: params.sort && params.sort !== "newest" ? params.sort : undefined,
+        },
+      }
+    );
+  }
+
+  async listPublicCategories(branchPublicId: string) {
+    return await axiosInstance.get<unknown, TProductCategoriesEntity>(
+      API_ADDRESS.SALON.BRANCH_PRODUCT_CATEGORIES(branchPublicId)
     );
   }
 

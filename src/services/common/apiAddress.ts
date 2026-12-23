@@ -76,6 +76,8 @@ export const API_ADDRESS = {
       `/api/salons/branches/${branchPublicId}/services`,
     BRANCH_PRODUCTS: (branchPublicId: string) =>
       `/api/salons/branches/${branchPublicId}/products`,
+    BRANCH_PRODUCT_CATEGORIES: (branchPublicId: string) =>
+      `/api/salons/branches/${branchPublicId}/product-categories`,
     BRANCH_PRODUCT: (branchPublicId: string, productPublicId: string) =>
       `/api/salons/branches/${branchPublicId}/products/${productPublicId}`,
     BRANCH_AVAILABLE_DATES: (branchPublicId: string) =>
